@@ -86,3 +86,10 @@ Capture de l'Epic Launcher (Unreal) : « ca pourrait m etre utile? » → non po
 « Vas-y, mais du coup, maintenant, je fais comment pour jouer? » → accord pour le dépôt GitHub privé ; formulaire de création proposé (rien n'est créé tant qu'il n'est pas validé). Explication donnée : lien Claude pour jouer seul, Netlify (zip) pour jouer avec l'ami, car le mode en ligne ne marche pas dans la page Claude. Aucun changement de code.
 ### Dépôt créé
 « I made the public GitHub repository chezapu733/vingt-balles [...] push to its default branch, with no pull request. » → sources, carnet, outils, tests et `voitures.blend` poussés sur `main` (zips exclus). Dépôt public et non privé comme proposé : carnet nettoyé avant envoi.
+
+### Audit puis refonte (28/12, en cours)
+« avant que je le teste, fais analyser le jeu par des critiques qui ont 10 ans d'expérience [...] Et derrière, fais-moi une liste argumentaire de comment pouvoir améliorer le jeu. Déjà pour l'expérience joueur et derrière pour la commercialisation [...] Steam et [...] applications pour téléphone mobile. [...] faudrait énormément retravailler le jeu sur tous les aspects, donc je te conseille de swarm [...] modéliser un maximum. N'hésite pas à modéliser mieux en générant notamment des images via la puissance de la carte graphique. [...] gratuitement [...] pour les voitures, pour les bâtiments, pour les animations, les personnages [...] l'eau [...] Les designs de Unity et créer des trucs avec Blender [...] T'as le droit à tous les outils [...] Sauf du coup générer avec des trucs payants. »
+- Lancé : six critiques IA en parallèle (monde ouvert, direction artistique, mobile, conduite et son, scénario, commercialisation), avec 24 captures du jeu actuel. Aucun fichier du jeu modifié pour l'instant.
+- Ensuite : synthèse priorisée, puis refonte par lots, chaque agent ayant ses propres fichiers.
+- Carte graphique : la session cloud n'en a pas et n'a pas accès au PC (aucun dossier utilisable partagé). Aucun service payant utilisé.
+- Sites de textures et modèles libres (Poly Haven, ambientCG, Kenney) et de modèles d'images (Hugging Face) : refusés par le réseau actuel ; autorisation à demander.
