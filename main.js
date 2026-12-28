@@ -4,12 +4,17 @@
 const T=THREE;
 let renderer,scene,camera,last=0,mode='title',orbit=0,saveT=5,started=false;
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
-G.applyQuality=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,G.save.quality==='low'?1:G.save.quality==='mid'?1.3:1.75));resize();};
+/* résolution dynamique : on baisse la finesse si l'image rame, on la remonte ensuite */
+let ratio=1,ema=16,acc=0;const maxRatio=()=>Math.min(devicePixelRatio||1,G.save.quality==='low'?1:G.save.quality==='mid'?1.3:1.75);
+G.applyQuality=()=>{ratio=maxRatio();renderer.setPixelRatio(ratio);resize();};
+function adapt(ms){if(ms<=0||ms>250||document.hidden)return;ema+=(ms-ema)*.05;acc+=ms;if(acc<2500)return;acc=0;
+ const min=Math.min(.75,maxRatio()),next=ema>29?Math.max(min,ratio-.2):ema<19?Math.min(maxRatio(),ratio+.15):ratio;if(next!==ratio){ratio=next;renderer.setPixelRatio(ratio);resize();}}
 /* effacer la partie : plus rien ne doit la réécrire pendant le rechargement */
 const reset=G.resetSave;G.resetSave=()=>{G.persist=()=>{};reset();};
 function boot(){renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});document.body.prepend(renderer.domElement);
+ renderer.toneMapping=T.ACESFilmicToneMapping;
  scene=new T.Scene();camera=new T.PerspectiveCamera(62,1,.3,1400);G.applyQuality();addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300));
- G.world.init(scene);G.game.init(scene,camera,renderer);G.ui.init(renderer);G.mobile.init();G.game.seedVehicles();G.story.init();
+ G.world.init(scene,renderer);G.game.init(scene,camera,renderer);G.ui.init(renderer);G.mobile.init();G.game.seedVehicles();G.story.init();
  for(const id of G.save.veh){/* les véhicules achetés se redemandent au garage */}
  G.ui.equip(G.save.weapon);
  const s=G.save,P=s.pos;if(P&&!G.world.isWater(P.x,P.z)){G.game.tp(P.x,P.z);}G.game.state.time=s.time||9;
@@ -31,7 +36,7 @@ async function play(first){G.ui.close();mode='play';started=true;document.body.c
  if(first){G.audio.play('ring');await G.ui.dialog([{who:'zo',text:'Allô ? T\'es descendu du bus ? Ici tu débarques avec ce que t\'as dans les poches.'},{who:'moi',text:'Vingt balles. Et Varga à mes trousses.'},{who:'zo',text:'Parfait. Viens chez moi : suis la balise dorée, elle est sur ta carte. Et pique un truc à manger en route. Non, je rigole.'}]);
   G.mobile.startTutorial(0);}
  else if(!G.save.tuto&&G.save.tutoStep!==undefined)G.mobile.startTutorial(G.save.tutoStep);}
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);renderer.render(scene,camera);}
+function loop(t){requestAnimationFrame(loop);adapt(t-last);const dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);renderer.render(scene,camera);}
 function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
  if(mode==='play'){if(!gm.state.paused&&!held)gm.update(dt);else if(G.ui.speaker&&!held)gm.talk(dt,G.ui.speaker);else if(held)G.mobile.idle(dt);G.net.tick(dt);G.ui.tick(dt);
   saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
