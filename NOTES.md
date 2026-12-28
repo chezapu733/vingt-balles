@@ -30,6 +30,8 @@ Monde ouvert « à la GTA, mais dans notre délire » : quartier mixte + ville c
 - Version réseau `20b-3`, cache PWA `vingt-balles-v3`. Sauvegarde du joueur : localStorage `vingt_balles_v1`.
 
 ## À faire / propositions
+- **Refonte complète en cours** d'après `AUDIT.md` (ordre : réparer, sensations, image, vie et histoire, jeu à deux, vente). Détails dans `docs/audit/`.
+- À proposer après la refonte : autoriser les sites de ressources libres (Poly Haven, ambientCG, Kenney, Quaternius, Hugging Face).
 - Motos, scooters, bateaux dans Blender, puis personnages et bâtiments (proposé, pas encore validé).
 - Question en attente : de quels vrais modèles de voitures s'inspirer ? (« j'utilise le vrai modèle de voiture à reproduire dans le jeu ») → formes oui, logos et noms de marques non.
 - Brancher Netlify ou Vercel sur le dépôt pour ne plus glisser de zip (à proposer, pas encore fait).
@@ -61,9 +63,9 @@ Derniers résultats (28/12) : t3, t5, t7, t8, t10, t12 passent sans erreur.
 ## Livrer
 1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798476802-361b). Publier les fichiers modifiés avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. `sw.js` n'est pas dans l'artifact. Dire « mis à jour », pas « publié ».
 2. Pour l'ami (sans compte Claude) : zip à glisser sur Netlify (https://app.netlify.com/drop).
-   `rm -f 20-balles.zip ../20-balles.zip && zip -qr ../20-balles.zip . -x '*.zip' 'tools/*' 'voitures.blend*' CLAUDE.md NOTES.md && cp ../20-balles.zip .`
+   `rm -f 20-balles.zip ../20-balles.zip && zip -qr ../20-balles.zip . -x '*.zip' 'tools/*' 'voitures.blend*' 'docs/*' '.git/*' .gitignore README.md CLAUDE.md NOTES.md AUDIT.md && cp ../20-balles.zip .`
 3. Sauvegarde complète (sources, carnet, outils, tests ; à ne pas mettre sur Netlify) :
-   `rm -f ../20-balles-sauvegarde.zip && zip -qr ../20-balles-sauvegarde.zip . -x '*.zip' && mv ../20-balles-sauvegarde.zip .`
+   `rm -f ../20-balles-sauvegarde.zip && zip -qr ../20-balles-sauvegarde.zip . -x '*.zip' '.git/*' && mv ../20-balles-sauvegarde.zip .`
 
 Le conteneur cloud est temporaire. La sauvegarde durable est le dépôt https://github.com/chezapu733/vingt-balles (branche `main`, public) : après chaque changement, commit puis `git push origin main`, sans pull request.
 
@@ -96,3 +98,4 @@ Capture de l'Epic Launcher (Unreal) : « ca pourrait m etre utile? » → non po
 - Précision de l'utilisateur : « pour pouvoir faire des critiques de qualité, il faut qu'ils aient de l'expérience, ces agents-là [...] c'est pour qu'ils fassent des recherches [...] pour connaître et maîtriser un maximum leur sujet. Rapidement, quand même. » → consigne envoyée aux six : 8 à 12 recherches web, sources citées dans chaque rapport.
 - Point d'étape (« ca ene est ou ») : les six critiques ont été arrêtés (par l'utilisateur ou par l'application) avant d'avoir écrit leur rapport. Aucun rapport enregistré, aucun fichier du jeu modifié. Les 24 captures du jeu actuel existent dans le dossier temporaire. Relance à confirmer avant de la faire ; si relance, chaque critique écrit son rapport au fur et à mesure.
 - « Il faut reprendre alors. » → les six critiques arrêtés ne pouvaient pas redémarrer : six nouveaux lancés (mêmes spécialités), rapports écrits au fur et à mesure dans le dossier temporaire `audit/`. À faire ensuite : synthèse dans `AUDIT.md`, puis refonte par lots.
+- Les six rapports sont rendus. Synthèse argumentée dans `AUDIT.md`, rapports complets dans `docs/audit/`. Bug majeur découvert : aucun véhicule ne peut déraper (vitesse latérale recomposée sur l'ancien axe dans `drive()`). Lancement de la refonte par lots (demandée : « faudrait énormément retravailler le jeu sur tous les aspects, donc je te conseille de swarm »).
