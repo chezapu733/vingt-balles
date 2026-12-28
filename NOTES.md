@@ -93,3 +93,4 @@ Capture de l'Epic Launcher (Unreal) : « ca pourrait m etre utile? » → non po
 - Ensuite : synthèse priorisée, puis refonte par lots, chaque agent ayant ses propres fichiers.
 - Carte graphique : la session cloud n'en a pas et n'a pas accès au PC (aucun dossier utilisable partagé). Aucun service payant utilisé.
 - Sites de textures et modèles libres (Poly Haven, ambientCG, Kenney) et de modèles d'images (Hugging Face) : refusés par le réseau actuel ; autorisation à demander.
+- Précision de l'utilisateur : « pour pouvoir faire des critiques de qualité, il faut qu'ils aient de l'expérience, ces agents-là [...] c'est pour qu'ils fassent des recherches [...] pour connaître et maîtriser un maximum leur sujet. Rapidement, quand même. » → consigne envoyée aux six : 8 à 12 recherches web, sources citées dans chaque rapport.
