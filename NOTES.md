@@ -64,7 +64,7 @@ Serveur : `python3 -m http.server 8765 --bind 127.0.0.1` dans ce dossier. Playwr
 Derniers résultats (28/12, après refonte) : t3, t5, t7, t8, t10, t11, t12, t14 à t18 passent sans erreur. `h.js` met `steer:'arrows'` dans la sauvegarde de test (sinon l'écran de choix du volant met en pause).
 
 ## Livrer
-1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798476802-361b). Publier les fichiers modifiés avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. `sw.js` n'est pas dans l'artifact. Dire « mis à jour », pas « publié ».
+1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798485699-ca16). Publier les fichiers modifiés avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. `sw.js` n'est pas dans l'artifact. Dire « mis à jour », pas « publié ».
 2. Pour l'ami (sans compte Claude) : zip à glisser sur Netlify (https://app.netlify.com/drop).
    `rm -f 20-balles.zip ../20-balles.zip && zip -qr ../20-balles.zip . -x '*.zip' 'tools/*' 'voitures.blend*' 'docs/*' '.git/*' .gitignore README.md CLAUDE.md NOTES.md AUDIT.md && cp ../20-balles.zip .`
 3. Sauvegarde complète (sources, carnet, outils, tests ; à ne pas mettre sur Netlify) :
