@@ -1,0 +1,7 @@
+require('./h.js')(async h=>{await h.play();await h.run(.5);const p=h.p;const ev=(f,a)=>p.evaluate(f,a);
+ await ev(()=>{const g=G.game;g.tp(520,700);const c=g.addCar('puce',520,690,Math.PI,{owned:true});g.enterCar(c);});
+ console.log(await ev(()=>{const r={type:typeof DeviceOrientationEvent,perm:typeof DeviceOrientationEvent.requestPermission,touch:G.ui.isTouch};Object.defineProperty(screen,'orientation',{get:()=>({angle:90,lock:()=>Promise.resolve()}),configurable:true});for(let i=0;i<20;i++)window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:20,gamma:-45,alpha:0}));for(let i=0;i<15;i++)G.debug.step(1/30);r.steer=+G.game.input.steer.toFixed(2);r.arrows=!document.querySelector('#bL').classList.contains('off');return JSON.stringify(r);}));
+ for(const[x,z]of[[700,540],[455,600]]){await ev(([x,z])=>{const g=G.game;if(g.P.car)g.exitCar(true);g.setWanted(0);g.P.hp=100;g.tp(x,z);g.setWanted(3);},[x,z]);
+  for(let k=0;k<6;k++){await h.run(3,'G.game.P.hp=100');console.log(await ev(()=>{const g=G.game;return `t : ${g.state.wanted}★ voitures ${g.cars.filter(c=>c.kind==='police').map(c=>Math.round(Math.hypot(c.x-g.P.x,c.z-g.P.z))).join('/')} agents ${g.peds.filter(n=>n.role==='cop').map(n=>Math.round(Math.hypot(n.x-g.P.x,n.z-g.P.z))).join('/')} argent ${G.save.money} pos ${Math.round(g.P.x)},${Math.round(g.P.z)}`;}));
+   if(await ev(()=>!G.game.state.wanted))break;if(k===1)await h.shot('j_police');}}
+});

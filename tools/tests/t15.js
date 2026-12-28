@@ -1,0 +1,12 @@
+require('./h.js')(async h=>{await h.play();await h.run(.3);const ev=(f,a)=>h.p.evaluate(f,a);
+ const url=await ev(()=>{const g=G.game;g.tp(700,540);for(const n of[...g.peds])g.removePed(n);for(const c of[...g.cars])g.removeCar(c);g.state.paused=true;g.me.group.visible=false;document.querySelector('#hud').style.display='none';
+  const ch=G.chars.make(G.story.PEOPLE.rico.look);g.scene.add(ch.group);ch.group.position.set(700,0,536);ch.group.rotation.y=.55;
+  const cam=g.camera;cam.fov=34;cam.updateProjectionMatrix();cam.position.set(700,1.9,541.4);cam.lookAt(700,.8,536);
+  const list=[['talk',1],['phone',1],['film',1],['cross',1],['radio',1],['handsup',1],['cheer',.7],['cower',1],['panic',.6],['dance',.7],['dance',4.7],['dance',8.6],['sitfloor',1],['pushup',1.3],['pushup',2.2],['walk',.9],['wavehi',.55],['stretch',.9],['scratch',.8],['point',.45],['fist',.5],['taunt',.5],['victory',.65],['getup',.45],['getup',.9],['land',.12],['dodge',.14],['kickstone',.6],['lookaround',.8],['swim',1]];
+  const big=document.createElement('canvas'),W=190,H=190,cols=6;big.width=W*cols;big.height=H*Math.ceil(list.length/cols);const x=big.getContext('2d');
+  list.forEach(([name,t],i)=>{ch.stop();ch.t=0;ch.swing=0;const isState=['talk','phone','film','cross','radio','handsup','cheer','cower','panic','dance','sitfloor','pushup','walk','swim'].includes(name);
+   for(let k=0;k<60;k++)ch.anim(.05,'idle',0);ch.t=0;ch.head.rotation.set(0,0,0);if(!isState)ch.play(name);for(let s=0;s<t;s+=1/60)ch.anim(1/60,isState?name:'idle',name==='walk'||name==='panic'?3:name==='swim'?2:0);
+   G.debug.render();const src=G.debug.renderer.domElement,sc=src.height/390;x.drawImage(src,src.width/2-130*sc,src.height/2-130*sc,260*sc,260*sc,(i%cols)*W,Math.floor(i/cols)*H,W,H);x.fillStyle='#ffe';x.font='bold 15px sans-serif';x.fillText(name,(i%cols)*W+6,Math.floor(i/cols)*H+16);});
+  return big.toDataURL('image/png');});
+ require('fs').writeFileSync('x_poses.png',Buffer.from(url.split(',')[1],'base64'));
+});

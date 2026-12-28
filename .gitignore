@@ -1,0 +1,6 @@
+*.zip
+*.blend1
+node_modules/
+__pycache__/
+*.log
+*.pid

@@ -1,0 +1,88 @@
+# Carnet de projet : 20 Balles
+
+**Ce dépôt est public** : n'y mettre aucune donnée personnelle, aucun mot de passe ni clé.
+
+## Langue
+Répondre en français, tutoiement, ton simple. Le jeu se teste sur téléphone, à deux.
+
+## Le projet
+Monde ouvert « à la GTA, mais dans notre délire » : quartier mixte + ville cyberpunk, plusieurs biomes. On débarque avec 20 € et une grosse dette, des amis proposent des boulots.
+(Un jeu de course plus ancien, « Turbo Circuit », a été mis de côté : « oublie TurboZip là ». Ne pas toucher à sa page publique.)
+
+### Cahier des charges (demandé au départ)
+- Création du personnage : fille/garçon, cheveux, coupes.
+- Marcher, courir, sauter, grimper, nager.
+- Voitures, scooters, motos, bateaux ; marques et prix inventés, débloqués avec l'histoire.
+- Braquages (plan, déguisements, fuite), filatures, espionnage, courses-poursuites, gangs.
+- Petits boulots réglo (taxi, pizza, livreur — pas pompier) et pas réglo (livraisons illicites), missions absurdes.
+- Visuels et PNJ soignés. Téléphone dans le jeu. Indice de criminalité à la GTA. Les choix comptent.
+- Solo (histoire) et en ligne entre amis, créer un gang, missions d'équipe.
+- Jour/nuit, météo. Acheter/louer des appartements, commerces, créer le sien.
+- Objets cachés, secrets, easter eggs. Mini-jeux (basket, fléchettes, karting).
+- Armes et mains nues. Interface propre, boutons affichés seulement quand ils servent.
+- Ton humoristique puis de plus en plus sérieux.
+
+## État actuel (28/12/2026)
+- Jouable : histoire (10 missions), 8 boulots, 3 missions d'équipe, commerces, logements, mini-jeux, en ligne (PeerJS, codes à 4 lettres, 8 joueurs).
+- Police : étoiles par paliers [10,45,100,180,300] avec 8 s entre deux ; après un délit, zone de recherche (cercle sur la mini-carte) puis poursuite si repéré ; ne va pas sur l'eau.
+- Animations : coudes, genoux, tête ; combo direct/crochet/uppercut/coup de pied ; réactions et K.O. ; foule vivante ; menu « Gestes » du téléphone.
+- Voitures : les 6 (puce, cargo, ampere, bison, fauve, raijin) modélisées dans Blender. Motos, scooters, bateaux, kart : encore l'ancien style.
+- Version réseau `20b-3`, cache PWA `vingt-balles-v3`. Sauvegarde du joueur : localStorage `vingt_balles_v1`.
+
+## À faire / propositions
+- Motos, scooters, bateaux dans Blender, puis personnages et bâtiments (proposé, pas encore validé).
+- Question en attente : de quels vrais modèles de voitures s'inspirer ? (« j'utilise le vrai modèle de voiture à reproduire dans le jeu ») → formes oui, logos et noms de marques non.
+- Brancher Netlify ou Vercel sur le dépôt pour ne plus glisser de zip (à proposer, pas encore fait).
+- Jamais testé sur un vrai téléphone : fluidité à confirmer (environ 210 appels de dessin et 150 000 triangles avec 15 voitures).
+
+## Fichiers
+- `index.html`, `style.css`, `manifest.webmanifest`, `sw.js`, `icon-*.png`
+- `core.js` : G, véhicules, armes, logements, commerces, sauvegarde, sons
+- `models.js` : voitures exportées par Blender (ne pas modifier à la main)
+- `world.js` : ville, ciel, météo, collisions, eau, itinéraires
+- `actors.js` : personnages (gestes dans ACTIONS, postures dans ch.anim) et véhicules (blenderCar, roll, ambient)
+- `game.js` : joueur, conduite, combat, police (crime, raise, policeUpdate), passants
+- `story.js` : personnages, missions, boulots ; `ui.js` : HUD, téléphone, mini-jeux, commandes ; `net.js` : en ligne ; `main.js` : démarrage et boucle
+- `tools/voitures.py` : modélisation ; `voitures.blend` : à ouvrir avec Blender 5
+- `tools/tests/` : tests automatiques
+Le monde : unités en mètres, avant d'un cap a = (sin a, cos a), volant positif = droite.
+
+## Modéliser (Blender)
+`pip install bpy` dans un venv (5.3.1 avec Python 3.13), puis `python tools/voitures.py` : régénère `models.js` et `voitures.blend`. Contrôle intégré contre les passages de roues qui détruisent la carrosserie. Les ailes doivent monter au-dessus de 2,2 × le rayon de roue.
+
+## Tester
+Serveur : `python3 -m http.server 8765 --bind 127.0.0.1` dans ce dossier. Playwright est préinstallé ; les scripts utilisent `h.js` (chemin de sortie OUT à adapter si le dossier temporaire a changé). `G.debug.step(1/30)` avance la simulation.
+- t3 : points atteignables, histoire, boulots, équipe (le pilote automatique se téléporte : la difficulté n'est pas jugée)
+- t5 : commandes tactiles, combat, nage, échelle ; t7 : téléphone, achats, mini-jeux, sauvegarde
+- t8 : deux joueurs (lancer d'abord `peer-serveur.js`, PeerJS local sur 9000) ; t10 : première mission aux vrais boutons
+- t11 : coups ; t12-t14 : étoiles, eau, fouille ; t15-t18 : animations ; t19-t20 : voitures
+Derniers résultats (28/12) : t3, t5, t7, t8, t10, t12 passent sans erreur.
+
+## Livrer
+1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798476802-361b). Publier les fichiers modifiés avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. `sw.js` n'est pas dans l'artifact. Dire « mis à jour », pas « publié ».
+2. Pour l'ami (sans compte Claude) : zip à glisser sur Netlify (https://app.netlify.com/drop).
+   `rm -f 20-balles.zip ../20-balles.zip && zip -qr ../20-balles.zip . -x '*.zip' 'tools/*' 'voitures.blend*' CLAUDE.md NOTES.md && cp ../20-balles.zip .`
+3. Sauvegarde complète (sources, carnet, outils, tests ; à ne pas mettre sur Netlify) :
+   `rm -f ../20-balles-sauvegarde.zip && zip -qr ../20-balles-sauvegarde.zip . -x '*.zip' && mv ../20-balles-sauvegarde.zip .`
+
+Le conteneur cloud est temporaire. La sauvegarde durable est le dépôt https://github.com/chezapu733/vingt-balles (branche `main`, public) : après chaque changement, commit puis `git push origin main`, sans pull request.
+
+## Règles
+- Ne créer un dépôt que si l'utilisateur le demande.
+- Aucune donnée personnelle envoyée à des services externes. Pas d'identifiant de modèle dans le code ou les artifacts.
+
+## Journal
+### Première version
+« lance toutes les étapes du plan, prépare tout. Et envoie-moi le lien quand je peux tester le jeu. » → jeu complet livré (artifact privé + zip).
+### Police et coups
+« faut que quand je tape, il y a des vraies animations et que les PNJ prennent l'animation de dégâts aussi [...] faut pas qu'il marche sur l'eau [...] Les étoiles de police montent un peu trop vite aussi. [...] pas que la police arrive directement sur nous. Il y a d'abord une zone où ils nous recherchent » → fait.
+### Animations
+« Je veut plus d animation sur les personnages » → postures, gestes, foule réactive, menu Gestes. Bug corrigé : « Repéré » restait affiché.
+### Outils et voitures (28/12)
+Capture de l'Epic Launcher (Unreal) : « ca pourrait m etre utile? » → non pour ce jeu. Puis « je pense que Unity ça peut être pas mal [...] J'ai aussi ajouté Blender sur mon PC [...] pourquoi pas commencer en retravaillant le jeu qu'on a déjà fait » → voitures refaites dans Blender.
+### Carnet
+« mais faut enregistrer et laisser des notes moins compaacts et automatiquement » (après avoir réglé /autocompact sur auto) → création de CLAUDE.md et NOTES.md, tests copiés dans tools/tests, sauvegarde complète.
+### Dépôt et « comment jouer »
+« Vas-y, mais du coup, maintenant, je fais comment pour jouer? » → accord pour le dépôt GitHub privé ; formulaire de création proposé (rien n'est créé tant qu'il n'est pas validé). Explication donnée : lien Claude pour jouer seul, Netlify (zip) pour jouer avec l'ami, car le mode en ligne ne marche pas dans la page Claude. Aucun changement de code.
+### Dépôt créé
+« I made the public GitHub repository chezapu733/vingt-balles [...] push to its default branch, with no pull request. » → sources, carnet, outils, tests et `voitures.blend` poussés sur `main` (zips exclus). Dépôt public et non privé comme proposé : carnet nettoyé avant envoi.

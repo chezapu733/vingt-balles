@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>20 Balles</title>
+<meta name="theme-color" content="#160f33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading">Construction de la ville…</div>
+<div id="flash"></div>
+
+<div id="title" class="off">
+ <h1><span>20</span> BALLES</h1>
+ <p>Une poche vide, une dette, et des amis qui acceptent n'importe quel boulot.</p>
+ <div><button class="btn big" id="tplay">Jouer</button><button class="btn big alt" id="tjoin">Avec des amis</button></div>
+ <button class="link off" id="tnew">Nouvelle partie</button>
+</div>
+
+<div id="creator" class="off">
+ <h2>Ton personnage</h2>
+ <input id="cname" maxlength="14" placeholder="Ton prénom" autocomplete="off">
+ <div id="cbody"></div>
+ <div class="cfoot"><button class="btn alt" id="crand">Au hasard</button><button class="btn" id="cgo">C'est moi !</button></div>
+</div>
+
+<div id="hud">
+ <canvas id="mini" width="240" height="240"></canvas>
+ <div id="hp"><i></i></div>
+ <div id="obj" class="off"></div>
+ <div id="status"><div><button id="money">20 €</button><button id="bPhone" aria-label="Téléphone">📱</button></div><div id="stars"></div><div id="wstate" class="off"></div><div id="clock"></div></div>
+ <button id="bWeap" class="off" aria-label="Changer d'arme">👊</button>
+ <div id="speed" class="off"></div>
+ <div id="stickZone"></div><div id="stick"><i id="knob"></i></div>
+ <button id="bGas" class="rnd off" aria-label="Accélérer">▲</button>
+ <button id="bBrake" class="rnd off" aria-label="Freiner ou reculer">▼</button>
+ <button id="bL" class="rnd off" aria-label="Gauche">◀</button>
+ <button id="bR" class="rnd off" aria-label="Droite">▶</button>
+ <button id="bHorn" class="rnd small off" aria-label="Klaxon">📣</button>
+ <button id="bExit" class="pill off"><i>🚪</i><span>Descendre</span></button>
+ <button id="bJump" class="rnd" aria-label="Sauter">⤒</button>
+ <button id="bHit" class="rnd off" aria-label="Attaquer">👊</button>
+ <button id="bAct" class="pill off"></button>
+ <div id="prog" class="off"><span></span><b><i></i></b></div>
+</div>
+
+<div id="toasts"></div>
+<div id="banner"></div>
+
+<div id="dlg" class="off"><img alt=""><div><header><b></b><em></em></header><p></p><div class="ch"></div><small class="nx"></small></div></div>
+<div id="panel" class="off"><div class="box"><header><h2 id="ptitle"></h2><button id="pclose" aria-label="Fermer">✕</button></header><div id="pbody"></div></div></div>
+<div id="mg" class="off"><canvas id="mgc"></canvas><button class="btn alt" id="mgx">Quitter</button></div>
+<div id="ask" class="off"><div><b id="askT"></b><input id="askIn" maxlength="28" autocomplete="off"><p><button class="btn alt" id="askNo">Annuler</button><button class="btn" id="askOk">OK</button></p></div></div>
+<div id="rotate"><i>📱</i>Tourne ton téléphone<button class="link" onclick="this.parentNode.remove()">Jouer quand même à la verticale</button></div>
+
+<script src="three.min.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="core.js"></script>
+<script src="models.js"></script>
+<script src="world.js"></script>
+<script src="actors.js"></script>
+<script src="game.js"></script>
+<script src="story.js"></script>
+<script src="ui.js"></script>
+<script src="net.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

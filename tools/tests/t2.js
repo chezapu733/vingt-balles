@@ -1,0 +1,11 @@
+require('./h.js')(async h=>{await h.play();await h.run(1);
+ const P=await h.p.evaluate(()=>G.world.PLACES);
+ await h.look(392.5,712,Math.PI,.25);await h.shot('a_gare');
+ await h.look(P.chezzo.x+2,P.chezzo.z+9,Math.PI,.2);await h.shot('b_zo');
+ await h.look(700,540,Math.PI/2,.18);await h.shot('c_neon');
+ await h.p.evaluate(()=>G.game.state.time=22.5);await h.look(700,540,Math.PI/2,.18);await h.shot('d_neon_nuit');
+ await h.p.evaluate(()=>G.game.state.time=10);await h.look(600,1420,Math.PI/2,.25);await h.shot('e_plage');
+ await h.look(1420,940,.3,.35);await h.shot('f_port');
+ await h.look(1150,560,Math.PI,.3);await h.shot('g_indus');
+ await h.look(660,190,Math.PI,.2);await h.shot('h_foret');
+});
