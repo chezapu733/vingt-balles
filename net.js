@@ -1,7 +1,7 @@
 /* Jeu en ligne : un joueur héberge un groupe (code à 4 lettres), jusqu'à 8 personnes */
 'use strict';
 G.net=(()=>{
-const T=THREE,VER='20b-3',PREFIX='vingtballes-',MAX=8;
+const T=THREE,VER='20b-4',PREFIX='vingtballes-',MAX=8;
 let peer=null,host=false,code='',conn=null,conns=new Map(),players=new Map(),myId='h',sendT=0,status='',tries=0,joining=false;
 const GM=()=>G.game,S=()=>G.save,ui=()=>G.ui;
 const active=()=>!!code&&!joining;
@@ -27,8 +27,9 @@ function tick(dt){players.forEach(p=>{const k=Math.min(1,dt*10);if(dist(p.x,p.z,
  if(host){m.time=GM().state.time;m.w=G.world.weather;}toAll(m);}
 function handle(from,m){if(!m||typeof m!=='object')return;
  if(m.k==='p'){const id=host?from:String(m.id);apply(id,m);if(host){m.id=from;delete m.time;delete m.w;conns.forEach((c,o)=>{if(o!==from)safe(c,m);});}else if(m.time!=null){const st=GM().state;if(Math.abs(st.time-m.time)>.1)st.time=num(m.time);if(m.w&&m.w!==G.world.weather&&['clair','nuages','pluie','brume'].includes(m.w))G.world.setWeather(m.w);}return;}
- if(m.k==='team'){G.story.startTeam(String(m.id),true);if(host)toAll(m,from);}
- else if(m.k==='step'){const c=G.story.cur;if(c&&c.m.id===m.m)G.story.syncStep(Math.min(20,num(m.i)));if(host)toAll(m,from);}
+ if(m.k==='team'){G.story.startTeam(String(m.id),true,num(m.i));if(host)toAll(m,from);}
+ else if(m.k==='step'){G.story.syncStep(Math.min(20,num(m.i)),String(m.m));if(host)toAll(m,from);}
+ else if(m.k==='teamend'){G.story.teamEnd(String(m.m),!!m.ok,String(m.why||'').slice(0,60),String(m.n||'').slice(0,14));if(host)toAll(m,from);}
  else if(m.k==='hit'){GM().remoteHit(String(m.id),num(m.d));if(host)toAll(m,from);}
  else if(m.k==='gang'){S().flags.crewName=String(m.name).slice(0,24);toast('🚩 Gang : '+S().flags.crewName);if(host)toAll(m,from);}
  else if(!host&&m.k==='welcome'){joining=false;myId=String(m.id);tries=0;status='';(m.players||[]).forEach(p=>addPlayer(String(p.id),p));if(m.gang)S().flags.crewName=String(m.gang).slice(0,24);toast('✅ Tu as rejoint le groupe '+code);refresh();}
@@ -64,6 +65,6 @@ function panel(){open=true;ui().panel('👥 Jouer avec des amis',b=>{const R=ui(
     for(const p of players.values())R(b,p.name,'En ville',[{t:'GPS',run:()=>{G.story.setWaypoint([p.x,p.z]);ui().close();}}],'🧍');
     N(b,'Missions d\'équipe (tout le monde participe, chacun touche la récompense) :');for(const m of G.story.TEAM)R(b,m.title,euro(m.reward*1.2)+' par joueur',[{t:'Lancer',off:G.story.busy(),run:()=>{ui().close();G.story.startTeam(m.id);}}],'🎯');}},'phone');}
 return{panel,create,join,leave,tick,active,each,
- team:id=>toAll({k:'team',id}),missionStep:(i,m)=>toAll({k:'step',i,m}),hit:(id,d)=>{if(active()&&id)toAll({k:'hit',id,d});},gang:()=>{if(active())toAll({k:'gang',name:S().gang});},
+ team:(id,i)=>toAll({k:'team',id,i}),missionStep:(i,m)=>toAll({k:'step',i,m}),missionEnd:(ok,m,why)=>toAll({k:'teamend',ok,m,why,n:S().name}),hit:(id,d)=>{if(active()&&id)toAll({k:'hit',id,d});},gang:()=>{if(active())toAll({k:'gang',name:S().gang});},
  get code(){return code},get players(){return players}};
 })();
