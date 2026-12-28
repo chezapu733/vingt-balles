@@ -181,7 +181,7 @@ function bind(){const I=GM().input;
  zone.addEventListener('pointerdown',ev=>{ev.preventDefault();stick.id=ev.pointerId;zone.setPointerCapture(ev.pointerId);stick.x=ev.clientX;stick.y=ev.clientY;base.style.left=ev.clientX+'px';base.style.top=ev.clientY+'px';base.classList.add('live');});
  zone.addEventListener('pointermove',ev=>{if(ev.pointerId===stick.id)move(ev);});
  const up=ev=>{if(ev.pointerId!==stick.id)return;stick.id=null;I.mx=I.my=0;knob.style.transform='';base.classList.remove('live');base.style.left=base.style.top='';};zone.addEventListener('pointerup',up);zone.addEventListener('pointercancel',up);
- hold('#bJump',()=>I.jump=true);hold('#bHit',()=>I.held.attack=true,()=>I.held.attack=false);hold('#bGas',()=>I.gas=1,()=>I.gas=0);hold('#bBrake',()=>I.brake=1,()=>I.brake=0);hold('#bL',()=>I.left=1,()=>I.left=0);hold('#bR',()=>I.right=1,()=>I.right=0);hold('#bHorn',()=>G.audio.play('horn'));
+ hold('#bJump',()=>I.jump=true);hold('#bDodge',()=>I.dodge=true);hold('#bHit',()=>I.held.attack=true,()=>I.held.attack=false);hold('#bGas',()=>I.gas=1,()=>I.gas=0);hold('#bBrake',()=>I.brake=1,()=>I.brake=0);hold('#bL',()=>I.left=1,()=>I.left=0);hold('#bR',()=>I.right=1,()=>I.right=0);hold('#bHorn',()=>G.audio.play('horn'));
  $('#bAct').addEventListener('pointerdown',e=>{e.preventDefault();askTilt();if(ctx0)ctx0.run();});
  $('#bExit').addEventListener('pointerdown',e=>{e.preventDefault();GM().exitCar();});
  $('#bPhone').onclick=()=>{askTilt();phone();};$('#money').onclick=()=>app('bank');$('#mini').onclick=()=>bigMap();$('#pclose').onclick=()=>{click();close();};
@@ -190,7 +190,7 @@ function bind(){const I=GM().input;
  const cv=renderer.domElement,pts=new Map();cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);});
  cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const c=GM().cam;c.yaw=wrap(c.yaw-(e.clientX-p[0])*.0065);c.pitch=clamp(c.pitch+(e.clientY-p[1])*.004,-.15,1.15);c.drag=0;pts.set(e.pointerId,[e.clientX,e.clientY]);});
  const end=e=>pts.delete(e.pointerId);cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
- addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.repeat)return;if(e.code==='Space')I.jump=true;if(e.code==='KeyF'||e.code==='KeyK')I.attack=true;if(e.code==='KeyE'&&ctx0)ctx0.run();if(e.code==='KeyT')phone();if(e.code==='Escape')close();if(e.code==='KeyH')G.audio.play('horn');});
+ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.repeat)return;if(e.code==='Space')I.jump=true;if(e.code==='KeyC')I.dodge=true;if(e.code==='KeyF'||e.code==='KeyK')I.attack=true;if(e.code==='KeyE'&&ctx0)ctx0.run();if(e.code==='KeyT')phone();if(e.code==='Escape')close();if(e.code==='KeyH')G.audio.play('horn');});
  addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;releaseAll();});
  addEventListener('contextmenu',e=>e.preventDefault());}
 let kb=false;
@@ -219,6 +219,7 @@ function tick(dt){readInput();shakeV=Math.max(0,shakeV-dt*1.5);if(!GM().state.pa
  const acts=ST().context();ctx0=acts.find(a=>a.label!=='Descendre'||!car)||null;show('#bAct',!!ctx0);if(ctx0)$('#bAct').innerHTML=`<i>${ctx0.icon}</i><span>${esc(ctx0.label)}</span>`;
  const w=G.weapon(S().weapon);$('#bWeap').textContent=w.icon;show('#bWeap',!car&&S().weapons.length>1);
  const foe=gm.peds.some(n=>n.state!=='down'&&(n.role==='enemy'||n.role==='cop'&&st.wanted)&&dist(n.x,n.z,P.x,P.z)<30),close=gm.peds.some(n=>n.state!=='down'&&n.role!=='story'&&dist(n.x,n.z,P.x,P.z)<3);
+ show('#bDodge',!car&&foe);
  show('#bHit',!car&&(foe||close||!w.melee));$('#bHit').innerHTML=w.icon;
  show('#stickZone',!car);show('#stick',!car);show('#bJump',!car);$('#bJump').innerHTML=W().isWater(P.x,P.z)&&P.y<-.2?'🏊':'⤒';
  for(const s of['#bGas','#bBrake','#bExit','#speed'])show(s,!!car);show('#bHorn',!!car&&car.def.type!=='kart');show('#bL',!!car&&!tilting());show('#bR',!!car&&!tilting());
