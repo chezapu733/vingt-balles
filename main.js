@@ -4,35 +4,43 @@
 const T=THREE;
 let renderer,scene,camera,last=0,mode='title',orbit=0,saveT=5,started=false;
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
-G.applyQuality=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,G.save.quality==='low'?1:1.75));resize();};
+G.applyQuality=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,G.save.quality==='low'?1:G.save.quality==='mid'?1.3:1.75));resize();};
+/* effacer la partie : plus rien ne doit la réécrire pendant le rechargement */
+const reset=G.resetSave;G.resetSave=()=>{G.persist=()=>{};reset();};
 function boot(){renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});document.body.prepend(renderer.domElement);
  scene=new T.Scene();camera=new T.PerspectiveCamera(62,1,.3,1400);G.applyQuality();addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300));
- G.world.init(scene);G.game.init(scene,camera,renderer);G.ui.init(renderer);G.game.seedVehicles();G.story.init();
+ G.world.init(scene);G.game.init(scene,camera,renderer);G.ui.init(renderer);G.mobile.init();G.game.seedVehicles();G.story.init();
  for(const id of G.save.veh){/* les véhicules achetés se redemandent au garage */}
  G.ui.equip(G.save.weapon);
  const s=G.save,P=s.pos;if(P&&!G.world.isWater(P.x,P.z)){G.game.tp(P.x,P.z);}G.game.state.time=s.time||9;
  $('#tplay').textContent=s.look&&s.name?'Continuer':'Jouer';$('#tnew').classList.toggle('off',!(s.look&&s.name));
  $('#tplay').onclick=()=>{begin();if(!(G.save.look&&G.save.name))create();else play();};
  $('#tnew').onclick=()=>G.ui.ask('Effacer ta partie et recommencer ?','',true).then(y=>{if(y)G.resetSave();});
- $('#tjoin').onclick=()=>{begin();const go=()=>{play();G.net.panel();};if(!(G.save.look&&G.save.name))create(go);else go();};
+ const enter=after=>{begin();const go=()=>{play();after();};if(!(G.save.look&&G.save.name))create(go);else go();};
+ $('#tjoin').onclick=()=>enter(()=>G.net.panel());
+ $('#tset').onclick=()=>{G.audio.init();G.audio.play('click');G.ui.app('set');};
+ /* lien d'invitation : ?g=CODE rejoint tout seul le groupe */
+ const inv=(new URLSearchParams(location.search).get('g')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+ if(inv.length===4){const b=$('#tinv');b.textContent='👥 Rejoindre le groupe '+inv;b.classList.remove('off');b.onclick=()=>enter(()=>{try{history.replaceState(null,'',location.pathname);}catch(e){}G.net.join(inv);G.net.panel();});}
  $('#loading').remove();$('#title').classList.remove('off');requestAnimationFrame(loop);
  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});}
-function begin(){G.audio.init();G.ui.askTilt();if(G.ui.isTouch)G.ui.fullscreen();$('#title').classList.add('off');}
-function create(then){mode='creator';G.game.tp(392.5,700);G.game.P.ang=0;orbit=0;G.ui.creator(()=>{play(true);then&&then();});}
-async function play(first){mode='play';started=true;document.body.classList.add('playing');G.game.state.running=true;G.game.makeMe();G.ui.equip(G.save.weapon);G.game.cam.yaw=G.game.P.ang=Math.PI;
+function begin(){G.audio.init();G.mobile.volumes();G.mobile.keep();G.ui.askTilt();if(G.ui.isTouch)G.ui.fullscreen();$('#title').classList.add('off');}
+function create(then){G.ui.close();mode='creator';G.game.tp(392.5,700);G.game.P.ang=0;orbit=0;G.ui.creator(()=>{play(true);then&&then();});}
+async function play(first){G.ui.close();mode='play';started=true;document.body.classList.add('playing');G.game.state.running=true;G.game.makeMe();G.ui.equip(G.save.weapon);G.game.cam.yaw=G.game.P.ang=Math.PI;
  for(let i=0;i<12;i++)G.game.spawnCivil(true);for(let i=0;i<7;i++)G.game.spawnTraffic(true);
  if(first){G.audio.play('ring');await G.ui.dialog([{who:'zo',text:'Allô ? T\'es descendu du bus ? Ici tu débarques avec ce que t\'as dans les poches.'},{who:'moi',text:'Vingt balles. Et Varga à mes trousses.'},{who:'zo',text:'Parfait. Viens chez moi : suis la balise dorée, elle est sur ta carte. Et pique un truc à manger en route. Non, je rigole.'}]);
-  setTimeout(()=>G.ui.toast(G.ui.isTouch?'🕹️ Pouce gauche : marcher. Glisse à droite : regarder.':'⌨️ ZQSD ou flèches, Espace, E pour agir, T téléphone'),400);setTimeout(()=>G.ui.toast('📱 Le téléphone en haut à droite : missions, carte, banque'),3800);}}
+  G.mobile.startTutorial(0);}
+ else if(!G.save.tuto&&G.save.tutoStep!==undefined)G.mobile.startTutorial(G.save.tutoStep);}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);renderer.render(scene,camera);}
-function step(dt){const gm=G.game,P=gm.P,solo=!G.net.active();
- if(mode==='play'){if(!gm.state.paused)gm.update(dt);else if(G.ui.speaker)gm.talk(dt,G.ui.speaker);G.net.tick(dt);G.ui.tick(dt);
+function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
+ if(mode==='play'){if(!gm.state.paused&&!held)gm.update(dt);else if(G.ui.speaker&&!held)gm.talk(dt,G.ui.speaker);else if(held)G.mobile.idle(dt);G.net.tick(dt);G.ui.tick(dt);
   saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
  else{orbit+=dt;gm.me.anim(dt,mode==='creator'?'idle':'wave',0);gm.me.group.rotation.y=P.ang;
   if(mode==='creator'){const a=P.ang+Math.sin(orbit*.5)*.5,wide=camera.aspect;camera.position.set(P.x+Math.sin(a)*3.4,P.y+1.5,P.z+Math.cos(a)*3.4);
    const side=.62*Math.min(1.4,wide/1.6);camera.lookAt(P.x-Math.cos(a)*-side,P.y+1,P.z+Math.sin(a)*-side);gm.state.time=15;}
   else{const a=orbit*.045;camera.position.set(720+Math.sin(a)*230,95,520+Math.cos(a)*230);camera.lookAt(720,10,520);}}
- G.world.update(dt,mode==='title'?19.6:gm.state.time,camera.position,mode==='title'?720:P.x,mode==='title'?520:P.z);}
+ G.world.update(held?0:dt,mode==='title'?19.6:gm.state.time,camera.position,mode==='title'?720:P.x,mode==='title'?520:P.z);}
 G.debug={step,get mode(){return mode},render:()=>renderer.render(scene,camera),get renderer(){return renderer}};
 addEventListener('load',()=>setTimeout(()=>{try{boot();}catch(e){const l=$('#loading');if(l)l.textContent='Erreur au démarrage : '+e.message;console.error(e);}},30));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){G.audio.init();}else if(started)G.persist();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(started)G.audio.init();}else if(started)G.persist();});
 })();

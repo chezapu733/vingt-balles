@@ -48,6 +48,10 @@ function join(c0){if(typeof Peer==='undefined')return;const want=String(c0||'').
  p.on('open',dial);p.on('error',e=>{if(peer!==p)return;if(e.type==='peer-unavailable'){if(++tries<7){setTimeout(dial,1500);return;}status='Aucun groupe avec le code '+code+'. Ton ami doit rester sur le jeu, écran allumé.';}else if(joining)status='Connexion impossible ('+e.type+')';else return;leave(true);refresh();});
  setTimeout(()=>{if(peer===p&&joining){status='Pas de réponse. Vérifie le code et la connexion.';leave(true);refresh();}},20000);}
 function leave(keep){const p=peer;peer=null;conn=null;conns.clear();[...players.keys()].forEach(dropPlayer);code='';joining=false;if(p)try{p.destroy();}catch(e){}if(!keep){status='';}}
+/* lien d'invitation : partage natif, sinon copie */
+function invite(){const url=location.origin+location.pathname+'?g='+code,text='Rejoins-moi dans 20 Balles ! Code '+code;
+ const copy=()=>{const ko=()=>toast('Envoie ce code à ton ami : '+code);navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(url).then(()=>toast('Lien copié : colle-le à ton ami'),ko):ko();};
+ if(navigator.share)navigator.share({title:'20 Balles',text,url}).catch(e=>{if(e.name!=='AbortError')copy();});else copy();}
 let open=false;
 function refresh(){if(open&&!$('#panel').classList.contains('off')&&$('#ptitle').textContent==='👥 Jouer avec des amis')panel();}
 function panel(){open=true;ui().panel('👥 Jouer avec des amis',b=>{const R=ui().row,N=ui().note;
@@ -56,7 +60,7 @@ function panel(){open=true;ui().panel('👥 Jouer avec des amis',b=>{const R=ui(
   if(/claude/.test(location.hostname))N(b,'Le jeu à plusieurs ne marche pas sur le lien de test Claude. Il faut la version hébergée sur un site normal.');
   if(!code){R(b,'Créer un groupe','Tu obtiens un code à envoyer à tes amis',[{t:'Créer',run:()=>setTimeout(create,0)}],'➕');const r=R(b,'Rejoindre','Tape le code de ton ami',[{t:'Rejoindre',run:()=>{const v=$('#jcode').value;setTimeout(()=>join(v),0);}}],'🔑');const i=document.createElement('input');i.id='jcode';i.maxLength=4;i.placeholder='CODE';i.autocapitalize='characters';r.insertBefore(i,r.querySelector('button'));
     N(b,'Vous jouez dans la même ville : balades, courses improvisées et missions d\'équipe. Chacun garde son argent et sa progression.');}
-  else{R(b,'Code du groupe : '+code,`${players.size+1}/8 joueurs${S().flags.crewName&&!host?' · '+S().flags.crewName:host&&S().gang?' · '+S().gang:''}`,[{t:'Quitter',alt:1,run:()=>{leave();}}],'🚩');
+  else{R(b,'Code du groupe : '+code,`${players.size+1}/8 joueurs${S().flags.crewName&&!host?' · '+S().flags.crewName:host&&S().gang?' · '+S().gang:''}`,[{t:'Inviter',run:invite},{t:'Quitter',alt:1,run:()=>{leave();}}],'🚩');
     for(const p of players.values())R(b,p.name,'En ville',[{t:'GPS',run:()=>{G.story.setWaypoint([p.x,p.z]);ui().close();}}],'🧍');
     N(b,'Missions d\'équipe (tout le monde participe, chacun touche la récompense) :');for(const m of G.story.TEAM)R(b,m.title,euro(m.reward*1.2)+' par joueur',[{t:'Lancer',off:G.story.busy(),run:()=>{ui().close();G.story.startTeam(m.id);}}],'🎯');}},'phone');}
 return{panel,create,join,leave,tick,active,each,

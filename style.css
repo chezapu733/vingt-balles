@@ -25,8 +25,8 @@ input{font:inherit;color:var(--ink);background:rgba(255,255,255,.1);border:1px s
 #cbody button{touch-action:pan-y}
 .seg,.cfoot{display:flex;gap:8px}.seg .btn,.cfoot .btn{flex:1}
 .crow>span{display:block;font-size:12px;opacity:.7;margin-bottom:3px}
-.sw{display:flex;flex-wrap:wrap;gap:6px}.sw button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}.sw button.sel{border-color:#fff;box-shadow:0 0 0 3px var(--pink)}
-.pick{display:flex;align-items:center;gap:8px}.pick b{flex:1;text-align:center}.pick .btn{padding:6px 14px}
+.sw{display:flex;flex-wrap:wrap;gap:6px}.sw button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}.sw button.sel{border-color:#fff;box-shadow:0 0 0 3px var(--pink)}
+.pick{display:flex;align-items:center;gap:8px}.pick b{flex:1;text-align:center}.pick .btn{padding:6px 14px;min-width:52px;min-height:44px}
 
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
 body.playing #hud{display:block}
@@ -112,3 +112,74 @@ body.talking #hud,body.creating #hud{display:none}
 @keyframes turn{40%,70%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 @media (max-height:340px){#mini{width:88px;height:88px}#hp{top:100px;width:84px}#bWeap{left:calc(106px + var(--sl))}}
+
+/* ---------- téléphone : tailles des boutons, encoche, texte, réglages ---------- */
+:root{--ts:1;--st:env(safe-area-inset-top,0px)}
+.btn{min-height:44px}
+#pclose{width:48px;height:48px;flex:none}
+.back{min-height:44px}
+#bWeap{width:48px;height:48px}
+#money{min-height:48px}
+.pill{min-height:50px}
+#mini{top:calc(8px + var(--st))}#status{top:calc(8px + var(--st))}
+#panel{padding:calc(8px + var(--st)) calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl))}
+#panel.side{padding-right:calc(8px + var(--sr))}
+#title{padding:calc(12px + var(--st)) calc(16px + var(--sr)) calc(12px + var(--sb)) calc(16px + var(--sl))}
+#bExit.dis{opacity:.4}
+/* messages en bas au centre, entre les deux pouces : l'état de la police reste lisible en haut */
+#toasts{top:auto;bottom:calc(8px + var(--sb));width:clamp(180px,100vw - 420px,420px)}
+body.driving #toasts{bottom:calc(58px + var(--sb));width:clamp(148px,100vw - 470px,420px)}
+.toast{font-size:calc(13px*var(--ts))}
+#wstate{display:inline-block;max-width:170px;background:var(--bg);border-radius:10px;padding:3px 8px;font-size:calc(13px*var(--ts))}
+#obj{font-size:calc(13px*var(--ts))}#obj small{font-size:calc(11px*var(--ts))}
+#clock{font-size:calc(12px*var(--ts))}
+#dlg p{font-size:calc(15px*var(--ts))}#dlg .nx{font-size:calc(12px*var(--ts))}
+.row .tx b{font-size:calc(15px*var(--ts))}.row .tx span,.note{font-size:calc(13px*var(--ts))}
+/* création : on voit qu'il reste des choix plus bas */
+#cbody::-webkit-scrollbar,#pbody::-webkit-scrollbar{width:6px}
+#cbody::-webkit-scrollbar-thumb,#pbody::-webkit-scrollbar-thumb{background:var(--pink);border-radius:3px}
+#cmore{font-size:13px;font-weight:700;color:var(--gold);padding:2px;touch-action:manipulation}
+#cmore.hid{display:none}
+/* choix du volant */
+#wheel{position:fixed;inset:0;z-index:35;background:rgba(10,6,26,.82);display:flex;align-items:center;justify-content:center;padding:calc(8px + var(--st)) calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl))}
+.wbox{width:min(520px,100%);max-height:100%;overflow-y:auto;touch-action:pan-y;background:var(--bg);border:2px solid var(--pink);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.wbox h2{font-size:18px}.wbox button,.wbox input{touch-action:pan-y}
+.wchoice{display:flex;gap:10px}
+.wcard{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.1);border:2px solid transparent}
+.wcard.best{border-color:var(--gold);background:linear-gradient(160deg,rgba(255,47,160,.45),rgba(139,61,255,.45))}
+.wcard i{font-style:normal;font-size:34px;line-height:1.2}.wcard b{font-size:17px}.wcard span{font-size:13px;opacity:.85}.wcard em{font-style:normal;font-size:11px;font-weight:900;color:var(--gold);text-transform:uppercase}
+.phone-turn{display:block;animation:steer 2s ease-in-out infinite}
+@keyframes steer{0%,100%{transform:rotate(68deg)}50%{transform:rotate(112deg)}}
+.gauge{position:relative;height:14px;flex:none;border-radius:8px;background:rgba(255,255,255,.14)}
+.gauge::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#fff}
+.gauge i{position:absolute;left:50%;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--cyan)}
+.cfoot{flex:none}
+.slide{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:12px;padding:4px 10px;text-align:left}
+.slide span{flex:1;font-weight:700;font-size:calc(14px*var(--ts))}.slide em{font-style:normal;font-size:12px;width:44px;text-align:right}
+.slide input{width:45%;height:40px;accent-color:var(--pink);background:none;border:0;padding:0;touch-action:pan-y}
+.sec{font-size:13px;color:var(--gold);text-transform:uppercase;margin-top:6px}
+textarea.code{width:100%;font:12px monospace;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none;word-break:break-all;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+/* tutoriel */
+#tut{position:absolute;left:50%;top:calc(8px + var(--st));transform:translateX(-50%);width:clamp(200px,100vw - 390px,330px);background:var(--bg);border:2px solid var(--gold);border-radius:14px;padding:6px 10px;text-align:center;pointer-events:auto;z-index:4}
+#tut small{color:var(--gold);font-weight:700;font-size:11px}
+#tut p{font-size:calc(13px*var(--ts));font-weight:700;margin:2px 0 4px}
+#tut .bar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#tut .bar i{display:block;height:100%;width:0;background:var(--cyan)}
+#tut div{display:flex;gap:6px;justify-content:center;margin-top:5px}#tut .btn{font-size:12px;padding:4px 10px;min-height:40px}
+body.tuto #obj{display:none}
+.tut-hl{animation:glow 1s infinite}
+@keyframes glow{50%{box-shadow:0 0 0 7px var(--gold),0 0 22px 10px var(--gold)}}
+.padfocus{outline:3px solid var(--cyan);outline-offset:2px}
+/* gaucher : commandes en miroir */
+body.lefty #stickZone{left:auto;right:0}
+body.lefty #stick:not(.live){left:calc(100% - 92px - var(--sr))}
+body.lefty #bJump{right:auto;left:calc(18px + var(--sl))}
+body.lefty #bHit{right:auto;left:calc(104px + var(--sl))}
+body.lefty #bGas{left:auto;right:calc(24px + var(--sr))}
+body.lefty #bBrake{left:auto;right:calc(124px + var(--sr))}
+body.lefty #bHorn{left:auto;right:calc(30px + var(--sr))}
+body.lefty #bL{right:auto;left:calc(18px + var(--sl))}
+body.lefty #bR{right:auto;left:calc(120px + var(--sl))}
+body.lefty #bAct{right:auto;left:calc(18px + var(--sl))}
+body.lefty #bExit{right:auto;left:calc(18px + var(--sl))}
+/* petits écrans */
+@media (max-height:340px){#creator h2{display:none}#creator input{padding:6px 10px}#bExit{bottom:calc(164px + var(--sb))}.wbox{gap:6px;padding:8px}.wcard{padding:6px}.wcard i{font-size:26px}}
