@@ -178,41 +178,56 @@ function frustum(B,a0,b0,c0,y0,a1,b1,c1,y1,color){const p=[[-a0,y0,b0],[a0,y0,b0
  const face=(i,j,k,l)=>{const a=new T.Vector3(...p[i]),n=new T.Vector3(...p[j]).sub(a).cross(new T.Vector3(...p[l]).sub(a)).normalize();B.quad(p[i],p[j],p[k],p[l],[n.x,n.y,n.z],color);};
  face(3,2,6,7);face(1,0,4,5);face(2,1,5,6);face(0,3,7,4);face(7,6,5,4);face(0,1,2,3);}
 function wheel(B,x,y,z,r,w){B.geo(cyl(),M(x,y,z,r*2,w,r*2,0,0,Math.PI/2),C('#16171d'));B.geo(cyl(),M(x,y,z,r*1.15,w+.03,r*1.15,0,0,Math.PI/2),C('#cfd4e2'));B.geo(cyl(),M(x,y,z,r*.45,w+.06,r*.45,0,0,Math.PI/2),C('#3a4060'));}
-/* ---------- voitures modélisées dans Blender (models.js) ---------- */
-let CARLIT,CARGLOW;const CARGEO=new Map(),RAW=new Map();
-const SHINE={paint:.2,paintDark:.14,black:.03,tire:.01,chrome:.75,rimDark:.3,glass:.5,white:.08};
-const FIXED={black:'#15161d',tire:'#0f1014',chrome:'#d5dae8',rimDark:'#3a4060',glass:'#1a2a48',white:'#f4f4f8',lightF:'#fff6d0',lightR:'#ff2f4f',amber:'#ffa516',neon:'#23e6ff'};
+/* ---------- voitures modélisées dans Blender (models.js, sport.js) ---------- */
+/* un matériau pour la tôle (rugosité, métal et vernis par sommet), un pour les vitres, un pour les feux */
+let CARLIT,CARGLOW,CARGLASS,CARENV;const CARGEO=new Map(),RAW=new Map();
+/* [rugosité, métal, vernis] */
+const PBR={paint:[.3,.55,1],paintDark:[.34,.5,1],paint2:[.24,.35,1],black:[.5,.05,0],tire:[.93,0,0],chrome:[.2,1,0],rimDark:[.32,.85,0],white:[.45,0,0],seat:[.62,0,0],interior:[.75,0,0]};
+const FIXED={black:'#14151a',tire:'#101114',chrome:'#d3d8e2',rimDark:'#3b404e',paint2:'#101117',glass:'#1c2a40',white:'#eceef2',seat:'#3a2821',interior:'#1b1c22',lightF:'#f6f4e6',lightR:'#d3142c',amber:'#ff9d12',neon:'#23e6ff'};
 const GLOW=['lightF','lightR','amber','neon'];
-function carMats(){if(CARLIT)return;const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,128);
- for(const[u,k]of[[0,'#4a6fd0'],[.35,'#8fb4f2'],[.49,'#f4f7ff'],[.52,'#4a4766'],[1,'#17151f']])gr.addColorStop(u,k);g.fillStyle=gr;g.fillRect(0,0,256,128);
- /* immeubles et enseignes qui se reflètent dans la tôle */
- for(let i=0;i<22;i++){const x=i*12+(i*7)%5,h=6+(i*13)%22;g.fillStyle='#2a2a48';g.fillRect(x,64-h,8,h);if(i%4===1){g.fillStyle=i%8===1?'#ff4fa3':'#23e6ff';g.fillRect(x+2,64-h+3,2,h-6);}}
- const env=new T.CanvasTexture(c);env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;
- CARLIT=new T.MeshPhongMaterial({vertexColors:true,envMap:env,combine:T.MixOperation,reflectivity:1,shininess:90,specular:0x8890a8});
- CARLIT.onBeforeCompile=sh=>{sh.vertexShader='attribute float shine;varying float vShine;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShine=shine;');
-  sh.fragmentShader='varying float vShine;\n'+sh.fragmentShader.replace('#include <specularmap_fragment>','float specularStrength=vShine;');};
+const bucket=n=>GLOW.includes(n)?1:n==='glass'?2:0;
+/* décor reflété par la tôle quand la ville ne fournit pas le sien (scene.environment) */
+function envCanvas(){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
+ for(const[u,k]of[[0,'#3f66b8'],[.3,'#7fa6e6'],[.46,'#e8f0ff'],[.5,'#fff6e4'],[.53,'#6f6a72'],[.72,'#47454e'],[1,'#26252c']])gr.addColorStop(u,k);g.fillStyle=gr;g.fillRect(0,0,512,256);
+ /* immeubles et enseignes à l'horizon, soleil et grands bandeaux clairs */
+ for(let i=0;i<34;i++){const x=i*15+(i*7)%6,h=10+(i*13)%34;g.fillStyle=i%3?'#4a4d66':'#63586a';g.fillRect(x,130-h,12,h);if(i%5===1){g.fillStyle=i%2?'#ff5fb0':'#4be9ff';g.fillRect(x+4,130-h+4,3,h-8);}
+  g.fillStyle='rgba(255,240,200,.5)';for(let y=134-h;y<126;y+=7)g.fillRect(x+2,y,8,2);}
+ for(const[x,y,w,h]of[[40,30,120,14],[250,52,150,9],[430,22,60,22]]){const r=g.createRadialGradient(x+w/2,y+h/2,1,x+w/2,y+h/2,w/2);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.save();g.translate(x+w/2,y+h/2);g.scale(1,h/w*2);g.translate(-(x+w/2),-(y+h/2));g.fillRect(x,y+h/2-w/2,w,w);g.restore();}
+ const env=new T.CanvasTexture(c);env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;return env;}
+function carMats(){if(CARLIT)return;CARENV=envCanvas();
+ const low=G.save.quality==='low';
+ CARLIT=new (low?T.MeshStandardMaterial:T.MeshPhysicalMaterial)({vertexColors:true,envMap:CARENV,roughness:1,metalness:1});
+ if(!low){CARLIT.clearcoat=1;CARLIT.clearcoatRoughness=.06;}
+ CARLIT.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 pbr;varying vec3 vPbr;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPbr=pbr;');
+  sh.fragmentShader='varying vec3 vPbr;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=vPbr.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vPbr.y;')
+   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vPbr.z;\n#endif');};
+ CARLIT.customProgramCacheKey=()=>'voiture';
+ CARGLASS=new T.MeshStandardMaterial({color:0x6d86a8,roughness:.04,metalness:.9,envMap:CARENV,envMapIntensity:1.5,transparent:true,opacity:.42,depthWrite:false});
  CARGLOW=new T.MeshBasicMaterial({vertexColors:true});}
 const b64=s=>{const t=atob(s),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer;};
 const decode=(id,part)=>{const k=id+part;if(!RAW.has(k))RAW.set(k,Object.entries(G.MODELS[id][part]).map(([name,[p,n,i]])=>({name,p:new Int16Array(b64(p)),n:new Int8Array(b64(n)),i:new Uint16Array(b64(i))})));return RAW.get(k);};
-/* assemble les groupes de matériaux en une géométrie, à la couleur de la carrosserie ; gardée en mémoire */
-function carGeo(id,part,color,glow){const k=[id,part,color,glow].join('|');if(CARGEO.has(k))return CARGEO.get(k);
- const list=decode(id,part).filter(g=>GLOW.includes(g.name)===glow);let nv=0,ni=0;for(const g of list){nv+=g.p.length/3;ni+=g.i.length;}let out=null;
- if(nv){const P=new Float32Array(nv*3),N=new Float32Array(nv*3),K=new Float32Array(nv*3),S=new Float32Array(nv),I=new Uint32Array(ni);let v=0,o=0;
-  for(const g of list){const col=g.name==='paint'?C(color):g.name==='paintDark'?C(color).clone().multiplyScalar(.5):C(FIXED[g.name]),m=g.p.length/3;
+/* assemble les groupes de matériaux en une géométrie, à la couleur de la carrosserie ; gardée en mémoire
+   kind : 0 tôle, 1 feux, 2 vitres */
+function carGeo(id,part,color,kind){const k=[id,part,kind===0?color:'',kind].join('|');if(CARGEO.has(k))return CARGEO.get(k);
+ const list=decode(id,part).filter(g=>bucket(g.name)===kind);let nv=0,ni=0;for(const g of list){nv+=g.p.length/3;ni+=g.i.length;}let out=null;
+ if(nv){const P=new Float32Array(nv*3),N=new Float32Array(nv*3),K=new Float32Array(nv*3),S=kind===0?new Float32Array(nv*3):null,I=new Uint32Array(ni);let v=0,o=0;
+  for(const g of list){const col=g.name==='paint'?C(color):g.name==='paintDark'?C(color).clone().multiplyScalar(.5):C(FIXED[g.name]||FIXED.black),m=g.p.length/3;
    for(let j=0;j<m*3;j++){P[v*3+j]=g.p[j]/1000;N[v*3+j]=g.n[j]/127;}
-   for(let j=0;j<m;j++){K[(v+j)*3]=col.r;K[(v+j)*3+1]=col.g;K[(v+j)*3+2]=col.b;S[v+j]=SHINE[g.name]||0;}
+   for(let j=0;j<m;j++){K[(v+j)*3]=col.r;K[(v+j)*3+1]=col.g;K[(v+j)*3+2]=col.b;if(S)S.set(PBR[g.name]||PBR.black,(v+j)*3);}
    for(let j=0;j<g.i.length;j++)I[o+j]=g.i[j]+v;v+=m;o+=g.i.length;}
-  out=new T.BufferGeometry();out.setAttribute('position',new T.BufferAttribute(P,3));out.setAttribute('normal',new T.BufferAttribute(N,3));out.setAttribute('color',new T.BufferAttribute(K,3));out.setAttribute('shine',new T.BufferAttribute(S,1));out.setIndex(new T.BufferAttribute(I,1));out.userData.shared=true;}
+  out=new T.BufferGeometry();out.setAttribute('position',new T.BufferAttribute(P,3));out.setAttribute('normal',new T.BufferAttribute(N,3));out.setAttribute('color',new T.BufferAttribute(K,3));if(S)out.setAttribute('pbr',new T.BufferAttribute(S,3));out.setIndex(new T.BufferAttribute(I,1));out.userData.shared=true;}
  CARGEO.set(k,out);return out;}
-function blenderCar(g,v,def,color){carMats();const m=G.MODELS[def.id],add=(parent,part)=>{for(const glow of[false,true]){const geo=carGeo(def.id,part,color,glow);if(geo)parent.add(new T.Mesh(geo,glow?CARGLOW:CARLIT));}};
+function blenderCar(g,v,def,color){carMats();const m=G.MODELS[def.id],mat=[CARLIT,CARGLOW,CARGLASS],add=(parent,part)=>{for(let kind=0;kind<3;kind++){const geo=carGeo(def.id,part,color,kind);if(geo){const me=new T.Mesh(geo,mat[kind]);if(kind===2)me.renderOrder=2;parent.add(me);}}};
  add(g,'body');v.wheels=[];v.wheelR=m.r;
  for(const[x,y,z,front]of m.wheels){const pivot=new T.Group(),spin=new T.Group(),side=new T.Group();pivot.position.set(x,y,z);if(x<0)side.rotation.y=Math.PI;add(side,'wheel');spin.add(side);pivot.add(spin);g.add(pivot);v.wheels.push({pivot,spin,front:!!front});}
  v.len=m.l;v.wid=m.w;v.roof=m.roof;v.seat={x:m.seat[0],y:m.seat[1],z:m.seat[2]};v.hidden=true;}
 /* les roues tournent avec la vitesse ; celles de devant braquent */
 function roll(v,speed,steer,dt){if(!v.wheels)return;for(const w of v.wheels){w.spin.rotation.x=(w.spin.rotation.x+speed/v.wheelR*dt)%(Math.PI*2);if(w.front)w.pivot.rotation.y+=(-steer*.45-w.pivot.rotation.y)*Math.min(1,dt*10);}}
 
-/* la nuit, la tôle reflète moins */
-function ambient(night){if(CARLIT)CARLIT.reflectivity=1-.65*night;}
+/* reflets : ceux de la ville s'il y en a, sinon le décor peint ; la nuit, la tôle reflète moins */
+function ambient(night){if(!CARLIT)return;const env=G.game&&G.game.scene&&G.game.scene.environment?null:CARENV;
+ for(const m of[CARLIT,CARGLASS]){if(m.envMap!==env){m.envMap=env;m.needsUpdate=true;}}
+ CARLIT.envMapIntensity=1.15-.8*night;CARGLASS.envMapIntensity=1.6-1.1*night;}
 
 function makeVehicle(def,color){mats();const g=new T.Group(),B=new (W().Builder)(),N=new (W().Builder)();const col=C(color||def.color),dark=col.clone().multiplyScalar(.55),glass=C('#1c2b45'),black=C('#14151c');
  const v={def,group:g,seat:null,len:2,wid:1};
