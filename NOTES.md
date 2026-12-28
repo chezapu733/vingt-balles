@@ -22,30 +22,33 @@ Monde ouvert « à la GTA, mais dans notre délire » : quartier mixte + ville c
 - Armes et mains nues. Interface propre, boutons affichés seulement quand ils servent.
 - Ton humoristique puis de plus en plus sérieux.
 
-## État actuel (28/12/2026)
-- Jouable : histoire (10 missions), 8 boulots, 3 missions d'équipe, commerces, logements, mini-jeux, en ligne (PeerJS, codes à 4 lettres, 8 joueurs).
-- Police : étoiles par paliers [10,45,100,180,300] avec 8 s entre deux ; après un délit, zone de recherche (cercle sur la mini-carte) puis poursuite si repéré ; ne va pas sur l'eau.
-- Animations : coudes, genoux, tête ; combo direct/crochet/uppercut/coup de pied ; réactions et K.O. ; foule vivante ; menu « Gestes » du téléphone.
-- Voitures : les 6 (puce, cargo, ampere, bison, fauve, raijin) modélisées dans Blender. Motos, scooters, bateaux, kart : encore l'ancien style.
-- Version réseau `20b-3`, cache PWA `vingt-balles-v3`. Sauvegarde du joueur : localStorage `vingt_balles_v1`.
+## État actuel (28/12/2026, après la refonte)
+- Jouable : histoire en 6 chapitres (21 entrées dans `MAIN` : missions et épilogues), points de reprise, dette à échéances, deux jauges (Quartier, Milieu), 8 boulots, 3 missions d'équipe, commerces, logements, mini-jeux, défis après la fin, en ligne (PeerJS, codes à 4 lettres et lien `?g=CODE`, version réseau `20b-4`).
+- Conduite : dérapage physique sans bouton, rebond sur les murs, son à rapports, fumée et traces.
+- Police : agents à pied, renforts, barrages à 4 étoiles ; zone de recherche et montée lente conservées.
+- Téléphone : pause en solo, tutoriel en 5 étapes, choix inclinaison / flèches avec calibrage, réglages (volumes, sensibilités, texte, gaucher, vibrations, qualité), export / import, manette.
+- Images : personnages Blender en un seul maillage (`persos.js`), textures générées, eau, façades, résolution dynamique. Mesuré sans carte graphique : 32 à 123 appels de dessin, 57 000 à 205 000 triangles.
+- Cache PWA `vingt-balles-v7`. Sauvegarde : localStorage `vingt_balles_v1` (champs ajoutés, anciennes parties migrées).
 
 ## À faire / propositions
-- **Refonte complète en cours** d'après `AUDIT.md` (ordre : réparer, sensations, image, vie et histoire, jeu à deux, vente). Détails dans `docs/audit/`.
-- À proposer après la refonte : autoriser les sites de ressources libres (Poly Haven, ambientCG, Kenney, Quaternius, Hugging Face).
-- Motos, scooters, bateaux dans Blender, puis personnages et bâtiments (proposé, pas encore validé).
-- Question en attente : de quels vrais modèles de voitures s'inspirer ? (« j'utilise le vrai modèle de voiture à reproduire dans le jeu ») → formes oui, logos et noms de marques non.
-- Brancher Netlify ou Vercel sur le dépôt pour ne plus glisser de zip (à proposer, pas encore fait).
-- Jamais testé sur un vrai téléphone : fluidité à confirmer (environ 210 appels de dessin et 150 000 triangles avec 15 voitures).
+- **Essayer sur de vrais téléphones** (jamais fait) : fluidité, inclinaison, son, vibrations, jeu à deux.
+- Restes de la refonte : événements au hasard (`events.js` presque vide) ; motos, scooters, bateaux dans Blender ; montagnes, arbres, mobilier ; nuit encore sombre ; chute à moto et dégâts visibles ; reconnexion à deux ; monde partagé et siège passager ; personnages à alléger ; jauge et défis à mieux montrer.
+- Ensuite (`AUDIT.md`) : anglais, emballage Steam et mobile, page boutique.
+- Question en attente : de quels vrais modèles de voitures s'inspirer ? → formes oui, logos et noms de marques non.
+- À proposer : autoriser les sites de ressources libres (Poly Haven, ambientCG, Kenney, Quaternius, Hugging Face).
 
 ## Fichiers
 - `index.html`, `style.css`, `manifest.webmanifest`, `sw.js`, `icon-*.png`
 - `core.js` : G, véhicules, armes, logements, commerces, sauvegarde, sons
-- `models.js` : voitures exportées par Blender (ne pas modifier à la main)
+- `models.js` (voitures) et `persos.js` (personnages) : exportés par Blender, ne pas modifier à la main
+- `audio.js` : son et musique ; `conduite.js` : physique ; `fx.js` : fumée, traces, vibrations
+- `tex.js` : textures générées ; `mobile.js` : pause, tutoriel, réglages, manette ; `events.js` : vie du monde
+- `AUDIT.md`, `docs/audit/` : analyse et rapports
 - `world.js` : ville, ciel, météo, collisions, eau, itinéraires
 - `actors.js` : personnages (gestes dans ACTIONS, postures dans ch.anim) et véhicules (blenderCar, roll, ambient)
 - `game.js` : joueur, conduite, combat, police (crime, raise, policeUpdate), passants
 - `story.js` : personnages, missions, boulots ; `ui.js` : HUD, téléphone, mini-jeux, commandes ; `net.js` : en ligne ; `main.js` : démarrage et boucle
-- `tools/voitures.py` : modélisation ; `voitures.blend` : à ouvrir avec Blender 5
+- `tools/voitures.py`, `tools/personnages.py` : modélisation ; `voitures.blend` : à ouvrir avec Blender 5
 - `tools/tests/` : tests automatiques
 Le monde : unités en mètres, avant d'un cap a = (sin a, cos a), volant positif = droite.
 
@@ -58,7 +61,7 @@ Serveur : `python3 -m http.server 8765 --bind 127.0.0.1` dans ce dossier. Playwr
 - t5 : commandes tactiles, combat, nage, échelle ; t7 : téléphone, achats, mini-jeux, sauvegarde
 - t8 : deux joueurs (lancer d'abord `peer-serveur.js`, PeerJS local sur 9000) ; t10 : première mission aux vrais boutons
 - t11 : coups ; t12-t14 : étoiles, eau, fouille ; t15-t18 : animations ; t19-t20 : voitures
-Derniers résultats (28/12) : t3, t5, t7, t8, t10, t12 passent sans erreur.
+Derniers résultats (28/12, après refonte) : t3, t5, t7, t8, t10, t11, t12, t14 à t18 passent sans erreur. `h.js` met `steer:'arrows'` dans la sauvegarde de test (sinon l'écran de choix du volant met en pause).
 
 ## Livrer
 1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798476802-361b). Publier les fichiers modifiés avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. `sw.js` n'est pas dans l'artifact. Dire « mis à jour », pas « publié ».
@@ -101,3 +104,4 @@ Capture de l'Epic Launcher (Unreal) : « ca pourrait m etre utile? » → non po
 - Les six rapports sont rendus. Synthèse argumentée dans `AUDIT.md`, rapports complets dans `docs/audit/`. Bug majeur découvert : aucun véhicule ne peut déraper (vitesse latérale recomposée sur l'ancien axe dans `drive()`). Lancement de la refonte par lots (demandée : « faudrait énormément retravailler le jeu sur tous les aspects, donc je te conseille de swarm »).
 - « Vas-y, produit, j'ai hâte de voir, il faut que je puisse tester rapidement. » → consigne aux six agents : boucler l'essentiel sous 10 minutes, puis fusion, tests et livraison.
 - **Première livraison de la refonte** (lots police/monde vivant, téléphone, personnages, conduite/son, graphismes fusionnés ; histoire encore en cours). Tests t3, t5, t7, t10, t11, t12, t13 sans erreur, captures vérifiées. Pas testé : vrai téléphone, écoute du son, jeu à deux (t8). Nouveaux fichiers : `audio.js`, `fx.js`, `conduite.js`, `tex.js`, `persos.js` (généré par `tools/personnages.py`), `events.js` (encore vide d'événements), `mobile.js`. Cache PWA `vingt-balles-v7`. « Volt/Ampère » renommés « Ohmio/Torpille » (id inchangés).
+- **Deuxième livraison** : lot histoire fusionné ; ajout de l'échéance et de la jauge Milieu dans le téléphone. Poussé sur `main`, page de test mise à jour.

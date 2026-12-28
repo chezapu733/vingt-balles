@@ -513,6 +513,6 @@ function teamEnd(id,ok,why,name){if(invite&&invite.id===id){invite=null;ui().toa
  if(!cur||!cur.m.team||cur.m.id!==id)return;if(ok)finish(true);else fail((name?name+' : ':'')+(why||'échec de l\'équipe'),true);}
 
 function init(){migrate();const s=S();if(!s.cp)s.cp={};if(!s.rangs)s.rangs={};if(!s.defis)s.defis={};monde='';refreshPeople();setupSecrets();refreshWorld();const m=nextMain();ui().objective(m?`Va voir ${PEOPLE[m.giver].name} (❗)`:'Ville libre : ouvre ton téléphone',m?CHAPTERS[m.ch]:'Fin');}
-return{init,update,emit,drive,context,start,startJob,startTeam,syncStep,teamEnd,abort,busy,goal,setWaypoint,refreshGivers,nextMain,chapter,income,found,barks,
+return{init,update,emit,drive,context,start,startJob,startTeam,syncStep,teamEnd,abort,busy,goal,setWaypoint,refreshGivers,nextMain,chapter,income,found,barks,rappelDette,
  PEOPLE,MAIN,JOBS,TEAM,CHAPTERS,DEFIS,VEH_CH,get cur(){return cur},hasPerk:k=>!!F()[k]||(k==='cardio'&&S().jobs>=25)};
 })();
