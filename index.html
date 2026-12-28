@@ -20,13 +20,15 @@
  <h1><span>20</span> BALLES</h1>
  <p>Une poche vide, une dette, et des amis qui acceptent n'importe quel boulot.</p>
  <div><button class="btn big" id="tplay">Jouer</button><button class="btn big alt" id="tjoin">Avec des amis</button></div>
- <button class="link off" id="tnew">Nouvelle partie</button>
+ <div><button class="link off" id="tnew">Nouvelle partie</button><button class="link" id="tset">⚙️ Réglages</button></div>
+ <button class="btn big off" id="tinv"></button>
 </div>
 
 <div id="creator" class="off">
  <h2>Ton personnage</h2>
  <input id="cname" maxlength="14" placeholder="Ton prénom" autocomplete="off">
  <div id="cbody"></div>
+ <button id="cmore" class="hid">▾ La suite est plus bas ▾</button>
  <div class="cfoot"><button class="btn alt" id="crand">Au hasard</button><button class="btn" id="cgo">C'est moi !</button></div>
 </div>
 
@@ -68,6 +70,7 @@
 <script src="game.js"></script>
 <script src="story.js"></script>
 <script src="ui.js"></script>
+<script src="mobile.js"></script>
 <script src="net.js"></script>
 <script src="main.js"></script>
 </body>
