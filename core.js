@@ -42,24 +42,27 @@ G.WEAPONS=[
 ];
 G.weapon=id=>G.WEAPONS.find(w=>w.id===id)||G.WEAPONS[0];
 G.HOMES=[
- {id:'studio',name:'Studio rue Basse',price:1500,rent:45,place:'studio'},
- {id:'loft',name:'Loft des Néons',price:9000,rent:260,place:'loft'},
- {id:'villa',name:'Villa de la plage',price:45000,rent:1300,place:'villa'},
- {id:'penthouse',name:'Penthouse Zénith',price:140000,rent:4200,place:'penthouse'}
+ {id:'studio',name:'Studio rue Basse',price:1500,rent:150,place:'studio'},
+ {id:'loft',name:'Loft des Néons',price:9000,rent:800,place:'loft'},
+ {id:'villa',name:'Villa de la plage',price:45000,rent:3600,place:'villa'},
+ {id:'penthouse',name:'Penthouse Zénith',price:140000,rent:10000,place:'penthouse'}
 ];
 G.SHOPS=[
- {id:'kebab',name:'Kebab du canal',price:4000,income:130,place:'kebab'},
- {id:'arcade',name:'Salle d\'arcade Pixel',price:15000,income:520,place:'arcade'},
- {id:'club',name:'Club Ultraviolet',price:60000,income:2300,place:'club'},
- {id:'concess',name:'Concession Kaizo',price:180000,income:7000,place:'concess'}
+ {id:'kebab',name:'Kebab du canal',price:4000,income:420,place:'kebab'},
+ {id:'arcade',name:'Salle d\'arcade Pixel',price:15000,income:1500,place:'arcade'},
+ {id:'club',name:'Club Ultraviolet',price:60000,income:5500,place:'club'},
+ {id:'concess',name:'Concession Kaizo',price:180000,income:15000,place:'concess'}
 ];
-G.OWNBIZ=[{id:'truck',name:'Food-truck',cost:2500,income:80},{id:'fringues',name:'Boutique de fringues',cost:8000,income:280},{id:'bar',name:'Bar',cost:20000,income:750},{id:'garage',name:'Garage de tuning',cost:50000,income:1900}];
+G.OWNBIZ=[{id:'truck',name:'Food-truck',cost:2500,income:250},{id:'fringues',name:'Boutique de fringues',cost:8000,income:750},{id:'bar',name:'Bar',cost:20000,income:1800},{id:'garage',name:'Garage de tuning',cost:50000,income:4200}];
 
 /* ---------- sauvegarde ---------- */
 const KEY='vingt_balles_v1';
 const fresh=()=>({look:null,name:'',money:20,debt:5000,health:100,veh:[],homes:{},shops:{},own:null,weapons:['poings'],weapon:'poings',rep:0,story:0,flags:{},
- record:{},secrets:[],gang:'',jobs:0,best:{},veil:null,pos:null,time:9,sound:true,music:true,hint:0});
-G.save=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(KEY));}catch(e){}return Object.assign(fresh(),s&&typeof s==='object'?s:{});})();
+ record:{},secrets:[],gang:'',jobs:0,best:{},veil:null,pos:null,time:9,sound:true,music:true,hint:0,
+ /* histoire (version 2) : deuxième jauge, points de reprise, dette à échéances, revenus entre deux parties, rangs et défis */
+ sv:2,milieu:0,cp:{},active:'',ech:0,late:0,penal:0,incomeT:0,lastSeen:0,rangs:{},defis:{}});
+G.save=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(s&&typeof s==='object'&&!s.sv)s.sv=1;/* ancienne sauvegarde : migrée par story.js */
+ return Object.assign(fresh(),s&&typeof s==='object'?s:{});})();
 G.persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(G.save));}catch(e){}};
 G.resetSave=()=>{try{localStorage.removeItem(KEY);}catch(e){}location.reload();};
 G.crime=(label,n)=>{const r=G.save.record;r[label]=(r[label]||0)+(n||1);};

@@ -4,7 +4,7 @@ require('./h.js')(async h=>{await h.play();await h.run(.5);const p=h.p;const ev=
  for(let i=0;i<10;i++){await p.click('#dlg',{timeout:800}).catch(()=>{});await p.waitForTimeout(120);}await h.run(.3);
  console.log('mission:',await ev(()=>G.story.cur&&G.story.cur.m.title),'| objectif:',await p.textContent('#obj'));
  /* jouer la poursuite au volant, sans téléportation : la voiture prêtée suit Varga */
- await ev(()=>{G.story.abort();G.save.story=8;G.game.tp(660,540);G.story.start(G.story.MAIN[8],{skip:true});});await h.run(1);
+ await ev(()=>{G.story.abort();const m=G.story.MAIN.find(m=>m.id==='traitre');G.save.story=G.story.MAIN.indexOf(m);G.game.tp(660,540);G.story.start(m,{skip:true});});await h.run(1);
  console.log('voiture prêtée à',await ev(()=>Math.round(Math.min(...G.game.cars.filter(c=>c.free&&c.def.id==='ampere').map(c=>Math.hypot(c.x-G.game.P.x,c.z-G.game.P.z)))))+' m');
  const r=await ev(()=>{const g=G.game,P=g.P;g.enterCar(g.cars.find(c=>c.free&&c.def.id==='ampere'));let t=0,path=[],re=0;const d=G.story.cur.data;
   for(;t<240*30&&G.story.cur&&G.story.cur.s.t==='chase';t++){const c=P.car,v=d.c;P.hp=100;if(!c)break;const dd=Math.hypot(v.x-c.x,v.z-c.z);
