@@ -393,6 +393,24 @@ body.locked,body.locked canvas{cursor:none}
  #money{font-size:21px;padding:6px 10px}
  .joueurs{grid-template-columns:1fr}
 }
+/* grands écrans tactiles (tablette, PC tactile) : cadrans à l'échelle de l'image de référence */
+@media (min-height:600px){
+ body:not(.desk) #hud{--mini:174px}
+ body:not(.desk) #mini{left:calc(28px + var(--sl));top:calc(31px + var(--st))}
+ body:not(.desk) #hp{left:calc(28px + var(--sl));top:calc(var(--mini) + 50px + var(--st));font-size:20px;gap:10px}
+ body:not(.desk) #hp b{height:13px}
+ body:not(.desk) #status{right:calc(24px + var(--sr));top:calc(29px + var(--st));gap:10px}
+ body:not(.desk) #money{font-size:38px;min-height:70px;padding:8px 20px;border-radius:14px}
+ body:not(.desk) #bPhone{width:70px;height:70px;font-size:34px;border-radius:14px}
+ body:not(.desk) #clock{font-size:calc(17px*var(--ts))}
+ body:not(.desk) #obj{font-size:calc(19px*var(--ts));padding:8px 16px 10px 18px;min-width:330px;top:calc(29px + var(--st));border-radius:8px}
+ body:not(.desk) #obj small{font-size:calc(17px*var(--ts));gap:18px;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:5px}
+ body:not(.desk) #stick{width:182px;height:182px;margin:-91px;left:calc(146px + var(--sl));top:calc(100% - 152px - var(--sb));background:radial-gradient(circle,rgba(30,34,42,.42) 52%,rgba(20,23,30,.34) 100%);box-shadow:inset 0 0 0 2px rgba(246,243,234,.42),0 0 0 1px rgba(0,0,0,.2)}
+ body:not(.desk) #stick::before{content:'';position:absolute;inset:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(246,243,234,.16)}
+ body:not(.desk) #stick::after{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 182 182' fill='none' stroke='%23f6f3ea' stroke-opacity='.7' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M83 24l8-8 8 8M83 158l8 8 8-8M24 83l-8 8 8 8M158 83l8 8-8 8'/%3E%3C/svg%3E") center/contain no-repeat}
+ body:not(.desk) #knob{left:52px;top:52px;width:78px;height:78px;background:radial-gradient(circle at 45% 38%,rgba(235,236,238,.78),rgba(150,154,162,.62));box-shadow:0 6px 18px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.5)}
+ body:not(.desk) #bJump{width:106px;height:106px;font-size:46px;right:calc(34px + var(--sr));bottom:calc(34px + var(--sb));background:rgba(22,26,34,.5);box-shadow:inset 0 0 0 2px rgba(246,243,234,.42),0 6px 18px rgba(0,0,0,.3)}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.tourne{animation:spin 1.6s linear infinite!important}}
 /* téléphone couché : le code prend moins de place, on voit les joueurs */
 @media (max-height:420px){#lobby .sheet{gap:7px}#lobby .col{padding:8px 12px;gap:6px}#lobby .code4 b{width:38px;height:40px;font-size:27px}#lobby .lien{display:none}}

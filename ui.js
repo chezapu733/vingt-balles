@@ -182,7 +182,7 @@ function hold(sel,down,up){const e=$(sel);let ids=new Set();e.addEventListener('
  const end=ev=>{if(!ids.delete(ev.pointerId))return;if(!ids.size){e.classList.remove('on-press');up&&up();}};e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);}
 function bind(){const I=GM().input;
  const zone=$('#stickZone'),base=$('#stick'),knob=$('#knob');
- const move=ev=>{const dx=ev.clientX-stick.x,dy=ev.clientY-stick.y,d=Math.hypot(dx,dy),R=55,k=d>R?R/d:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;I.mx=clamp(dx/R,-1,1);I.my=clamp(dy/R,-1,1);};
+ const move=ev=>{const dx=ev.clientX-stick.x,dy=ev.clientY-stick.y,d=Math.hypot(dx,dy),R=innerHeight>=600?70:55,k=d>R?R/d:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;I.mx=clamp(dx/R,-1,1);I.my=clamp(dy/R,-1,1);};
  zone.addEventListener('pointerdown',ev=>{ev.preventDefault();stick.id=ev.pointerId;zone.setPointerCapture(ev.pointerId);stick.x=ev.clientX;stick.y=ev.clientY;base.style.left=ev.clientX+'px';base.style.top=ev.clientY+'px';base.classList.add('live');});
  zone.addEventListener('pointermove',ev=>{if(ev.pointerId===stick.id)move(ev);});
  const up=ev=>{if(ev.pointerId!==stick.id)return;stick.id=null;I.mx=I.my=0;knob.style.transform='';base.classList.remove('live');base.style.left=base.style.top='';};zone.addEventListener('pointerup',up);zone.addEventListener('pointercancel',up);

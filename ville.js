@@ -5,7 +5,7 @@
 'use strict';
 G.ville=(()=>{
 const T=THREE,CA=G.carte,SOL=CA.SOL,SIZE=CA.SIZE;
-let K,mont=null,montMat=null;
+let K,mont=null,montMat=null;const bleu=new THREE.Color(.24,.42,.72);
 const hasard=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v);};
 
 /* ---------- outils ---------- */
@@ -43,7 +43,7 @@ function sols(){const col=K.col,pierre=col('#c9c5bd'),mur=col('#b7ad9a'),fer=col
  CA.tuiles.forEach((lot,k)=>{const n=SIZE/200,cx=(k%n)*200+100,cz=Math.floor(k/n)*200+100,b=gnd(cx,cz);
   for(const q of lot){if(q.code===SOL.eau)continue;const[c,surf,y]=TEINTE[q.code],cc=col(c);triangles(q.anneaux,(p,r,s)=>gtri(b,[p,r,s],y,cc,surf));}
   /* bordures de trottoir */
-  for(const q of lot){if(q.code===SOL.route)cotes(q.anneaux,(ax,az,bx,bz,nx,nz,l)=>{if(bordDeTuile(ax,az,bx,bz))return;const mx=(ax+bx)/2,mz=(az+bz)/2,dehors=CA.sol(mx+nx*.8,mz+nz*.8);if(dehors!==SOL.trottoir&&dehors!==SOL.pieton)return;
+  for(const q of lot){if(q.code===SOL.route)cotes(q.anneaux,(ax,az,bx,bz,nx,nz,l)=>{if(bordDeTuile(ax,az,bx,bz))return;const mx=(ax+bx)/2,mz=(az+bz)/2,dehors=CA.sol(mx+nx*.8,mz+nz*.8);if(G.rue.dans(mx,mz))return;if(dehors!==SOL.trottoir&&dehors!==SOL.pieton)return;
      gface(b,[[bx,.02,bz],[ax,.02,az],[ax,.14,az],[bx,.14,bz]],[-nx,0,-nz],pierre,6);gface(b,[[ax,.14,az],[ax+nx*.22,.14,az+nz*.22],[bx+nx*.22,.14,bz+nz*.22],[bx,.14,bz]],[0,1,0],pierre,6);});
    /* berges et ponts : mur de quai, garde-corps */
    if(q.code===SOL.eau)cotes(q.anneaux,(ax,az,bx,bz,nx,nz,l)=>{if(bordDeTuile(ax,az,bx,bz))return;const mx=(ax+bx)/2,mz=(az+bz)/2,pont=G.world.eauBateau(mx+nx*.9,mz+nz*.9),bas=pont?-.5:-2.4;
@@ -68,7 +68,7 @@ function marquages(){const col=K.col,blanc=col('#eef1f7'),C=CA.C;
 
 /* ---------- habillage d'un pan de façade ---------- */
 /* teintes des centres savoyards : ocres, crèmes, roses passés, gris pierre */
-const ENDUITS=['#e3bd7c','#d99a6c','#e8d3a4','#c9796a','#d8c7b0','#e9c98f','#b9b3a4','#dfa98a','#cfb78a','#eadfc6'];
+const ENDUITS=['#e0b463','#d9996c','#e6cd94','#d28474','#e4d4ae','#dfae5a','#cfa066','#dfa98a','#d8b478','#eadfc6'];
 const MODERNES=['#e6e1d6','#d8d2c4','#cbbfae','#e0d2bc','#c2c6c8','#d9c2a6','#b8ada0'];
 /* bandeau saillant le long d'un pan (corniche, appui d'étage) */
 function bandeau(s,y0,y1,ep,color){fin=true;const ax=s.ax+s.nx*ep,az=s.az+s.nz*ep,bx=s.bx+s.nx*ep,bz=s.bz+s.nz*ep;
@@ -124,7 +124,9 @@ function toit(anneaux,h,style,seed,plat){const{col,LY}=K,ardoise=col(style===4||
 const ENSEIGNES=['CHEZ NINA','BRUMO','LE PICO','LUNE BLEUE','MIAM','PIXEL','WATT','NOVA','LA MARMOTTE FOLLE','TOKI','KAIZO','LA BONNE PÂTE','ZÉRO SOUCI','L\'ORBITE','SAVON & CIE','LE 21E BALLE'];
 const COULEURS_E=['#ffd166','#ff6a3d','#23e6ff','#f2f3f8','#8cff70','#ff8fc0'];
 function batiments(){const{col,addPoly,builds}=K,C=CA.C;let nEns=0;
- const lots=C.b.map(o=>({h:o[0]/10,style:o[1],r:o[2].map(CA.metres),rdc:o[3]?o[3].map(a=>a.map(CA.metres)):null,piliers:o[4]||null}));
+ const lots=[];for(const o of C.b){const l={h:o[0]/10,style:o[1],r:o[2].map(CA.metres),rdc:o[3]?o[3].map(a=>a.map(CA.metres)):null,piliers:o[4]||null};
+  /* la vue de départ est composée à part (rue.js) : on garde seulement ce qui dépasse de sa zone */
+  const parts=G.rue.decoupe(l.r);if(!parts)lots.push(l);else for(const r of parts)lots.push({h:l.h,style:l.style,r,rdc:null,piliers:null});}
  for(const l of lots){
   if(l.rdc){for(const a of l.rdc)l.col=addPoly(a,l.h);}else l.col=addPoly(l.r,l.h,l.style===4||l.style===5||l.style===11?'monument':'bati');}
  /* un autre volume aussi haut couvre-t-il ce point ? */
@@ -138,7 +140,14 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;let nEns=0;
     if(c>=haut-.5)return;if(c>y)y=c;const sr=y<1&&len>2.4&&rue((ax+bx)/2,(az+bz)/2,nx,nz);
     if(sr&&mince&&builds.length<4090){if(!fiche){fiche={id:builds.length+1,x0,z0,x1,z1,bays:[],mesh:null};builds.push(fiche);}K.city(fiche);}
     api.facade(K,{ax,az,bx,bz,nx,nz,l:len,y0:y,h:haut,style:st,seed,color,rue:sr});K.city(null);
-    if(sr&&st===0&&len>6&&++boutique%9===0&&nEns<90){nEns++;K.sign((ax+bx)/2+nx*.2,3.85,(az+bz)/2+nz*.2,Math.atan2(nx,nz),Math.min(len-1,4.4),ENSEIGNES[boutique%ENSEIGNES.length],COULEURS_E[boutique%COULEURS_E.length]);}};
+    /* centre ancien : volets, balcons, fenêtres en relief et devantures devant chaque mur sur rue */
+    /* les portes des lieux du jeu gardent leur enseigne : pas d'habillage devant */
+    const lieu=Object.values(K.PLACES).some(p=>{if(p.mx===undefined)return false;const t=clamp(((p.mx-ax)*(bx-ax)+(p.mz-az)*(bz-az))/(len*len),0,1);return Math.hypot(ax+(bx-ax)*t-p.mx,az+(bz-az)*t-p.mz)<2;});
+    let pose=false;
+    if(st===0&&len>=4.5&&y<4.5&&!lieu&&G.bati.pret){const haute=y>1,libre=haut-y-(haute?0:4.2),ne=Math.round(libre/3.1);
+     if(ne>=1&&ne<=5&&(sr||haute&&rue((ax+bx)/2,(az+bz)/2,nx,nz))){pose=true;const ey=haute?libre/(ne*3.1):haut/(4.2+ne*3.1),o=.16;
+      G.bati.facade(ax+nx*o,az+nz*o,bx+nx*o,bz+nz*o,{habillage:true,style:'italien',couleur:color.getHex(),socle:'#c3bcae',etages:ne,toit:'plat',collision:false,appliques:false,stores:0,sansRdc:haute,ey,base:haute?y-4.2*ey:y,graine:Math.floor(seed*9973+len*31)});}}
+    if(sr&&!pose&&st===0&&len>6&&++boutique%9===0&&nEns<90){nEns++;K.sign((ax+bx)/2+nx*.2,3.85,(az+bz)/2+nz*.2,Math.atan2(nx,nz),Math.min(len-1,4.4),ENSEIGNES[boutique%ENSEIGNES.length],COULEURS_E[boutique%COULEURS_E.length]);}};
   if(l.rdc){const g=3.9;for(const a of l.rdc)cotes(a,(ax,az,bx,bz,nx,nz,len)=>pan(ax,az,bx,bz,nx,nz,len,0,g));
    cotes(r,(ax,az,bx,bz,nx,nz,len)=>{pan(ax,az,bx,bz,nx,nz,len,g,h);});plafond(r,g,col('#d9c7a4'),K.LY.plain,true);arcades(l,color);}
   else cotes(r,(ax,az,bx,bz,nx,nz,len)=>pan(ax,az,bx,bz,nx,nz,len,0,h));
@@ -181,21 +190,21 @@ function lieux(){const{col,sign,addPoly,PLACES}=K;
 function mobilier(){const{col,rng,tree,lampadaire,meuble,garee,addPoly}=K,C=CA.C,R=rng(73011),niveau=K.niveau;
  const pres=(x,z)=>{for(const[dx,dz]of[[5,0],[-5,0],[0,5],[0,-5]]){const s=CA.sol(x+dx,z+dz);if(s===SOL.route||s===SOL.trottoir||s===SOL.pieton)return true;}return false;};
  let proches=0;const max={low:120,mid:260,high:700}[niveau]||260;
- C.arbres.forEach(([x,z],i)=>{x/=10;z/=10;if(niveau==='low'&&i%2)return;const p=pres(x,z)&&proches<max&&hasard(x,z)<.7;if(p)proches++;const pin=z>1300&&R()<.45;tree(x,z,.7+R()*.45,pin?'pine':'oak',R,!p||pin);});
+ C.arbres.forEach(([x,z],i)=>{x/=10;z/=10;if(G.rue.dans(x,z,2))return;if(niveau==='low'&&i%2)return;const p=pres(x,z)&&proches<max&&hasard(x,z)<.7;if(p)proches++;const pin=z>1300&&R()<.45;tree(x,z,.7+R()*.45,pin?'pine':'oak',R,!p||pin);});
  /* le modèle détaillé (900 triangles) est réservé au niveau haut */
- for(const[x,z,a]of C.lampes){if(niveau==='high')lampadaire(x/10,z/10,a);else K.lampeSimple(x/10,z/10,a);}
- for(const[x,z,a]of C.bancs){meuble('painted_wooden_bench',x/10,z/10,a);}
- for(const[x,z,a]of C.garees.slice(0,{low:20,mid:36,high:110}[niveau]||36))garee(x/10,z/10,a,R);
+ for(const[x,z,a]of C.lampes){if(G.rue.dans(x/10,z/10))continue;if(niveau==='high')lampadaire(x/10,z/10,a);else K.lampeSimple(x/10,z/10,a);}
+ for(const[x,z,a]of C.bancs){if(G.rue.dans(x/10,z/10))continue;meuble('painted_wooden_bench',x/10,z/10,a);}
+ for(const[x,z,a]of C.garees.slice(0,{low:20,mid:36,high:110}[niveau]||36))if(!G.rue.dans(x/10,z/10,3))garee(x/10,z/10,a,R);
  /* un train à quai, au nord de la gare */
  {let best=null,bd=1e9;for(const r of C.rails){const p=CA.metres(r);for(let i=0;i+3<p.length;i+=2){const l=Math.hypot(p[i+2]-p[i],p[i+3]-p[i+1]),d=Math.hypot((p[i]+p[i+2])/2-762,(p[i+1]+p[i+3])/2-300);if(l>40&&d<bd){bd=d;best=[p[i],p[i+1],p[i+2],p[i+3],l];}}}
   if(best){const[ax,az,bx,bz,l]=best,ang=Math.atan2(bx-ax,bz-az);for(let u=12,k=0;u+8<l&&k<4;u+=17.5,k++){const x=ax+(bx-ax)*u/l,z=az+(bz-az)*u/l;obox(x,z,ang,2.8,16.5,1,3.6,col('#d8dde4'));obox(x,z,ang,2.85,15.5,2,2.9,col('#1d2b3a'));obox(x,z,ang,2.86,16.5,1.15,1.45,col('#2f6bff'));obox(x,z,ang,2.3,13,.25,1,col('#2b2f37'));obox(x,z,ang,2.5,15.5,3.6,3.85,col('#9aa3ad'));addPoly(rectPoly(x,z,ang,2.8,16.5),3.8,'train');}}}}
 
 /* ---------- montagnes : le relief réel, ramené à 800-890 m de la caméra avec les mêmes angles ---------- */
 function montagnes(scene){const M=CA.C.mont,AZ=M.h[0].length,D=M.d,R=d=>790+100*Math.sqrt((d-D[0])/(D[D.length-1]-D[0])),p=[],c=[],k=[],idx=[];
- const pt=(a,i)=>{const d=D[i],h=M.h[i][(a+AZ)%AZ],an=a/AZ*6.2832,r=R(d);return[Math.sin(an)*r,h*r/d,Math.cos(an)*r,h,d,an];};
- const sun=[-.55,.62,.55],teinte=(h,pente,bruit)=>{const vert=h<150?[.30,.36,.24]:h<750?[.14,.23,.15]:[.20,.26,.19],roc=[.56,.53,.48];let t=clamp((pente-.62)*2.6,0,1);if(h>1150)t=Math.max(t,clamp((h-1150)/300,0,.75));/* teintes lues comme des couleurs d'écran, converties en linéaire */return vert.map((v,j)=>Math.pow(lerp(v,roc[j],t)*(.86+.28*bruit),2.2));};
+ const pt=(a,i)=>{const d=D[i],h=M.h[i][(a+AZ)%AZ]*1.3,an=a/AZ*6.2832,r=R(d);return[Math.sin(an)*r,h*r/d,Math.cos(an)*r,h,d,an];};
+ const sun=[-.55,.62,.55],teinte=(h,pente,bruit)=>{const vert=h<150?[.34,.46,.17]:h<750?[.19,.34,.13]:[.27,.38,.19],roc=[.70,.67,.62];let t=clamp((pente-.5)*3.2,0,1);if(h>760)t=Math.max(t,clamp((h-760)/220,0,.9)*(bruit>.3?1:.35));/* teintes lues comme des couleurs d'écran, converties en linéaire */return vert.map((v,j)=>Math.pow(lerp(v,roc[j],t)*(.86+.28*bruit),2.2));};
  for(let i=D.length-1;i>=0;i--){const base=p.length/3;for(let a=0;a<=AZ;a++){const q=pt(a,i),av=pt(a,Math.min(D.length-1,i+1)),ar=pt(a,Math.max(0,i-1)),g=pt(a+1,i),dr=(M.h[Math.min(D.length-1,i+1)][a%AZ]-M.h[Math.max(0,i-1)][a%AZ])/(D[Math.min(D.length-1,i+1)]-D[Math.max(0,i-1)]),
-     dt=(g[3]-q[3])/(q[4]*6.2832/AZ),an=q[5],nx=-dr*Math.sin(an)-dt*Math.cos(an),nz=-dr*Math.cos(an)+dt*Math.sin(an),l=Math.hypot(nx,1,nz),ombre=clamp((nx*sun[0]+sun[1]+nz*sun[2])/l,0,1)*.7+.45,col=teinte(q[3],Math.hypot(dr,dt),hasard(a,i));
+     dt=(g[3]-q[3])/(q[4]*6.2832/AZ),an=q[5],nx=-dr*Math.sin(an)-dt*Math.cos(an),nz=-dr*Math.cos(an)+dt*Math.sin(an),l=Math.hypot(nx,1,nz),ombre=clamp(((nx*sun[0]+sun[1]+nz*sun[2])/l-.25)*1.5,0,1)*.95+.35,col=teinte(q[3],Math.hypot(dr,dt),hasard(a,i));
     p.push(q[0],q[1],q[2]);c.push(col[0]*ombre,col[1]*ombre,col[2]*ombre);k.push(clamp(.04+q[4]/34000,0,.75));
     p.push(q[0],Math.min(q[1],-60),q[2]);c.push(col[0]*.8,col[1]*.8,col[2]*.8);k.push(clamp(.18+q[4]/34000,0,.8));}
   /* du plus lointain au plus proche : le proche recouvre (pas de test de profondeur) */
@@ -203,8 +212,8 @@ function montagnes(scene){const M=CA.C.mont,AZ=M.h[0].length,D=M.d,R=d=>790+100*
   for(let a=0;a<AZ;a++){const n=base+a*2;idx.push(n,n+1,n+2,n+2,n+1,n+3);}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('aK',new T.Float32BufferAttribute(k,1));g.setIndex(idx);
  montMat=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,depthTest:false,depthWrite:false,fog:false,uniforms:{uB:{value:new T.Color('#a9bfd6')},uL:{value:1},uPlus:{value:0}},
-  vertexShader:'attribute float aK;varying vec3 vC;varying float vK;void main(){vC=color;vK=aK;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 uB;uniform float uL,uPlus;varying vec3 vC;varying float vK;void main(){gl_FragColor=vec4(mix(vC*uL,uB,clamp(vK+uPlus,0.,1.)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  vertexShader:'attribute float aK;varying vec3 vC,vP;varying float vK;void main(){vC=color;vK=aK;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 uB;uniform float uL,uPlus;varying vec3 vC,vP;varying float vK;float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}void main(){vec2 q=vec2(atan(vP.x,vP.z)*800.,vP.y);float g=n(q*.22)*.6+n(q*.7)*.4,s=n(vec2(q.x*.35,q.y*.05));float roche=smoothstep(.02,.09,vC.r-.14);vec3 m=vC*mix(.62+.76*g,.6+.8*s,roche);gl_FragColor=vec4(mix(m*uL,uB,clamp(vK+uPlus,0.,1.)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
  mont=new T.Group();const m=new T.Mesh(g,montMat);m.frustumCulled=false;m.renderOrder=-5;mont.add(m);
  /* la Croix du Nivolet, grossie pour qu'on la devine */
  {const[ex,sud,h]=M.croix,d=Math.hypot(ex,sud),r=792,y=h*r/d,x=ex/d*r,z=sud/d*r,an=Math.atan2(ex,sud),mc=new T.MeshBasicMaterial({color:0xf2ead8,depthTest:false,depthWrite:false,fog:false});
@@ -216,7 +225,7 @@ const api={
  apres(scene){montagnes(scene);},
  /* l'eau : la Leysse et ses affluents, sous les ponts compris */
  eau(){const p=[];for(const a of CA.C.riviere)triangles(a.map(CA.metres),(u,v,w)=>p.push(u.x,0,u.y,v.x,0,v.y,w.x,0,w.y));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g;},
- update(cam,nuit,fog){if(!mont)return;const c=cam.position||cam;mont.position.set(c.x,0,c.z);montMat.uniforms.uB.value.copy(fog.color);montMat.uniforms.uL.value=1-.82*nuit;montMat.uniforms.uPlus.value=clamp((450-fog.far)/500,0,.7);},
+ update(cam,nuit,fog){if(!mont)return;const c=cam.position||cam;mont.position.set(c.x,0,c.z);montMat.uniforms.uB.value.copy(fog.color).lerp(bleu,.75*(1-nuit));montMat.uniforms.uL.value=1-.82*nuit;montMat.uniforms.uPlus.value=clamp((450-fog.far)/500,0,.7);},
  facade,
  outils:{ville,quad,obox,cyl,rectPoly,plafond,cotes,triangles,gnd,gface}
 };

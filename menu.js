@@ -61,7 +61,7 @@ function credits(){const s=feuille('#credits','Crédits',()=>cacher('#credits'))
  s.appendChild(el('dl','credits',[['20 Balles','Un jeu en monde ouvert : histoire, boulots et parties entre amis. La ville est inspirée du centre de Chambéry ; commerces, marques et personnages sont inventés.'],
   ['Carte','© contributeurs OpenStreetMap, Overture Maps Foundation. La carte dérivée (assets/chambery.js) est distribuée sous licence ODbL.'],
   ['Relief','Terrain Tiles (AWS Open Data, format Terrarium), d\'après les données SRTM, EU-DEM et autres sources publiques compilées par Mapzen.'],
-  ['Conception','Une idée et des retours de joueurs, réalisés avec l\'aide de Claude.'],['Personnages et véhicules','Modélisés pour le jeu avec Blender.'],
+  ['Conception','Une idée et des retours de joueurs, réalisés avec l\'aide de Claude.'],['Personnages, véhicules et façades','Modélisés pour le jeu avec Blender.'],
   ['Moteur 3D','Three.js (licence MIT)'],['Jeu en ligne','PeerJS (licence MIT)'],['Polices','Barlow et Barlow Condensed, The Barlow Project Authors (licence OFL)'],['Icônes et interface','Dessinées pour le jeu'],['Voiture « Nyx Fauve GT »','D\'après « CarConcept » par Eric Chadwick, Darmstadt Graphics Group GmbH (KhronosGroup glTF-Sample-Assets), licence CC BY 4.0. Modifié : logos et marques retirés.'],['Corps des personnages','MakeHuman / MPFB2 (CC0)'],['Matières, ciels et objets','Poly Haven (CC0)'],['Musiques et bruitages','Composés et synthétisés pour le jeu']].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')));}
 
 /* ---------- pause ---------- */
