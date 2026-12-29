@@ -394,3 +394,6 @@ body.locked,body.locked canvas{cursor:none}
  .joueurs{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.tourne{animation:spin 1.6s linear infinite!important}}
+/* téléphone couché : le code prend moins de place, on voit les joueurs */
+@media (max-height:420px){#lobby .sheet{gap:7px}#lobby .col{padding:8px 12px;gap:6px}#lobby .code4 b{width:38px;height:40px;font-size:27px}#lobby .lien{display:none}}
+@media (min-width:1700px) and (min-height:900px){body.desk #keys{font-size:17px}body.desk #keys kbd{min-width:28px;height:28px;font-size:15px}body.desk #obj{font-size:calc(20px*var(--ts))}body.desk #bWeap{font-size:32px;height:64px}body.desk #bWeap b{font-size:18px}}
