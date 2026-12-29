@@ -7,6 +7,8 @@ G.rue=(()=>{
 const RESERVE=[[325,671,368,717],[392,671,470,717],[314,550,368,649],[392,550,448,649],[314,430,368,529],[392,430,448,529],[314,310,368,409],[392,310,448,409]];
 const reserve=(x,z)=>RESERVE.some(r=>x>r[0]&&x<r[2]&&z>r[1]&&z<r[3]);
 function decor(W){const K=G.bati,col=W.col;
+ /* dallage sous et autour des maisons neuves : le plan procédural n'y pose plus rien */
+ for(const[x0,z0,x1,z1]of RESERVE){const g=W.B((x0+x1)/2,(z0+z1)/2,'ground');g.flat(x0<380?x0:392.4,z0,x0<380?367.6:x1,z1,.055,col('#565e7a'));W.herbeNon.push([x0,z0,x1,z1]);}
  /* ---- côté ouest, avant le carrefour : portiques comme rue de Boigne ---- */
  K.rangee(371.7,716,371.7,672.6,15,[
   {l:14,style:'arcades',etages:3,couleur:'#d9ae72',couleur2:'#4c6b5a',graine:3},
