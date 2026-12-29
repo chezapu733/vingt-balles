@@ -26,7 +26,7 @@ const index=getData('index.json').then(r=>r.json()).then(j=>IX=j).catch(()=>null
 function decode(data){if(!decoder){const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;decoder=new C(2,1,44100);}
  return new Promise((ok,no)=>{const p=decoder.decodeAudioData(data,ok,no);if(p&&p.catch)p.catch(()=>{});});}
 function buf(name){if(bufs[name]){used[name]=now();return bufs[name];}
- if(!pending[name]&&!(failed[name]&&now()-failed[name]<20000)){pending[name]=index.then(()=>getData(name+'.mp3')).then(r=>r.arrayBuffer()).then(decode)
+ if(!pending[name]&&!(failed[name]&&now()-failed[name]<20000)){pending[name]=index.then(()=>{if(!IX)throw new Error('index');return getData(name+'.mp3');}).then(r=>r.arrayBuffer()).then(decode)
   .then(b=>{bufs[name]=b;used[name]=now();delete failed[name];trim();}).catch(()=>{failed[name]=now();}).then(()=>{delete pending[name];});}
  return null;}
 /* une musique décodée pèse lourd : on n'en garde que trois en mémoire */
@@ -70,7 +70,7 @@ function init(){if(ctx){resume();return;}const C=window.AudioContext||window.web
  N.seaG=gain(0,N.ambVol);N.seaF=filt('lowpass',600,0,N.seaG);loop(N.seaF,.7);
  /* musique : un fondu par morceau, puis la mise en sourdine (pause, dialogue) */
  N.duck=gain(1,N.musicVol);N.musicG=gain(.15,N.duck);
- for(const n of['rue','foule','circulation','pluie','mer','canal','nuit','parc','neon','atelier'])buf('a_'+n);
+ buf('a_rue');
  for(const n of['car','moto','scooter'])for(const i of[1,2])buf('v_'+n+i);buf('v_sirene');buf('v_pneus');}
 
 function tone(f,dur,type,vol,to,when,out){const t=when||ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
@@ -211,11 +211,11 @@ function layer(name,level,pan,tc){let l=AMB[name];if(!l){if(level<=.004)return;c
 function probe(){const w=G.world,gm=G.game,P=gm.P,yaw=gm.cam.yaw,side=(dx,dz,d)=>(dz*Math.sin(yaw)-dx*Math.cos(yaw))/(d||1);
  const o={sea:0,seaPan:0,canal:0,canalPan:0,crowd:0,crowdPan:0,traffic:0,trafficPan:0};
  for(let i=0;i<12;i++)for(const r of[9,22,40,62]){const dx=Math.cos(i*.5236)*r,dz=Math.sin(i*.5236)*r,x=P.x+dx,z=P.z+dz;if(!w.isWater(x,z))continue;
-  const k=z>726&&z<774?'canal':'sea',q=1/(1+r/14);o[k]+=q;o[k+'Pan']+=side(dx,dz,r)*q;}
+  const k=z>726&&z<774?'canal':'sea',q=1/(1+r/30);o[k]+=q;o[k+'Pan']+=side(dx,dz,r)*q;}
  for(const n of gm.peds){const dx=n.x-P.x,dz=n.z-P.z,d=Math.hypot(dx,dz);if(d>30||n.state==='down'||n.hidden)continue;const q=1-d/30;o.crowd+=q;o.crowdPan+=side(dx,dz,d)*q;}
  for(const c of gm.cars){if(c===P.car||Math.abs(c.speed)<1)continue;const dx=c.x-P.x,dz=c.z-P.z,d=Math.hypot(dx,dz);if(d>75)continue;const q=1-d/75;o.traffic+=q;o.trafficPan+=side(dx,dz,d)*q;}
  for(const k of['sea','canal','crowd','traffic'])o[k+'Pan']=o[k]?o[k+'Pan']/o[k]:0;
- o.sea=clamp(o.sea/6,0,1);o.canal=clamp(o.canal/4,0,1);o.crowd=clamp((o.crowd-1)/5,0,1);o.traffic=clamp(o.traffic/3,0,1);return o;}
+ o.sea=clamp(o.sea/5,0,1);o.canal=clamp(o.canal/4,0,1);o.crowd=clamp((o.crowd-1)/5,0,1);o.traffic=clamp(o.traffic/3,0,1);return o;}
 let evT=4,swimT=0,wantedWas=0,thunderT=14;
 let lastMix={},lastPan={};
 function ambiances(scene,dt){if(scene==='talk'){/* dialogue : le décor reste, en retrait */if(on())for(const n in lastMix)layer(n,lastMix[n]*.45,lastPan[n]);return;}
@@ -266,7 +266,7 @@ function stopMusic(fade){if(!mus)return;const m=mus;mus=null;musPos[m.name]=(mus
 function startMusic(name,fade){const g=gain(0,N.duck),src=loopSrc('m_'+name,g,musPos[name]||0);if(!src){g.disconnect();return false;}
  stopMusic(name==='poursuite'?.7:2);g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(LEVEL[name],ctx.currentTime+fade);mus={name,g,src,t0:ctx.currentTime};return true;}
 function music(scene){const want=musicWant(scene);
- set(N.duck.gain,paused||scene==='talk'?.35:1,.25);
+ set(N.duck.gain,paused?.35:scene==='talk'?.55:1,.25);
  if(!want){stopMusic(.6);set(N.musicG.gain,0,.1);wantName=null;return;}
  if(want!==wantName){wantName=want;wantAt=now();}
  /* on attend un instant avant de changer (limite de quartier), sauf pour la poursuite, le menu et la radio */
