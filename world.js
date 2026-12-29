@@ -510,10 +510,17 @@ const COULEURS_AUTO=['#c8ccd2','#23262d','#e9e9ec','#8a2b2b','#1f4e8c','#2f6b55'
 function garee(x,z,ang,F){const c=chunk(x,z),id=['puce','puce','ampere','ampere','bison','cargo','fauve','raijin'][F()*8|0],coul=COULEURS_AUTO[F()*COULEURS_AUTO.length|0];
  addBox(x-1.15,z-2.3,x+1.15,z+2.3,1.4);
  if(!G.MODELS||!G.MODELS[id])return;const v=G.vehicles.make({id,type:'car',color:coul,name:'',shape:{l:4.2,w:1.85,h:.7,cab:[-.3,2.1,.65]}},coul);
- const g=v.group;g.position.set(x,.08,z);g.rotation.y=ang;g.updateMatrixWorld(true);const L=c.voit||(c.voit={p:[],n:[],c:[],s:[]}),P=new T.Vector3(),N=new T.Matrix3();
+ const g=v.group;g.position.set(x,.08,z);g.rotation.y=ang;g.updateMatrixWorld(true);const L=c.voit||(c.voit={p:[],n:[],c:[],s:[],i:[]}),P=new T.Vector3(),N=new T.Matrix3();
+ /* on garde les sommets partagés du modèle (index) : quatre à six fois moins de mémoire qu'en les dépliant */
  g.traverse(o=>{const geo=o.isMesh&&o.geometry;if(!geo||!geo.attributes.color||o.material.transparent||!geo.attributes.normal)return;
-  const pos=geo.attributes.position,nor=geo.attributes.normal,col_=geo.attributes.color,sh=geo.attributes.shine,ix=geo.index;N.getNormalMatrix(o.matrixWorld);
-  const nb=ix?ix.count:pos.count;for(let k=0;k<nb;k++){const i=ix?ix.getX(k):k;P.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);L.p.push(P.x,P.y,P.z);P.fromBufferAttribute(nor,i).applyMatrix3(N).normalize();L.n.push(P.x,P.y,P.z);L.c.push(col_.getX(i),col_.getY(i),col_.getZ(i));L.s.push(sh?sh.getX(i):.12);}});}
+  const pos=geo.attributes.position,nor=geo.attributes.normal,col_=geo.attributes.color,sh=geo.attributes.shine,ix=geo.index,n0=L.p.length/3;N.getNormalMatrix(o.matrixWorld);
+  for(let i=0;i<pos.count;i++){P.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);L.p.push(P.x,P.y,P.z);P.fromBufferAttribute(nor,i).applyMatrix3(N).normalize();L.n.push(P.x,P.y,P.z);L.c.push(col_.getX(i),col_.getY(i),col_.getZ(i));L.s.push(sh?sh.getX(i):.12);}
+  const nb=ix?ix.count:pos.count;for(let k=0;k<nb;k++)L.i.push(n0+(ix?ix.getX(k):k));});}
+/* les maillages fixes de la ville pèsent lourd : normales sur 4 octets, couleurs sur 6 au lieu de 12 chacune */
+function serrer(g){const a=g.attributes;
+ if(a.normal&&a.normal.array instanceof Float32Array){const s=a.normal.array,n=a.normal.count,d=new Int8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<3;k++)d[i*4+k]=Math.round(clamp(s[i*3+k],-1,1)*127);g.setAttribute('normal',new T.BufferAttribute(d,4,true));}
+ if(a.color&&a.color.array instanceof Float32Array){const s=a.color.array,d=new Uint16Array(s.length);for(let i=0;i<s.length;i++)d[i]=Math.round(clamp(s[i],0,1)*65535);g.setAttribute('color',new T.BufferAttribute(d,3,true));}
+ return g;}
 function lampadaire(x,z,ry){meuble('street_lamp_01',x,z,ry);const b=B(x,z,'plain');b.box(x-.11,4.72,z-.11,x+.11,5.08,z+.11,col('#ffd9a0'),0,true,{glow:2});lampPts.push(x,4.92,z);addBox(x-.12,z-.12,x+.12,z+.12,5.6);}
 /* clôture en panneaux : un segment droit */
 function panneaux(x0,z0,x1,z1,h,color,solide){const b=B((x0+x1)/2,(z0+z1)/2,'plain'),l=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(l/2.5)),dx=(x1-x0)/n,dz=(z1-z0)/n,poteau=col('#43474f');
@@ -537,7 +544,7 @@ function quais(F){const pts=pointsDeJeu(),touche=(r,m)=>pts.some(p=>p[0]>r.x0-m&
      for(const[u,v]of[[.12,.14],[.3,.3],[.76,.16],[.9,.4],[.14,.72],[.32,.9],[.7,.78],[.88,.86]])tree(a+(b-a)*u+(F()-.5)*2,z(prof*v),.75+F()*.45,'oak',F);
      for(const[u,v,ry]of[[-5,prof/2-3,0],[5,prof/2-3,0],[-5,prof/2+3,Math.PI],[5,prof/2+3,Math.PI]])meuble('painted_wooden_bench',mx+u,z(v),nord?ry:ry+Math.PI,1);
      for(const u of[a+3,b-3])meuble('planter_box_01',u,z(1),0,1.3);lampadaire(mx-3.2,z(6),0);lampadaire(mx+3.2,z(prof-6),Math.PI);}
-    else if(genre==='parking'){const pr=Math.min(26,prof);sol(a,0,b,pr,.07,'#3c4152');const blanc=col('#e4e7ec'),n=Math.floor((b-a-3)/2.9),dec=(b-a-n*2.9)/2,max={low:3,mid:5,high:10}[G.qualite.niveau]||5;let nb=0;
+    else if(genre==='parking'){const pr=Math.min(26,prof);sol(a,0,b,pr,.07,'#3c4152');const blanc=col('#e4e7ec'),n=Math.floor((b-a-3)/2.9),dec=(b-a-n*2.9)/2,max={low:2,mid:3,high:10}[G.qualite.niveau]||3;let nb=0;
      for(const rang of[[2,7],[pr-7,pr-2]]){for(let c=0;c<=n;c++){const x=a+dec+c*2.9;B(x,z(rang[0]),'mark').flat(x-.06,Math.min(z(rang[0]),z(rang[1])),x+.06,Math.max(z(rang[0]),z(rang[1])),.09,blanc);}
       for(let c=0;c<n;c++)if(F()<.7&&nb<max){garee(a+dec+c*2.9+1.45,z((rang[0]+rang[1])/2),(F()<.5?0:Math.PI)+(F()-.5)*.06,F);nb++;}}
      const e=mx-5,f=mx+5;for(let x=a+1;x<b-1;x+=2.4)if(x+1<e||x-1>f){meuble('concrete_road_barrier',x,z(.4),0,1);addBox(x-.95,z(.4)-.25,x+.95,z(.4)+.25,.83);}
@@ -710,13 +717,14 @@ function init(sc,rd){scene=sc;renderer=rd;
  for(const b of boxes)if(b.h>2.3&&b.x1-b.x0>2&&b.z1-b.z0>2)shadowBoxes.push(b);
  lightmap();
  const prof=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});prof.onBeforeCompile=sh=>{sh.uniforms.uHide=U.uHide;sh.vertexShader=HIDE_VS+'\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+HIDE_VP);};prof.customProgramCacheKey=()=>'profVille';
- chunks.forEach(c=>{c.group=new T.Group();const add=(geo,mat,porte,dans)=>{const m=new T.Mesh(geo,mat);m.matrixAutoUpdate=false;m.userData.ombre=false;m.castShadow=porte;m.receiveShadow=true;(dans||c.group).add(m);return m;};
+ chunks.forEach(c=>{c.group=new T.Group();const add=(geo,mat,porte,dans)=>{const m=new T.Mesh(serrer(geo),mat);m.matrixAutoUpdate=false;m.userData.ombre=false;m.castShadow=porte;m.receiveShadow=true;(dans||c.group).add(m);return m;};
   if(c.b.city)add(c.b.city.build(),mats.city,true).customDepthMaterial=prof;if(c.b.det)c.det=add(c.b.det.build(),mats.city,true);
   if(c.b.gnd){const s=c.b.gnd.s,m=add(c.b.gnd.build(),mats.ground,false);m.geometry.setAttribute('aSurf',new T.Float32BufferAttribute(s,1));G.render.sansReflet.push(m);}
   c.proche=new T.Group();c.group.add(c.proche);
   if(c.m.mob)add(geoLot(c.m.mob),mats.mob,true,c.proche);if(c.m.veg)add(geoLot(c.m.veg),mats.veg,true);if(c.m.loin)add(geoLot(c.m.loin),mats.loin,true);if(c.m.palme)add(geoLot(c.m.palme),mats.palme,true);
-  if(c.voit){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(c.voit.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(c.voit.n,3));g.setAttribute('color',new T.Float32BufferAttribute(c.voit.c,3));g.setAttribute('shine',new T.Float32BufferAttribute(c.voit.s,1));g.computeBoundingSphere();
-   c.autos=add(g,G.render.voiture(),true);c.autos.userData.ombre=true;delete c.voit;}
+  if(c.voit){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(c.voit.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(c.voit.n,3));g.setAttribute('color',new T.Float32BufferAttribute(c.voit.c,3));g.setAttribute('shine',new T.Float32BufferAttribute(c.voit.s,1));g.setIndex(new T.BufferAttribute(new Uint32Array(c.voit.i),1));g.computeBoundingSphere();
+   /* sur téléphone, les voitures garées ne projettent pas d'ombre (leurs triangles seraient dessinés deux fois) */
+   c.autos=add(g,G.render.voiture(),G.qualite.niveau==='high');c.autos.userData.ombre=true;delete c.voit;}
   delete c.b;delete c.w;delete c.m;scene.add(c.group);});
  buildSigns();
  G.render.lampes=lampPts;G.relief.lointain(scene);G.relief.herbes(scene,herbeRects,near,herbeNon);
@@ -739,7 +747,7 @@ function relief(b){const kit=G.assets.kit,p=[],n=[],c=[],u=[],info=[],id=[];
   if(m&&W)for(const i of m.i)put(m.p[i*3]/W[0],m.p[i*3+1]/W[1],m.p[i*3+2],m.n[i*3],m.n[i*3+1],m.n[i*3+2],m.u[i*2],m.u[i*2+1]);
   else for(const[a,d]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])put(a,d,0,0,0,1,a,d);}
  const g=new T.BufferGeometry();const at=(k,v,s)=>g.setAttribute(k,new T.Float32BufferAttribute(v,s));at('position',p,3);at('normal',n,3);at('color',c,3);at('uv',u,2);at('aInfo',info,4);at('aB',id,1);g.computeBoundingSphere();
- const mesh=new T.Mesh(g,mats.city);mesh.matrixAutoUpdate=false;mesh.userData.ombre=false;mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);return mesh;}
+ const mesh=new T.Mesh(serrer(g),mats.city);mesh.matrixAutoUpdate=false;mesh.userData.ombre=false;mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);return mesh;}
 let premier=true;
 function detail(px,pz){if(!G.assets.kit)return;const R=G.qualite.profil.relief;let change=false;
  const d=b=>Math.hypot(Math.max(b.x0-px,0,px-b.x1),Math.max(b.z0-pz,0,pz-b.z1));
