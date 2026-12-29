@@ -374,7 +374,8 @@ body.locked,body.locked canvas{cursor:none}
 @media (max-height:340px){
  #hud{--mini:88px}
  #creator h2{display:none}#creator input{padding:6px 10px}
- #bExit{bottom:calc(164px + var(--sb))}
+ #bExit{bottom:calc(118px + var(--sb))}
+ #pause .sheet{gap:3px}#pause .mbtn{min-height:40px;padding:2px 12px}#pause h2{font-size:22px}
  .wbox{gap:6px;padding:8px}.wcard{padding:6px}.wcard i{font-size:24px}
  .logo p{display:none}
  .tmenu{gap:7px}#tnav{gap:4px}
