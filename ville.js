@@ -123,7 +123,7 @@ function toit(anneaux,h,style,seed,plat){const{col,LY}=K,ardoise=col(style===4||
 /* ---------- bâtiments ---------- */
 const ENSEIGNES=['CHEZ NINA','BRUMO','LE PICO','LUNE BLEUE','MIAM','PIXEL','WATT','NOVA','LA MARMOTTE FOLLE','TOKI','KAIZO','LA BONNE PÂTE','ZÉRO SOUCI','L\'ORBITE','SAVON & CIE','LE 21E BALLE'];
 const COULEURS_E=['#ffd166','#ff6a3d','#23e6ff','#f2f3f8','#8cff70','#ff8fc0'];
-function batiments(){const{col,addPoly,devanture,builds}=K,C=CA.C;let nEns=0;
+function batiments(){const{col,addPoly,builds}=K,C=CA.C;let nEns=0;
  const lots=C.b.map(o=>({h:o[0]/10,style:o[1],r:o[2].map(CA.metres),rdc:o[3]?o[3].map(a=>a.map(CA.metres)):null,piliers:o[4]||null}));
  for(const l of lots){
   if(l.rdc){for(const a of l.rdc)l.col=addPoly(a,l.h);}else l.col=addPoly(l.r,l.h,l.style===4||l.style===5||l.style===11?'monument':'bati');}
@@ -137,7 +137,7 @@ function batiments(){const{col,addPoly,devanture,builds}=K,C=CA.C;let nEns=0;
   let fiche=null;const pan=(ax,az,bx,bz,nx,nz,len,y0,haut)=>{let y=y0;const c1=couvert(ax+(bx-ax)*.25+nx*.35,az+(bz-az)*.25+nz*.35,l.col),c2=couvert(ax+(bx-ax)*.75+nx*.35,az+(bz-az)*.75+nz*.35,l.col),c=Math.min(c1,c2);
     if(c>=haut-.5)return;if(c>y)y=c;const sr=y<1&&len>2.4&&rue((ax+bx)/2,(az+bz)/2,nx,nz);
     if(sr&&mince&&builds.length<4090){if(!fiche){fiche={id:builds.length+1,x0,z0,x1,z1,bays:[],mesh:null};builds.push(fiche);}K.city(fiche);}
-    api.facade({devanture,walls:K.walls,LY:K.LY,soft:K.soft,col:K.col},{ax,az,bx,bz,nx,nz,l:len,y0:y,h:haut,style:st,seed,color,rue:sr});K.city(null);
+    api.facade(K,{ax,az,bx,bz,nx,nz,l:len,y0:y,h:haut,style:st,seed,color,rue:sr});K.city(null);
     if(sr&&st===0&&len>6&&++boutique%9===0&&nEns<90){nEns++;K.sign((ax+bx)/2+nx*.2,3.85,(az+bz)/2+nz*.2,Math.atan2(nx,nz),Math.min(len-1,4.4),ENSEIGNES[boutique%ENSEIGNES.length],COULEURS_E[boutique%COULEURS_E.length]);}};
   if(l.rdc){const g=3.9;for(const a of l.rdc)cotes(a,(ax,az,bx,bz,nx,nz,len)=>pan(ax,az,bx,bz,nx,nz,len,0,g));
    cotes(r,(ax,az,bx,bz,nx,nz,len)=>{pan(ax,az,bx,bz,nx,nz,len,g,h);});plafond(r,g,col('#d9c7a4'),K.LY.plain,true);arcades(l,color);}
