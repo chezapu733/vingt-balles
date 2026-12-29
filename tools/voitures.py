@@ -39,6 +39,12 @@ def curve(pts,z):
 
 # ---------- outils de maillage ----------
 PARTS=[]
+def interp_(pts,x):
+    if x<=pts[0][0]: return pts[0][1]
+    for (a,b),(c,d) in zip(pts,pts[1:]):
+        if a<=x<=c: return lerp(b,d,(x-a)/((c-a) or 1))
+    return pts[-1][1]
+
 def add(name,V,F,mats,sharp=38,recalc=False):
     """V : liste de Vector ; F : listes d'indices ; mats : un nom par face (ou un seul)"""
     if isinstance(mats,str): mats=[mats]*len(F)
@@ -157,8 +163,18 @@ def car(id,S):
         return 1.0
     def half(z):
         e=endf(z); return W*curve(plan,z/L)*(S.get('round',.80)+(1-S.get('round',.80))*e)
-    def yTop(z): e=endf(z); return curve(top,z)-(1-e)*S.get('lip',.10)
-    def yBelt(z): e=endf(z); return min(yTop(z)-.012,curve(belt,z)-(1-e)*.07)
+    def fender(z):   # ailes bombées : la tôle reste toujours au-dessus des passages de roue
+        h=0
+        for ax in(axF,axR):
+            d=(z-ax)/(ra*1.35)
+            if abs(d)<1.6: h=max(h,r+ra+.075-.2*d*d)
+        return h
+    def yBelt(z):
+        e=endf(z); b=curve(belt,z); f=fender(z)
+        if f>b-.04: b=b+.04*math.exp(-abs(f-b)/.04) if f<=b else f+.04*math.exp(-abs(f-b)/.04)
+        return b-(1-e)*.07
+    def yTop(z):
+        e=endf(z); t=curve(top,z)-(1-e)*S.get('lip',.10); return max(t,yBelt(z)-S.get('valley',.035))
     def yLow(z):
         e=endf(z); return y0+(1-e)*S.get('chin',.13)
     def arch(z):
@@ -199,10 +215,11 @@ def car(id,S):
     zs=zz
     sec=[section(z) for z in zs]; NP=len(sec[0])
     paint=S.get('paint','paint')
-    lower=S.get('lower','black')
+    lower=S.get('lower',paint)
     def mf(k,i,c):
         if i<=1: return 'black'                               # dessous et passage de roue
-        if i<=3: return lower
+        if i==2: return 'black'
+        if i==3: return lower
         cab=zr+.06<c.z<zf-.02
         if cab and i>=11: return None                         # ouverture de l'habitacle
         return paint
@@ -316,11 +333,19 @@ def car(id,S):
     def hitS(y,z,sx,off=.006):
         h=bvh.ray_cast(Vector((sx*(W+1),y,z)),Vector((-sx,0,0)))
         return Vector((h[0].x+sx*off,y,z)) if h[0] else Vector((sx*(half(z)+off),y,z))
+    def fine(rows):
+        out=[]
+        for (y,a,b),(y2,a2,b2) in zip(rows,rows[1:]):
+            k=max(1,int(abs(y2-y)/.022))
+            out+=[(lerp(y,y2,i/k),lerp(a,a2,i/k),lerp(b,b2,i/k)) for i in range(k)]
+        return out+[rows[-1]]
     def patch(rows,m,s=1,off=.008,n=6,name='patch'):
         """pièce plaquée sur le nez (s=1) ou la poupe (s=-1) ; rows = [(y,xg,xd)]"""
+        rows=fine(rows); n=max(n,10)
         R=[[hitF(lerp(a,b,i/n),y,s,off) for i in range(n+1)] for y,a,b in rows]
         grid(name,R,m,flip=(s<0)^(rows[0][2]<rows[0][1])^(rows[-1][0]<rows[0][0]),sharp=60)
     def rim_of(rows,s=1,off=.014,rad=.011,m='black',n=6):
+        rows=fine(rows); n=max(n,10)
         R=[[hitF(lerp(a,b,i/n),y,s,off) for i in range(n+1)] for y,a,b in rows]
         loop=R[0]+[r_[-1] for r_ in R[1:]]+R[-1][::-1][1:]+[r_[0] for r_ in R[::-1][1:]]
         tube('cerclage',loop,rad,m,5,caps=False)
@@ -374,14 +399,16 @@ def car(id,S):
                     base=hitS(min(yBelt(z)-.02,max(y+.03,y0+.04,r+math.sin(a)*(ra+.09))),z,sx,0).x
                     row.append(Vector((base+sx*(dx*S.get('archw',1.0)),y,z)))
                 rows.append(row)
-            grid('arche',rows,S.get('archm','black'),flip=sx<0,sharp=50)
+            grid('arche',rows,S.get('archm',paint),flip=sx<0,sharp=50)
             # intérieur du passage de roue
             rows=[[Vector((sx*x,r+math.sin(i*PI/10)*ra*1.01,az+math.cos(i*PI/10)*ra*1.01)) for i in range(11)] for x in(W-ww-.12,W-.07)]
             grid('puits',rows,'black',flip=sx<0)
     # essuie-glaces, antenne
-    p=csec(zf-.04)
-    for x0_,x1_ in((-.62,-.08),(.02,.55)):
-        tube('essuie',[(x0_,p[0][1]+.055,zf-.02),(x1_,csec(zf-.14)[8][1]+.012,zf-.13)],.009,'black',4)
+    def gy(x,z):   # hauteur du pare-brise
+        p=csec(z); pts=sorted((a,b) for a,b in p[4:]); return interp_(pts,abs(x))+.014
+    for x0_,x1_ in((-.6,-.06),(.04,.54)):
+        za,zb=zf-.035,zf-.13
+        tube('essuie',[(lerp(x0_,x1_,t),gy(lerp(x0_,x1_,t),lerp(za,zb,t)),lerp(za,zb,t)) for t in(0,.33,.66,1)],.008,'black',4)
     # calandre : barrettes
     for y,xw,z_ in S.get('slats',[]):
         tube('lame',[hitF(x,y,1,.022) for x in(lerp(-xw,xw,i/8) for i in range(9))],.008,'chrome',5)
@@ -469,7 +496,7 @@ CARS={
    plan=[(-1,.985),(-.7,1),(.55,1),(.85,.975),(1,.92)],
    top=[(-2.45,1.3),(-1.0,1.3),(1.4,1.29),(1.9,1.18),(2.2,1.08),(2.45,.94)],
    belt=[(-2.45,1.22),(1.4,1.22),(1.9,1.11),(2.45,.9)],
-   cab=(-2.42,-2.3,1.05,1.82,2.36),van=.52,tumble=.9,crown=.07,apow=1.0,pillars=[.55],flare=.025,mirror='black',seatz=.95,
+   cab=(-2.42,-2.3,1.05,1.82,2.36),van=.52,tumble=.9,crown=.07,apow=1.0,pillars=[.55],flare=.025,mirror='black',seatz=.95,archm='black',lower='black',archw=1.4,
    front=[lamp('pair','lightF',[.72,.78,.88,.96],[.6,.57,.6,.66],[.86,.9,.9,.86],rim='black',n=5),
           lamp('mid','black',[.55,.66,.82,.93],[0,0,0,0],[.5,.54,.52,.46],rim='chrome'),
           lamp('mid','black',[.38,.44,.5],[0,0,0],[.7,.74,.7]),
@@ -487,13 +514,13 @@ CARS={
           lamp('mid','black',[.34,.40,.48],[0,0,0],[.55,.66,.62],rim='chrome',rad=.01),
           lamp('mid','chrome',[.605,.625],[0,0],[.34,.34],off=.012)],
    back=[lamp('mid','lightR',[.78,.805,.83],[0,0,0],[.9,.92,.9],n=20),lamp('mid','black',[.3,.38,.46],[0,0,0],[.72,.8,.76])],
-   doors=[(-.36,.66),(-1.02,-.39)],plateF=.52,plateR=.63,spokes=10,rim='chrome',ws=1,exhaust=[]),
+   doors=[(-.36,.66),(-1.02,-.39)],plateF=.52,plateR=.63,spokes=5,rim='chrome',ws=1,exhaust=[]),
  # gros 4x4
  'bison':dict(l=4.7,w=2.12,r=.48,ww=.36,y0=.46,axles=(1.52,-1.47),dF=.26,dR=.18,round=.9,chin=.08,lip=.06,
    plan=[(-1,.97),(-.6,1),(.6,1),(1,.93)],
    top=[(-2.35,1.40),(-1.0,1.42),(.8,1.41),(1.2,1.36),(2.1,1.29),(2.35,1.18)],
    belt=[(-2.35,1.33),(.8,1.34),(1.25,1.28),(2.1,1.20),(2.35,1.10)],
-   cab=(-2.3,-2.14,.42,.98,2.12),tumble=.86,crown=.05,apow=1.0,pillars=[-.42,-1.42],cpil=.18,flare=.09,archw=2.6,mirror='black',lower='black',
+   cab=(-2.3,-2.14,.42,.98,2.12),tumble=.86,crown=.05,apow=1.0,pillars=[-.42,-1.42],cpil=.18,flare=.09,archw=2.6,archm='black',mirror='black',lower='black',
    front=[lamp('pair','lightF',[.95,1.02,1.12,1.17],[.6,.57,.57,.6],[.85,.88,.88,.85],rim='chrome',rad=.016,n=4),
           lamp('mid','black',[.76,.9,1.05,1.16],[0,0,0,0],[.5,.52,.52,.5],rim='chrome',rad=.018),
           lamp('pair','amber',[.82,.88],[.64,.64],[.86,.86],n=3)],
@@ -504,7 +531,7 @@ CARS={
    plan=[(-1,.95),(-.6,1),(.0,.94),(.6,.98),(1,.74)],
    top=[(-2.325,.90),(-1.9,.95),(-1.1,.93),(.0,.80),(.95,.76),(1.35,.79),(1.75,.71),(2.325,.45)],
    belt=[(-2.325,.83),(-1.3,.90),(-.2,.75),(.9,.72),(1.5,.75),(2.325,.40)],
-   cab=(-1.45,-.55,.02,1.22,1.19),tumble=.60,crown=.045,pillars=[-.5],cpil=.36,flare=.055,roofm='paint2',mirror='paint2',lower='paint2',archm='paint2',
+   cab=(-1.45,-.55,.02,1.22,1.19),valley=.075,tumble=.60,crown=.045,pillars=[-.5],cpil=.36,flare=.055,roofm='paint2',mirror='paint2',lower='paint2',archm='paint2',
    front=[lamp('pair','lightF',[.40,.415,.445],[.5,.46,.6],[.9,.94,.9],rim='black',n=8),
           lamp('pair','black',[.24,.30,.36],[.4,.36,.42],[.84,.9,.86],n=6,rim='paint2'),
           lamp('mid','black',[.24,.29,.34],[0,0,0],[.24,.3,.26])],
