@@ -32,7 +32,7 @@ const D={
  siren:'M6 18v-5a6 6 0 0 1 12 0v5M4 18h16v3H4zM12 3v1.500M4.500 6l1.200 1.200M19.500 6l-1.200 1.200M9.500 13a2.500 2.500 0 0 1 2.500-2.500',
  badge:'M12 3l8 3v5.500c0 5-3.500 8-8 9.500-4.500-1.500-8-4.500-8-9.500V6zM12 8l1.200 2.600 2.800.3-2.1 1.900.6 2.8-2.5-1.400-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z',
  smile:c(12,12,9)+'M8 14c1 1.600 2.400 2.400 4 2.400s3-.8 4-2.4M9 9.500v.1M15 9.500v.1',
- fist:'M7 12V7.500a1.500 1.500 0 0 1 3 0V11M10 10V6a1.500 1.500 0 0 1 3 0v4.500M13 10V6.500a1.500 1.500 0 0 1 3 0V11M16 10.500V8.500a1.500 1.500 0 0 1 3 0v5.500c0 4-2.500 7-6.500 7-3 0-4.500-1.200-6-3.500L4 14a1.6 1.600 0 0 1 2.600-1.8L8 14',
+ fist:'M5 10h11a3 3 0 0 1 3 3v2a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5zM5 10V8a2 2 0 0 1 4 0v2M9 10V6.500a2 2 0 0 1 4 0V10M13 10V7.500a2 2 0 0 1 4 0V10M5 14h7a2 2 0 0 1 0 4',
  bat:'M4 20l2 1.500L19.500 9c1.500-1.500 2-4 .5-5.500S16 3 15 4.500L4.500 18.500zM3 18.500L6.500 22',
  bolt:'*M13.500 2L4.500 13.500h6L9 22l10-12.500h-6z',
  pistol:'M3 6h18v5h-8l-1 2H9.500L8 20H4l1.500-9H3zM12 13c2 0 3-.5 3-2',
@@ -125,7 +125,7 @@ const D={
 const EMO={'👊':'fist','🏏':'bat','⚡':'bolt','🔫':'pistol','💥':'blast','👁':'eye','🚨':'siren','★':'star','☆':'starLine','⭐':'star','🚧':'cone','🔍':'search','😎':'smile','💦':'drop','💨':'run','🛡':'shield','👥':'people',
 '◀':'left','▶':'right','▲':'gas','▼':'brake','⤒':'jump','📱':'phone','💾':'save','📂':'folder','🎮':'gamepad','👋':'hand','🚩':'flag','✅':'check','✓':'check','➕':'plus','🔑':'key','🧍':'person','🎯':'target','🥛':'drink','☕':'drink',
 '📦':'box','💇':'scissors','🏮':'sparkle','🚕':'car','🍕':'pizza','🕶':'shades','🚘':'car','📸':'camera','🏅':'trophy','🦂':'alert','🐔':'chicken','⚠':'alert','😤':'alert','🚪':'door','⛵':'boat','🚗':'car','🛵':'scooter','🪜':'ladder',
-'❗':'bang','❓':'question','💬':'chat','🤫':'check','🤝':'shake','💶':'cash','👀':'eye','🏆':'trophy','⬜':'starLine','🪙':'coin','🕊':'dove','🏦':'bank','😴':'sleep','🏠':'house','💼':'case','🔒':'lock','🏍':'moto','🚚':'box',
+'❗':'bang','❓':'question','💬':'chat','🤫':'flask','🤝':'shake','💶':'cash','👀':'eye','🏆':'trophy','⬜':'starLine','🪙':'coin','🕊':'dove','🏦':'bank','😴':'sleep','🏠':'house','💼':'case','🔒':'lock','🏍':'moto','🚚':'box',
 '🥪':'food','🥙':'food','🍔':'food','🦺':'shield','🛋':'sofa','🪞':'mirror','💊':'medic','📁':'folder','🏗':'build','🏪':'shop','🛒':'shop','🏀':'ball','🏎':'kart','🗺':'map','🏘':'house','🕺':'smile','⚙':'gear','💃':'music','🙌':'hand','🧘':'person','💪':'fist','📖':'book',
 '📅':'calendar','📉':'chartDown','📍':'pin','🚓':'siren','🌙':'moon','☀':'sun','☁':'cloud','🌧':'rain','🌫':'fog','🏊':'swim','🕴':'person','💎':'gem','🏛':'bank','🕹':'gamepad','🪩':'music','🏥':'medic','🏭':'build','🚌':'bus','🌄':'sunset',
 '🧪':'flask','⚗':'flask','🌿':'leaf','🌱':'leaf','🍃':'leaf','🔧':'wrench','🛠':'wrench','🧹':'broom','💰':'cash','💵':'cash','🎒':'case','📊':'chartDown','📈':'chartDown','🔔':'bell','📌':'pinNote','✨':'sparkle','🎵':'music','🚶':'run','🏃':'run','🔥':'blast','❤':'heart'};
