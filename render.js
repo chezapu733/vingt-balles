@@ -6,7 +6,7 @@ const T=THREE;
 /* ---------- qualité : « auto » par défaut, réglage gardé dans la sauvegarde ---------- */
 const PROFILS={
  low:{dpr:1,msaa:0,post:0,ombre:0,portee:0,solPx:512,facPx:256,carte:1024,relief:35,mobilier:90,brouillard:.7,reflet:0,eau:0,ao:0,rayons:0,flou:0,pcss:0,herbe:0},
- mid:{dpr:1.25,msaa:4,post:4,ombre:1024,portee:42,solPx:512,facPx:384,carte:1024,relief:55,mobilier:130,brouillard:.85,reflet:0,eau:0,ao:0,rayons:18,flou:5,pcss:0,herbe:500},
+ mid:{dpr:1.25,msaa:4,post:4,ombre:1024,portee:42,solPx:512,facPx:384,carte:1024,relief:36,mobilier:95,brouillard:.85,reflet:0,eau:0,ao:0,rayons:18,flou:5,pcss:0,herbe:500},
  high:{dpr:1.75,msaa:4,post:5,ombre:2048,portee:75,solPx:1024,facPx:512,carte:2048,relief:110,mobilier:260,brouillard:1,reflet:.5,eau:.5,ao:1,rayons:40,flou:10,pcss:1,herbe:2200}};
 let detecte=null;
 function detecter(){if(detecte)return detecte;const tel=matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
@@ -229,7 +229,7 @@ const final=fsMat({tD:{value:null},tAO:{value:null},tR:{value:null},rk:{value:0}
 function configurer(){const P=G.qualite.profil;
  renderer.shadowMap.enabled=!!P.ombre;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  sun.castShadow=!!P.ombre;if(P.ombre){const s=sun.shadow;if(s.mapSize.x!==P.ombre){s.mapSize.set(P.ombre,P.ombre);if(s.map){s.map.dispose();s.map=null;}}
-  const c=s.camera,R=P.portee;c.left=c.bottom=-R;c.right=c.top=R;c.near=20;c.far=320;s.radius=P.pcss?300*.016/(2*R):1;sun.shadow.normalBias=.06;c.updateProjectionMatrix();}
+  const c=s.camera,R=P.portee;c.left=c.bottom=-R;c.right=c.top=R;c.near=20;c.far=320;s.radius=T.ShaderChunk.pcss?300*.016/(2*R):1;/* la pénombre variable, une fois installée, vaut pour tous les niveaux */sun.shadow.normalBias=.06;c.updateProjectionMatrix();}
  liberer();scene.traverse(o=>{if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(m=>m.needsUpdate=true);}});}
 function liberer(){for(const r of[rtMain,rtRefl,rtEau,rtAO,rtRay,...rtBloom])if(r){if(r.depthTexture)r.depthTexture.dispose();r.dispose();}rtMain=rtRefl=rtEau=rtAO=rtRay=null;rtBloom=[];U.uRefl.value=null;U.uReflK.value=0;U.uEau.value=null;U.uEauK.value=0;W0=H0=0;}
 const size=new T.Vector2();
