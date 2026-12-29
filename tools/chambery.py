@@ -460,7 +460,7 @@ PT = {
     # missions propres à Chambéry
     'allees': le_long([(830, 975), (905, 925), (870, 870), (795, 905), (760, 970), (850, 1040)], 9, 38),
     'elephants': pied(987, 832), 'halles': pied(*rue(690, 850)), 'primeur': rue(420, 560),
-    'chateau': pied(633, 1040), 'saintleger': pied(905, 975), 'boigne': pied(880, 905),
+    'chateau': pied(633, 1040), 'saintleger': rue(905, 975), 'boigne': pied(880, 905),
     'curial': pied(*rue(1060, 1130)), 'verney': pied(590, 455),
     'notable_de': rue(1000, 800), 'notable_vers': rue(650, 1100),
     'quais': [leysse(1400, 742), leysse(1100, 690), leysse(880, 600), leysse(640, 330), leysse(1550, 750)],

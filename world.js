@@ -342,6 +342,8 @@ function serrer(g){const a=g.attributes;
  if(a.color&&a.color.array instanceof Float32Array){const s=a.color.array,d=new Uint16Array(s.length);for(let i=0;i<s.length;i++)d[i]=Math.round(clamp(s[i],0,1)*65535);g.setAttribute('color',new T.BufferAttribute(d,3,true));}
  return g;}
 function lampadaire(x,z,ry){meuble('street_lamp_01',x,z,ry);const b=B(x,z,'plain');b.box(x-.11,4.72,z-.11,x+.11,5.08,z+.11,col('#ffd9a0'),0,true,{glow:2});lampPts.push(x,4.92,z);addBox(x-.12,z-.12,x+.12,z+.12,5.6);}
+/* le même, en trois volumes, pour les téléphones : il y en a plus de mille */
+function lampeSimple(x,z,ry){const c=chunk(x,z),b=cityOf(c,'det'),noir=col('#2b2f37'),o={s:2};cbox(b,x-.07,0,z-.07,x+.07,4.75,z+.07,noir,o);cbox(b,x-.2,5.08,z-.2,x+.2,5.2,z+.2,noir,o);const p=B(x,z,'plain');p.box(x-.11,4.72,z-.11,x+.11,5.08,z+.11,col('#ffd9a0'),0,true,{glow:2});lampPts.push(x,4.92,z);addBox(x-.12,z-.12,x+.12,z+.12,5.6);}
 /* clôture en panneaux : un segment droit */
 function panneaux(x0,z0,x1,z1,h,color,solide){const b=B((x0+x1)/2,(z0+z1)/2,'plain'),l=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(l/2.5)),dx=(x1-x0)/n,dz=(z1-z0)/n,poteau=col('#43474f');
  for(let i=0;i<=n;i++){const x=x0+dx*i,z=z0+dz*i;b.box(x-.05,0,z-.05,x+.05,h+.12,z+.05,poteau);}
@@ -369,7 +371,7 @@ function init(sc,rd){scene=sc;renderer=rd;
  mats.palme=G.render.suivre(new T.MeshStandardMaterial({color:'#4f7a2c',vertexColors:true,side:T.DoubleSide,roughness:.6}),.8);
  for(const k of['veg','loin','palme'])G.relief.feuillage(mats[k],k);
  G.relief.init(Object.values(PLACES));
- const ville=G.ville.build({T,B,chunk,cityOf,cbox,walls,devanture,col,soft,tree,meuble,lampadaire,panneaux,sign,garee,addBox,addPoly,GEO,mtx,LY,rng,builds,boxes,PLACES,herbeRects,herbeNon,greffe,
+ const ville=G.ville.build({T,B,chunk,cityOf,cbox,walls,devanture,col,soft,tree,meuble,lampadaire,lampeSimple,panneaux,sign,garee,addBox,addPoly,GEO,mtx,LY,rng,builds,boxes,PLACES,herbeRects,herbeNon,greffe,
   city:(b)=>{curB=b;},get niveau(){return G.qualite.niveau;}});
  for(const b of boxes)if(b.tag!=='bord'&&b.h>2.3&&b.x1-b.x0>2&&b.z1-b.z0>2)shadowBoxes.push(b);
  lightmap();
@@ -425,7 +427,7 @@ function update(dt,time,cam,px,pz){
  if(signMat)signMat.color.setScalar(.8+1.5*night);
  rain.visible=wet;if(wet){const p=rain.geometry.attributes.position.array,D=rain.userData.drops;for(let j=0;j<700;j++){const d=D[j];d[1]-=dt*26;if(d[1]<0){d[1]+=22;d[0]=Math.random()*50-25;d[2]=Math.random()*50-25;}const o=j*6;p[o]=c.x+d[0];p[o+1]=c.y-10+d[1];p[o+2]=c.z+d[2];p[o+3]=p[o]+.05;p[o+4]=p[o+1]+.8;p[o+5]=p[o+2];}rain.geometry.attributes.position.needsUpdate=true;}
  /* on n'affiche que les quartiers proches */
- const P=G.qualite.profil;chunks.forEach(q=>{const dx=Math.abs(q.cx-px),dz=Math.abs(q.cz-pz),loin=scene.fog.far+120;q.group.visible=dx<loin&&dz<loin;
+ const P=G.qualite.profil;chunks.forEach(q=>{const dx=Math.abs(q.cx-px),dz=Math.abs(q.cz-pz),loin=G.qualite.niveau==='high'?scene.fog.far+120:scene.fog.far*.7+60;q.group.visible=dx<loin&&dz<loin;
   const pres=Math.hypot(Math.max(dx-CH/2,0),Math.max(dz-CH/2,0))<P.mobilier;if(q.det)q.det.visible=pres;q.proche.visible=pres;if(q.autos)q.autos.visible=Math.hypot(Math.max(dx-CH/2,0),Math.max(dz-CH/2,0))<P.autos;});
  if((image++%6)===0||premier)detail(px,pz);}
 
