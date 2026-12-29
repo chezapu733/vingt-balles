@@ -19,10 +19,9 @@ const histoireFinie=()=>campagneFinie()||!!S().combineFinie;
 G.histoireFinie=histoireFinie;
 
 /* ---------- qualité des graphismes ---------- */
-const qualite=()=>S().qualite||(S().quality==='low'?'fluide':S().quality==='high'?'beau':'auto');
-/* le moteur graphique peut exposer G.qualite : fonction, objet avec set(), ou simple valeur */
-function transmettre(v){const q=G.qualite;try{if(typeof q==='function')q(v);else if(q&&typeof q.set==='function')q.set(v);else if(typeof q==='string')G.qualite=v;}catch(e){console.warn('qualité',e);}}
-function choisirQualite(v){S().qualite=v;S().quality=v==='fluide'?'low':'high';transmettre(v);G.applyQuality&&G.applyQuality();G.persist();}
+const qualite=()=>S().quality==='low'?'fluide':S().quality==='high'?'beau':'auto';
+/* le choix va au moteur graphique (render.js) : « auto » laisse l'appareil décider */
+function choisirQualite(v){delete S().qualite;G.qualite.regler(v==='fluide'?'low':v==='beau'?'high':'auto');}
 
 /* ---------- écran titre ---------- */
 let jouer=null,pret=false;
@@ -47,7 +46,7 @@ function initTitre(){if(pret)return;pret=true;
  $('#tinv').onclick=()=>{const c=invite;invite='';if(!c)return;if(!perso()){if(rejoindre)rejoindre();return;}clic();try{history.replaceState(null,'',location.pathname);}catch(e){}G.net.join(c);lobby();};
  $('#tcred').onclick=()=>{clic();credits();};
  $('#tset').onclick=reglages;$('#tnew').onclick=()=>{clic();nouveau();};
- titre();if(G.qualite!==undefined)transmettre(qualite());
+ titre();
  if(!G.ui.isTouch)$('#tplay').focus({preventScroll:true});}
 new MutationObserver(()=>{if(shown('#title'))initTitre();}).observe($('#title'),{attributes:true,attributeFilter:['class']});
 
