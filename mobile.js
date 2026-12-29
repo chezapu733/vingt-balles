@@ -10,7 +10,7 @@ const playing=()=>document.body.classList.contains('playing')&&!ui().creating;
 let actx=null,out=null;
 for(const k of['AudioContext','webkitAudioContext']){const C=window[k];if(!C)continue;
  window[k]=class extends C{constructor(...a){super(...a);try{const dest=this.destination;out=this.createGain();out.gain.value=S().volMaster??1;out.connect(dest);Object.defineProperty(this,'destination',{get:()=>out,configurable:true});actx=this;}catch(e){}}};}
-function volumes(){if(out)out.gain.value=S().volMaster??1;const a=G.audio;if(a.setVolume)a.setVolume(S().volSfx??1,S().volMusic??1);}
+function volumes(){if(out)out.gain.value=S().volMaster??1;const a=G.audio;if(a.setVolume)a.setVolume(S().volSfx??1,S().volMusic??1,S().volAmb??1);}
 
 /* ---------- vibrations (réglables, y compris celles du combat) ---------- */
 const nativeVib=navigator.vibrate?navigator.vibrate.bind(navigator):null;
@@ -107,7 +107,7 @@ function settings(b){const R=ui().row,head=t=>b.appendChild(make('h3','sec',t)),
  const toggle=(label,sub,on,a,z,run)=>R(b,label,sub,[{t:on?a:z,alt:!on,run}]);
  head('Son');
  b.appendChild(range('Volume général',0,1,.05,s.volMaster??1,v=>{s.volMaster=v;volumes();}));
- if(G.audio.setVolume){b.appendChild(range('Bruitages',0,1,.05,s.volSfx??1,v=>{s.volSfx=v;volumes();}));b.appendChild(range('Musique',0,1,.05,s.volMusic??1,v=>{s.volMusic=v;volumes();}));}
+ if(G.audio.setVolume){b.appendChild(range('Bruitages',0,1,.05,s.volSfx??1,v=>{s.volSfx=v;volumes();}));b.appendChild(range('Musique',0,1,.05,s.volMusic??1,v=>{s.volMusic=v;volumes();}));b.appendChild(range('Ambiance',0,1,.05,s.volAmb??1,v=>{s.volAmb=v;volumes();}));}
  toggle('Sons','Moteurs, coups, sirènes',s.sound!==false,'Activés','Coupés',()=>s.sound=s.sound===false);
  toggle('Musique','Ambiance',s.music!==false,'Activée','Coupée',()=>s.music=s.music===false);
  const tactile=ui().isTouch;head('Commandes');
@@ -153,7 +153,7 @@ const pad={on:false,x:0,y:0,gas:0,brake:0};let prev=[],running=false,focus=null,
 const dead=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82;
 /* l'écran du dessus, pour naviguer à la manette */
 const layer=()=>['#ask','#wheel','#mg','#panel','#lobby','#credits','#pause','#dlg','#title','#creator'].find(shown);
-function mark(e){if(focus)focus.classList.remove('padfocus');focus=e;if(e){e.classList.add('padfocus');e.scrollIntoView({block:'nearest'});}}
+function mark(e){if(focus)focus.classList.remove('padfocus');focus=e;if(e){G.audio.play('hover');e.classList.add('padfocus');e.scrollIntoView({block:'nearest'});}}
 function move(root,dir){const list=[...$(root).querySelectorAll('button,input[type=range]')].filter(e=>!e.disabled&&e.offsetParent!==null);if(!list.length)return;
  let i=list.indexOf(focus);i=i<0?0:(i+dir+list.length)%list.length;mark(list[i]);}
 function press(n){const root=layer(),P=GM().P;
