@@ -263,7 +263,7 @@ function groundMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true
    bool pave=s>7.5;vec2 r=dalle(vW.xz,pave?vec2(.34,.22):vec2(1.22,.92),pave?.5:.37,pente);tir=r.y;
    float jw=pave?.012:.011;joint=1.-smoothstep(jw,jw+px,r.x);
    vec3 moy=textureLod(uGT,vec3(g,lay),7.).rgb;float gris=dot(moy,vec3(.33));
-   diffuseColor.rgb=mix(vec3(gris),mix(moy,t.rgb,.75),.55)*(pave?vec3(.66,.65,.65):vec3(.82,.83,.85))*(.8+.36*tir)*(.84+.3*big);
+   diffuseColor.rgb=mix(vec3(gris),mix(moy,t.rgb,.75),.55)*(pave?vec3(.64,.65,.68):vec3(.74,.79,.88))*(.8+.36*tir)*(.84+.3*big);
    diffuseColor.rgb*=1.-.3*smoothstep(.55,.75,fbm3(vW.xz*1.7+tir*30.));
    diffuseColor.rgb*=mix(1.,.42,joint*clamp(.012/px,.35,1.));
    pente*=(1.-smoothstep(jw,jw+.035,r.x))*.55*clamp(.02/px,0.,1.);nr.rg=mix(nr.rg,vec2(.5),.45);}
@@ -812,6 +812,14 @@ function mapImage(){if(mapImg)return mapImg;const S=800,k=S/SIZE,c=document.crea
  g.fillRect(652,130,16,170);g.fillRect(242,130,16,170);g.fillRect(250,122,418,16);
  g.fillStyle='rgba(12,14,30,.55)';for(const b of boxes){if(b.x1-b.x0>5)g.fillRect(b.x0,b.z0,b.x1-b.x0,b.z1-b.z0);}
  return mapImg=c;}
-return{SIZE,HALF,SIDE,XS,ZS,init,update,isWater,district,DNAME,boxes,addBox,near,ground,collide,clear,ladders,nodes,adj,nearestNode,route,PLACES,mapImage,Builder,mtx,col,canvas,
+/* fond sombre de la minicarte */
+let miniImg=null;
+function miniImage(){if(miniImg)return miniImg;const S=1024,k=S/SIZE,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.scale(k,k);const R=(x,z,w,h,f)=>{g.fillStyle=f;g.fillRect(x,z,w,h);};
+ R(0,0,SIZE,SIZE,'#24445a');R(6,0,1472,1462,'#36404b');R(1478,0,112,880,'#36404b');R(6,0,1584,288,'#2c4438');R(6,1330,1472,132,'#6b6450');R(0,728,SIZE,44,'#24445a');
+ const routes=(l,f)=>{g.fillStyle=f;XS.forEach(x=>g.fillRect(x-l,ZS[0]-HALF,l*2,ZS[ZS.length-1]-ZS[0]+HALF*2));ZS.forEach(z=>g.fillRect(XS[0]-HALF,z-l,XS[XS.length-1]-XS[0]+HALF*2,l*2));g.fillRect(660-l,130,l*2,170);g.fillRect(250-l,130,l*2,170);g.fillRect(250,130-l,418,l*2);};
+ routes(HALF+SIDE,'#4a5663');routes(HALF,'#66737f');
+ g.fillStyle='#232c36';for(const b of boxes)if(b.x1-b.x0>2&&b.z1-b.z0>2&&b.h>2)g.fillRect(b.x0,b.z0,b.x1-b.x0,b.z1-b.z0);
+ return miniImg=c;}
+return{SIZE,HALF,SIDE,XS,ZS,init,update,miniImage,isWater,district,DNAME,boxes,addBox,near,ground,collide,clear,ladders,nodes,adj,nearestNode,route,PLACES,mapImage,Builder,mtx,col,canvas,
  get night(){return night},get weather(){return weather},setWeather(w){weather=w;weatherT=200;}};
 })();

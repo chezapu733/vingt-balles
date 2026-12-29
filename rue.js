@@ -20,7 +20,7 @@ function decor(W){const K=G.bati,col=W.col;
  K.rangee(368.6,527.4,368.6,433.2,14,[{l:22,style:'italien',etages:4,graine:81},{l:25,style:'pierre',etages:4,graine:91},{l:20,style:'italien',etages:3,graine:101},{style:'pierre',etages:4,graine:111}]);
  K.rangee(368.6,407.4,368.6,312.6,14,[{l:30,style:'italien',etages:4,graine:121},{l:30,style:'pierre',etages:4,graine:131},{style:'italien',etages:3,graine:141}]);
  /* ---- côté est, au-delà du carrefour : immeuble d'angle en pierre, commerces éclairés ---- */
- K.ilot([[393.6,630],[420,630],[420,647.3],[393.6,647.3]],{style:'pierre',etages:4,couleur:'#d8c6a2',graine:7,rdc:['rdc_boutique','rdc_boutique','rdc_porte_vitree'],stores:0});
+ K.ilot([[393.6,630],[420,630],[420,647.3],[393.6,647.3]],{style:'pierre',etages:4,couleur:'#d2b37f',graine:7,rdc:['rdc_boutique','rdc_boutique','rdc_porte_vitree'],stores:0});
  K.rangee(393.6,552.6,393.6,630,15,[{l:20,style:'italien',etages:4,couleur:'#e6cfa0',graine:151},{l:18,style:'pierre',etages:4,graine:161},{l:19,style:'italien',etages:3,couleur:'#d9a05b',graine:171},{style:'italien',etages:4,graine:181}]);
  K.rangee(393.6,433.2,393.6,527.4,14,[{l:30,style:'pierre',etages:4,graine:191},{l:28,style:'italien',etages:4,graine:201},{style:'pierre',etages:3,graine:211}]);
  K.rangee(393.6,312.6,393.6,407.4,14,[{l:30,style:'italien',etages:3,graine:221},{l:30,style:'pierre',etages:4,graine:231},{style:'italien',etages:4,graine:241}]);
@@ -43,6 +43,8 @@ function decor(W){const K=G.bati,col=W.col;
  for(const[x,z]of[[372.2,709],[372.2,694],[372.2,679],[372.2,650],[372.2,628],[372.2,606],[372.2,584],[372.2,562],[372.2,515],[372.2,470],[392.9,689],[392.9,670],[392.9,648.6],[392.9,618],[392.9,588],[392.9,558],[392.9,500],[392.9,450],[415,686],[430,700]])W.lampadaire(x,z,x<380?Math.PI/2:-Math.PI/2);
  for(const[x,z,ry]of[[388.6,669.2,0],[371.4,650.8,Math.PI],[392.2,650.8,-Math.PI/2],[371.4,669.2,Math.PI/2]]){K.objet('feu',x,z,{y:.06,ry});W.addBox(x-.1,z-.1,x+.1,z+.1,3.3);}
  for(const[x0,z0,dx,dz,n]of[[392.3,648.2,1.8,0,9],[392.3,648.2,0,-2.6,5],[371.6,648.2,0,-2.6,6],[393,671,1.7,0,7]])for(let i=0;i<n;i++){const x=x0+dx*i,z=z0+dz*i;K.objet('potelet',x,z,{y:.06});W.addBox(x-.07,z-.07,x+.07,z+.07,1);}
+ /* les deux grands arbres devant l'immeuble d'angle et celui du fond du parking */
+ for(const[x,z,s]of[[394.6,649.6,1.2],[411,649.8,1.25],[405.5,675.5,1.3]])W.tree(x,z,s,'oak',rng(x+z));
  /* platanes alignés, au-delà du carrefour */
  for(const z of[640,618,596,574,515,492,468,445,396,372,348,322]){W.tree(391.4,z-3,.86+(z%7)*.02,'oak',rng(z));W.tree(370.9,z+5,.8+(z%5)*.03,'oak',rng(z+1));}
  /* terrasses de café sous les arcades et devant les vitrines */

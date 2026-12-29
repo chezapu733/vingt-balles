@@ -182,7 +182,7 @@ function hold(sel,down,up){const e=$(sel);let ids=new Set();e.addEventListener('
  const end=ev=>{if(!ids.delete(ev.pointerId))return;if(!ids.size){e.classList.remove('on-press');up&&up();}};e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);}
 function bind(){const I=GM().input;
  const zone=$('#stickZone'),base=$('#stick'),knob=$('#knob');
- const move=ev=>{const dx=ev.clientX-stick.x,dy=ev.clientY-stick.y,d=Math.hypot(dx,dy),R=55,k=d>R?R/d:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;I.mx=clamp(dx/R,-1,1);I.my=clamp(dy/R,-1,1);};
+ const move=ev=>{const dx=ev.clientX-stick.x,dy=ev.clientY-stick.y,d=Math.hypot(dx,dy),R=innerHeight>=600?70:55,k=d>R?R/d:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;I.mx=clamp(dx/R,-1,1);I.my=clamp(dy/R,-1,1);};
  zone.addEventListener('pointerdown',ev=>{ev.preventDefault();stick.id=ev.pointerId;zone.setPointerCapture(ev.pointerId);stick.x=ev.clientX;stick.y=ev.clientY;base.style.left=ev.clientX+'px';base.style.top=ev.clientY+'px';base.classList.add('live');});
  zone.addEventListener('pointermove',ev=>{if(ev.pointerId===stick.id)move(ev);});
  const up=ev=>{if(ev.pointerId!==stick.id)return;stick.id=null;I.mx=I.my=0;knob.style.transform='';base.classList.remove('live');base.style.left=base.style.top='';};zone.addEventListener('pointerup',up);zone.addEventListener('pointercancel',up);
@@ -215,19 +215,25 @@ function readInput(){const I=GM().input,k=G.mobile.covered()?{}:keys,x=((k.KeyD|
  G.pc.aim();}
 
 /* ---------- HUD ---------- */
-function drawMini(){const s=220,g=mctx,P=GM().P,c=GM().cam,map=W().mapImage(),mk=800/W().SIZE,zoom=(P.car?1.05:1.5)*s/220;
- g.clearRect(0,0,s,s);g.save();g.beginPath();g.arc(s/2,s/2,s/2,0,7);g.clip();g.fillStyle='#1d5f8f';g.fillRect(0,0,s,s);g.translate(s/2,s/2);g.rotate(c.yaw-Math.PI);g.scale(zoom,zoom);g.translate(-P.x,-P.z);g.drawImage(map,0,0,W().SIZE,W().SIZE);
+/* minicarte sombre : cône de vue vers le haut, itinéraire bleu, points cardinaux qui tournent sur la couronne */
+function drawMini(){const s=220,h=s/2,g=mctx,P=GM().P,c=GM().cam,map=W().miniImage(),mk=800/W().SIZE,zoom=(P.car?1.05:1.5)*s/220,rm=h-17;
+ g.clearRect(0,0,s,s);g.fillStyle='rgba(20,28,36,.92)';g.beginPath();g.arc(h,h,h,0,7);g.fill();g.save();g.beginPath();g.arc(h,h,rm,0,7);g.clip();g.fillStyle='#24445a';g.fillRect(0,0,s,s);g.translate(h,h);g.rotate(c.yaw-Math.PI);g.scale(zoom,zoom);g.translate(-P.x,-P.z);g.drawImage(map,0,0,W().SIZE,W().SIZE);
  const gs=GM().state;if(gs.wanted){const Z=gs.zone,on=(gs.clock*2|0)%2;g.fillStyle=gs.mode==='chase'?'rgba(255,45,80,.34)':on?'rgba(60,120,255,.3)':'rgba(255,60,90,.25)';g.beginPath();g.arc(Z.x,Z.z,Z.r,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=3/zoom;g.stroke();}
- const goal=ST().goal();if(goal){routeT-=.1;if(routeT<=0){routeT=1;routePts=W().route(P.x,P.z,goal[0],goal[1]);}if(routePts&&dist(P.x,P.z,goal[0],goal[1])>25){g.strokeStyle='#ffd166';g.lineWidth=5/zoom*1.4;g.lineJoin='round';g.beginPath();g.moveTo(P.x,P.z);routePts.forEach((n,i)=>{if(i||dist(n.x,n.z,P.x,P.z)>12)g.lineTo(n.x,n.z);});g.stroke();}}
+ const goal=ST().goal();if(goal){routeT-=.1;if(routeT<=0){routeT=1;routePts=W().route(P.x,P.z,goal[0],goal[1]);}if(routePts&&dist(P.x,P.z,goal[0],goal[1])>25){g.strokeStyle='#4cc2f5';g.lineWidth=5/zoom*1.2;g.lineJoin='round';g.beginPath();g.moveTo(P.x,P.z);routePts.forEach((n,i)=>{if(i||dist(n.x,n.z,P.x,P.z)>12)g.lineTo(n.x,n.z);});g.stroke();}}
  const dot=(x,z,col,r)=>{g.fillStyle=col;g.beginPath();g.arc(x,z,r/zoom,0,7);g.fill();};
  for(const n of GM().peds){if(n.role==='enemy'&&n.state!=='down')dot(n.x,n.z,'#ff3b5c',5);else if(n.role==='cop')dot(n.x,n.z,'#3b8bff',5);}
  for(const k of GM().cars){if(k.kind==='police')dot(k.x,k.z,(GM().state.clock*3|0)%2?'#3b8bff':'#ff3b5c',7);else if(k.owned&&k!==P.car)dot(k.x,k.z,'#23e6ff',5);else if(k.kind==='mission')dot(k.x,k.z,'#19e38a',7);}
  G.net&&G.net.each(p=>dot(p.x,p.z,'#ff4fa3',6));
- if(goal){const d=dist(P.x,P.z,goal[0],goal[1]),lim=(s/2-12)/zoom;let gx=goal[0],gz=goal[1];if(d>lim){gx=P.x+(gx-P.x)/d*lim;gz=P.z+(gz-P.z)/d*lim;}dot(gx,gz,'#ffd166',8);}
+ if(goal){const d=dist(P.x,P.z,goal[0],goal[1]),lim=(rm-10)/zoom;let gx=goal[0],gz=goal[1];if(d>lim){gx=P.x+(gx-P.x)/d*lim;gz=P.z+(gz-P.z)/d*lim;}dot(gx,gz,'#ffd166',8);}
  g.restore();
- /* le nord tourne avec la carte */
- {const a=c.yaw-Math.PI,nx=s/2+Math.sin(a)*(s/2-14),ny=s/2-Math.cos(a)*(s/2-14);g.fillStyle='rgba(14,17,24,.85)';g.beginPath();g.arc(nx,ny,11,0,7);g.fill();g.fillStyle='#f6f3ea';g.font='800 15px "Barlow Cond",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('N',nx,ny+1);}
- g.save();g.translate(s/2,s/2);g.rotate(c.yaw-P.ang);g.fillStyle='#fff';g.strokeStyle='#0e1118';g.lineWidth=3;g.beginPath();g.moveTo(0,-11);g.lineTo(8,9);g.lineTo(0,4);g.lineTo(-8,9);g.closePath();g.fill();g.stroke();g.restore();}
+ /* cône de vue */
+ {const gr=g.createRadialGradient(h,h,0,h,h,rm);gr.addColorStop(0,'rgba(120,205,255,.55)');gr.addColorStop(1,'rgba(120,205,255,0)');g.fillStyle=gr;g.beginPath();g.moveTo(h,h);g.arc(h,h,rm,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fill();}
+ /* couronne graduée et points cardinaux */
+ {const a=c.yaw-Math.PI;g.strokeStyle='rgba(205,220,232,.55)';g.lineWidth=1.5;g.beginPath();g.arc(h,h,rm,0,7);g.stroke();
+  for(let i=0;i<48;i++){const t=a+i*Math.PI/24,r0=rm+2,r1=rm+(i%4?4:6);g.beginPath();g.moveTo(h+Math.sin(t)*r0,h-Math.cos(t)*r0);g.lineTo(h+Math.sin(t)*r1,h-Math.cos(t)*r1);g.stroke();}
+  g.font='700 16px "Barlow Cond",system-ui';g.textAlign='center';g.textBaseline='middle';
+  ['N','E','S','O'].forEach((l,i)=>{const t=a+i*Math.PI/2,x=h+Math.sin(t)*(h-9),y=h-Math.cos(t)*(h-9);g.fillStyle='#141c24';g.beginPath();g.arc(x,y,8.5,0,7);g.fill();g.fillStyle=i?'#e6edf2':'#ffffff';g.fillText(l,x,y+1);});}
+ g.save();g.translate(h,h);g.rotate(c.yaw-P.ang);g.fillStyle='#7fd6ff';g.strokeStyle='#f4fbff';g.lineWidth=2.5;g.beginPath();g.moveTo(0,-13);g.lineTo(10,11);g.lineTo(0,5);g.lineTo(-10,11);g.closePath();g.fill();g.stroke();g.restore();}
 const WICON={poings:'fist',batte:'bat',taser:'bolt',pistolet:'pistol',pompe:'blast'};
 const vu={};const poser=(sel,html)=>{if(vu[sel]!==html){vu[sel]=html;$(sel).innerHTML=html;}};
 let argent=null,laboIcones=false;

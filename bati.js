@@ -86,8 +86,8 @@ function matieres(){
    if(m<.5){c=tint*(.7+.55*grain)*(.72+.5*large)*sale;rugo=.92;
      if(vI2.w>.5){ /* pierre de taille : assises et joints */ float r=floor(vW.y/.44),bl=(u+mod(r,2.)*.55)/1.12;float jy=abs(fract(vW.y/.44)-.5)*.44,jx=abs(fract(bl)-.5)*1.12,px=max(fwidth(vW.y),.004);
        float j=max(smoothstep(.212-px,.212+px*.5,jy),smoothstep(.552-px,.552+px*.5,jx));c*=(.86+.26*bh(vec2(floor(bl),r)))*(1.-.34*j*clamp(.012/px,.3,1.));}}
-   else if(m<1.5){c=mix(vec3(.55,.5,.41),tint,.22)*(.72+.45*grain)*(.8+.35*large)*sale;rugo=.8;}
-   else if(m<2.5){c=vec3(.66,.63,.55);rugo=.5;}
+   else if(m<1.5){c=mix(vec3(.68,.58,.42),tint,.25)*(.72+.45*grain)*(.8+.35*large)*sale;rugo=.8;}
+   else if(m<2.5){c=vec3(.8,.75,.63);rugo=.45;}
    else if(m<3.5){c=tint2*(.88+.24*grain);rugo=.45;}
    else if(m<6.){ /* vitres : une pièce derrière, le ciel et la rue d'en face devant */
      float boutique=step(4.5,m);vec2 sz=boutique>.5?vec2(3.,3.6):vec2(3.,3.1);float fy=boutique>.5?vL.y:vL.y;
@@ -98,12 +98,12 @@ function matieres(){
      vec3 hit=vec3(p,0.)+d*min(t3.x,min(t3.y,t3.z));vec2 iu=clamp((hit.xy-.5)/(1.+hit.z*.95)+.5,.01,.99);
      float n=floor(h2*7.99)+(boutique>.5?0.:8.);vec2 at=vec2(mod(n,4.),floor(n/4.));
      vec3 room=textureGrad(uInt,vec2((at.x+iu.x)*.25,1.-(at.y+1.-iu.y)*.25),dFdx(vec2(u,fy))*.05,dFdy(vec2(u,fy))*.05).rgb*(1.-.3*hit.z);
-     if(boutique>.5){lueur=room*vec3(1.35,.95,.6)*(1.25+.9*uNight)+vec3(.05,.028,.01);}
+     if(boutique>.5){lueur=room*vec3(1.45,1.0,.6)*(1.75+.7*uNight)+vec3(.09,.05,.018);}
      else{float lit=step(1.-(.07+.3*uNight),h1);lueur=room*(.05+lit*vec3(1.2,.85,.5)*(.55+.8*uNight));
        float rideau=smoothstep(.5,.55,bh(cell+9.))*step(abs(fract(vL.x/3.)-.5),.2);lueur=mix(lueur,vec3(.11,.1,.085)*(1.-uNight*.8),rideau*step(.45,abs(fract(vL.x/3.)-.5)*3.));}
      vec3 R=reflect(V,Nw);vec3 ref=skyDir(R);float an=atan(R.z,R.x),toits=.06+.25*bh(vec2(floor(an*9.),3.))+.06*sin(an*23.);
      ref=mix(ref,vec3(.075,.062,.05)*(1.-uNight*.8),(1.-smoothstep(toits-.03,toits+.03,R.y))*.9);
-     float fr=pow(1.-clamp(dot(-V,Nw),0.,1.),4.),F=(boutique>.5?.05:.12)+.75*fr;
+     float fr=pow(1.-clamp(dot(-V,Nw),0.,1.),4.),F=(boutique>.5?.05:.24+.2*bh(cell+3.))+.7*fr;
      lueur=lueur*(1.-F*.7)+ref*F;c=vec3(.004,.006,.009);rugo=.55;}
    else if(m<6.5){c=vec3(.13,.16,.2)*(.82+.36*large)*(.9+.2*grain);rugo=.42;metal=.55;}
    else if(m<7.5){float r=floor(vW.y/.15),a=fract(u/.24+mod(r,2.)*.5),px=fwidth(vW.y)/.15;c=vec3(.052,.062,.09)*(.7+.65*bh(vec2(floor(u/.24+mod(r,2.)*.5),r)))*(.85+.3*large);
@@ -132,7 +132,7 @@ function matieres(){
    .replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=lueur;
    totalEmissiveRadiance+=diffuseColor.rgb*uNight*(vec3(.05,.065,.12)+vec3(.22,.14,.08)*exp(-max(0.,vW.y)/9.));
    /* lumière renvoyée par la rue ensoleillée sur le bas des façades */
-   totalEmissiveRadiance+=diffuseColor.rgb*vec3(.11,.078,.05)*exp(-max(0.,vW.y)/7.)*(1.-uNight);`);};
+   totalEmissiveRadiance+=diffuseColor.rgb*vec3(.17,.115,.066)*exp(-max(0.,vW.y)/11.)*(1.-uNight);`);};
  mat.customProgramCacheKey=()=>'bati';G.render.suivre(mat,.9);
  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
  depth.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
@@ -146,7 +146,7 @@ function poser(nom,m,c,c2,kL,kR,seed,style,cx,cz){(poses[nom]||(poses[nom]=[])).
 const BLANC=()=>col('#ffffff');
 function objet(nom,x,z,o){o=o||{};const s=o.s||1,m=new T.Matrix4().compose(new T.Vector3(x,o.y===undefined?.1:o.y,z),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),o.ry||0),new T.Vector3(s,s,s));
  poser(nom,m,o.c?col(o.c):BLANC(),o.c2?col(o.c2):BLANC(),-99,-99,o.graine===undefined?Math.abs(Math.sin(x*12.9+z*78.2))%1:o.graine,o.style||0,x,z);}
-const PALETTE={italien:['#d9a05b','#d98a6c','#e2bd6f','#c96f52','#e6cfa0','#dba48c','#b9b48a','#e8b98a','#cf8a3f'],pierre:['#d8c9a8','#e0d3b6','#cdbd9c','#d6c6ae'],arcades:['#dcc9a0','#d9ae72','#cfc2a6','#d8a98a','#e0c588']};
+const PALETTE={italien:['#d9a05b','#d98a6c','#e2bd6f','#c96f52','#e6cfa0','#dba48c','#b9b48a','#e8b98a','#cf8a3f'],pierre:['#d4b888','#dcc498','#cbab7a','#d6bc8e'],arcades:['#dcc9a0','#d9ae72','#cfc2a6','#d8a98a','#e0c588']};
 const PEINTURES={italien:['#4c6b5a','#6a7f8c','#7a3b34','#3f4f66','#8a8f7a','#2f5f55','#5a3f36'],pierre:['#10291f','#241a15','#3a0f12','#0f1a30','#1c1c1e'],arcades:['#241a15','#10291f','#3a0f12','#0f1a30']};
 const TOILES=['#1f5a3c','#8c2a24','#b0582a','#1d3a63','#6d1f2e','#c8b890'];
 const RDC={italien:['rdc_boutique','rdc_boutique','rdc_porte_vitree','rdc_porte','rdc_fenetre'],pierre:['rdc_boutique','rdc_boutique','rdc_porte_vitree','rdc_boutique','rdc_porte','rdc_rideau'],arcades:['arcade']};

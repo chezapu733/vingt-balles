@@ -14,7 +14,7 @@ G.LOOK={
  hairC:['#17121a','#4a2c17','#8a5a2b','#d9a441','#c1402b','#e9e9ee','#ff4fa3','#2fd5ff','#8b5cf6'],
  hair:['Court','Mi-long','Long','Chignon','Crête','Rasé','Couettes','Afro'],
  top:['#1d2233','#e8313f','#2f6bff','#19b37a','#ffb000','#f2f3f8','#8b5cf6','#ff4fa3','#23c4d8'],
- pants:['#20253a','#3a5bb0','#111318','#6b4f34','#5a6072','#d8d2c4','#3f6b46'],
+ pants:['#31456c','#3a5bb0','#111318','#6b4f34','#5a6072','#d8d2c4','#3f6b46'],
  shoes:['#f4f4f6','#16171c','#e8313f','#ffb000','#23c4d8'],
  acc:['Aucun','Lunettes','Casquette','Bonnet','Casque audio']
 };
