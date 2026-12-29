@@ -134,7 +134,7 @@ function newOrder(force){const l=L();const busy=new Set(l.ord.map(o=>o.c));
  /* un effet n'est demandé que si l'on a un tambour, et jamais à la toute première vente */
  const fx=c.want&&has('melangeur')&&l.n.sold>0&&Math.random()<.4?c.want:null,q=Math.min(c.q,bestQ(),l.n.sold<3?0:3);
  const n=2+Math.floor(Math.random()*(2+k.loy/30)),unit=value(p,Math.max(q,1),fx?[fx]:[]);
- const o={id:l.uid++,c:c.id,p,fx,q,n,price:Math.round(n*unit*c.wallet*(1+k.loy/400)),st:'new',exp:l.t+600,neg:0};
+ const o={id:l.uid++,c:c.id,p,fx,q,n,price:Math.round(n*unit*c.wallet*(1+k.loy/400)*G.laboJour.price(p)),st:'new',exp:l.t+600,neg:0};
  l.ord.push(o);l.unread++;G.audio.play('ring');ui().toast(`📱 ${c.name} : « ${o.n} ${PRODUCTS[p].name}, ${euro(o.price)} ? »`);return o;}
 const wantText=o=>`${o.n} × ${PRODUCTS[o.p].name}${o.q?' '+STARS[o.q]+' mini':''}${o.fx?' · '+FX[o.fx].name:''}`;
 const dropOrder=o=>{const i=L().ord.indexOf(o);if(i>=0)L().ord.splice(i,1);removeNpc('o'+o.id);if(tracked===o.id)tracked=0;};
@@ -148,7 +148,7 @@ function deliver(o,plain){const l=L();if(!l.ord.includes(o))return false;const c
  if(count(o,f)<o.n){ui().toast(`Il te manque ${o.n-count(o,f)} × ${PRODUCTS[o.p].name} en pochette`,'bad');return false;}
  const r=take(o,o.n,f),ok=r.lots.every(s=>fits(Object.assign({},s,{n:1}),o));
  let got=o.price,d=0;
- if(ok){const bonus=Math.max(0,r.q-o.q)*.05+Math.min(2,Math.max(0,r.extra))*.06;got=Math.round(o.price*(1+bonus));d=8+Math.max(0,r.q-o.q)*3+Math.max(0,r.extra)*3;if(S().flags.c_nox==='solo')d=Math.round(d*1.3);}
+ if(ok){const bonus=Math.max(0,r.q-o.q)*.05+Math.min(2,Math.max(0,r.extra))*.06;got=Math.round(o.price*(1+bonus)*G.laboJour.trend(r.lots));d=8+Math.max(0,r.q-o.q)*3+Math.max(0,r.extra)*3;if(S().flags.c_nox==='solo')d=Math.round(d*1.3);}
  else{got=Math.round(o.price*.6);d=-8;}
  if(S().flags.c_nox==='associe')got=Math.round(got*.9);
  l.sale+=got;k.loy=clamp(k.loy+d,0,100);l.n.sold++;heat(5);G.crime('Trafic de fantaisie');
@@ -183,10 +183,10 @@ function startMix(it,lot,add){if(it.job||!lot||lot.pack||!L().stock.includes(lot
  if(!pay(cost))return false;lot.n-=n;tidy(L().stock);for(const e of fx)if(FX[e].rare&&!L().disc[e]){L().disc[e]=1;ui().banner('DÉCOUVERTE',FX[e].name,'good');}
  const T=MIX.time[it.lv-1];it.job={t:T,T,out:{p:lot.p,q:lot.q,fx,n,pack:false}};G.audio.play('pop');G.persist();return true;}
 function startPack(it,lot){if(it.job||!lot||lot.pack||!L().stock.includes(lot))return false;const n=lot.n,T=Math.max(1.5,n/TABLE[it.lv-1]);lot.n=0;tidy(L().stock);it.job={t:T,T,auto:1,out:{p:lot.p,q:lot.q,fx:lot.fx.slice(),n,pack:true}};G.audio.play('pop');G.persist();return true;}
-function collect(it){const j=it.job;if(!j||j.t>0)return 0;const l=L(),n=Math.min(j.out.n,j.out.pack?j.out.n:room());if(n<=0){ui().toast('Stock plein : vends, ou pose une étagère','bad');return 0;}
+function collect(it,quiet){const j=it.job;if(!j||j.t>0)return 0;const l=L(),n=Math.min(j.out.n,j.out.pack?j.out.n:room());if(n<=0){if(!quiet)ui().toast('Stock plein : vends, ou pose une étagère','bad');return 0;}
  addLot(l.stock,Object.assign({},j.out,{n}));j.out.n-=n;
  if(it.type==='couveuse')l.n.prod+=n;if(it.type==='melangeur')l.n.mix++;if(it.type==='table')l.n.pack+=n;
- if(j.out.n<=0)it.job=null;G.audio.play('cash');G.persist();return n;}
+ if(j.out.n<=0)it.job=null;if(!quiet)G.audio.play('cash');G.persist();return n;}
 function machineTick(dt){for(const id in L().own){const local=L().own[id];for(const it of local.items){const j=it.job;if(!j)continue;if(j.t>0){const fast=(it.type==='couveuse'||it.type==='melangeur')&&beside(local,it,'ventilo');j.t=Math.max(0,j.t-dt*(fast?1.35:1));
      if(!j.t&&!j.auto){G.audio.play('pop');if(!inside())ui().toast(`${MACHINES[it.type].icon} ${MACHINES[it.type].name} : c’est prêt (${LOCALS[id].short})`,'good');}}
    if(j.auto&&j.t<=0)collect(it);}}}
@@ -300,6 +300,7 @@ const inside=()=>!!(G.laboInt&&G.laboInt.inside);
 let slow=0,badge=null;
 /* le temps de la fabrique : avance aussi à l'intérieur d'un local */
 function economy(dt){const l=L();l.t+=dt;if(!l.on)return;
+ G.laboJour.tick();
  machineTick(dt);launderTick(dt);if(l.heat>0)l.heat=Math.max(0,l.heat-dt*.12);
  for(const o of[...l.ord])if(l.t>o.exp){if(o.st==='ok'){cli(o.c).loy=Math.max(0,cli(o.c).loy-10);ui().toast(`⌛ ${client(o.c).name} n’a pas été servi`,'bad');}dropOrder(o);}
  if(l.ch>=1&&l.t>=l.nextOrd){l.nextOrd=l.t+25+Math.random()*25;if(l.ord.length<2)newOrder();}}
@@ -331,16 +332,18 @@ function deliverPanel(o){const c=client(o.c);if(count(o)>=o.n){deliver(o);return
   else note(b,'Retourne à la fabrique : couveuse, puis établi.');},'phone');}
 
 /* ---------- application « Affaires » ---------- */
-let tab='story';
-const TABS=[['story','📖','Histoire'],['orders','💬','Commandes'],['clients','👥','Clients'],['stock','📦','Stock'],['cash','🧺','Argent'],['locals','🏚️','Locaux']];
+let tab='';
+const TABS=[['today','📅','Du jour'],['story','📖','Histoire'],['orders','💬','Commandes'],['clients','👥','Clients'],['stock','📦','Stock'],['cash','🧺','Argent'],['locals','🏚️','Locaux']];
 function show(t){tab=t;ui().app('biz');$('#pbody').scrollTop=0;}
 function app(b){const l=L();l.unread=0;notify();
+ if(!tab)tab=storyDone()?'today':'story';
  if(!l.on){note(b,'Depuis l’arrêté municipal « zéro fantaisie », tout ce qui fait rire est interdit. Le capitaine Nox a une combine : fabriquer des billes de fantaisie et les vendre sous le manteau.');
   row(b,'La Combine','Une deuxième histoire, à côté de tes missions.',[{t:'J’en suis',run:()=>setTimeout(()=>{ui().close();begin();},0)}],'🤫');return;}
  const tabs=document.createElement('div');tabs.className='ltabs';
- for(const[id,ic,n]of TABS){const x=document.createElement('button');x.className='btn'+(tab===id?'':' alt');const k=id==='orders'?l.ord.filter(o=>o.st==='new').length:0;x.innerHTML=`<i>${ic}</i><span>${n}${k?' ('+k+')':''}</span>`;x.dataset.tab=id;x.onclick=()=>{G.audio.play('click');show(id);};tabs.appendChild(x);}
+ for(const[id,ic,n]of TABS){const x=document.createElement('button');x.className='btn'+(tab===id?'':' alt');const k=id==='orders'?l.ord.filter(o=>o.st==='new').length:0;x.innerHTML=`<i>${ic}</i><span>${n}</span>${k?`<em>${k}</em>`:''}`;x.dataset.tab=id;x.onclick=()=>{G.audio.play('click');show(id);};tabs.appendChild(x);}
  b.appendChild(tabs);APPS[tab](b);}
 const APPS={
+ today(b){G.laboJour.render(b);},
  story(b){const o=objective();row(b,chapterTitle(),o?objectiveText():'Les chapitres suivants arrivent bientôt. En attendant : sers tes clients et agrandis ton affaire.',[{t:L().follow?'Suivi ✓':'Suivre',alt:!L().follow,run:()=>{L().follow=!L().follow;ui().objective('','');}},o?{t:'GPS',alt:1,run:()=>{L().follow=true;ST().setWaypoint(null);setTimeout(()=>ui().close(),0);}}:null],'📖');
   if(o&&o.hint)note(b,o.hint);for(const d of(chapter().objs||[]).slice(0,L().i))note(b,'✔️ '+(typeof d.text==='function'?d.text():d.text));
   head(b,'Chapitres');H().CHAPS.forEach((c,i)=>{if(i<6)note(b,`${i<L().ch?'✅':c.soon?'🔒':i===L().ch?'▶️':'🔒'} ${i+1}. ${c.title}${c.soon?' · bientôt':''}`);});},

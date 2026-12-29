@@ -102,10 +102,10 @@ require('./h.js')(async h=>{let p=h.p;const ev=(f,a)=>p.evaluate(f,a),sleep=ms=>
  check('chapitre 2 terminé : histoire jouable finie',await ev(()=>G.save.combineFinie===true&&G.labo.storyDone()&&G.save.labo.ch===2&&!G.labo.objective()));
  await step(3);await h.shot('c26_jeu_libre');
  check('l’objectif principal reprend',await ev(()=>!/Combine/.test(document.querySelector('#obj').textContent)),await ev(()=>document.querySelector('#obj').textContent));
- await phone('story');await h.shot('c27_histoire');check('onglets entiers (844)',await ev(()=>[...document.querySelectorAll('.ltabs span')].every(s=>s.offsetWidth<=s.parentNode.clientWidth)));await phone('clients');await h.shot('c28_clients');await phone('stock');await h.shot('c29_stock');await phone('locals');await h.shot('c30_locaux');
+ await phone('story');await h.shot('c27_histoire');check('onglets entiers (844)',await ev(()=>[...document.querySelectorAll('.ltabs span')].every(s=>s.offsetWidth<=s.parentNode.clientWidth)),await ev(()=>innerWidth+' '+[...document.querySelectorAll('.ltabs span')].map(s=>s.offsetWidth+'/'+s.parentNode.clientWidth)));await phone('clients');await h.shot('c28_clients');await phone('stock');await h.shot('c29_stock');await phone('locals');await h.shot('c30_locaux');
  /* ---------- jeu libre : nouveau local, améliorations ---------- */
  await close();await ev(()=>G.save.money=6000);await phone('locals');await p.locator('#pbody .btn',{hasText:'Acheter'}).tap();await sleep(100);await close();
- check('atelier acheté (argent propre)',await ev(()=>!!G.save.labo.own.atelier&&G.save.money===2000));
+ check('atelier acheté (argent propre)',await ev(()=>!!G.save.labo.own.atelier&&G.save.money===2000),await ev(()=>G.save.money+' € '+Object.keys(G.save.labo.own)));
  await ev(()=>{G.labo.buyMachine('etagere');G.labo.buyMachine('lampe');G.labo.buyMachine('ventilo');G.labo.buyMachine('plante');G.labo.buyMachine('couveuse');});
  await goDoor('atelier');await h.shot('c31_porte_atelier');await tapAct(/Entrer/);await step(1);await p.tap('#lEdit');await sleep(100);
  for(const t of['couveuse','etagere','lampe','ventilo','plante']){await p.locator(`#lbar button[data-k="${t}"]`).tap();await sleep(120);}await p.locator('#lbar button[data-k="done"]').tap();await step(1);
@@ -123,6 +123,19 @@ require('./h.js')(async h=>{let p=h.p;const ev=(f,a)=>p.evaluate(f,a),sleep=ms=>
   const o2=G.labo.newOrder();G.labo.accept(o2);G.labo.addLot(l.stock,{p:o2.p,q:2,fx:[],pack:true,n:o2.n});l.sale=1000;G.labo.busted();out.arret=l.sale===600&&!l.ord.includes(o2);
   G.save.money=0;l.sale=0;const s=l.stock.splice(0);for(const id in l.own)for(const it of l.own[id].items)it.job=null;l.ord.length=0;out.secours=G.labo.gratis('nuage',false);l.stock.push(...s);return out;});
  check('négociation réussie',risk.nego);check('contrôle : dialogue et saisie',risk.controle&&risk.dlg&&risk.saisi,JSON.stringify(risk));check('arrestation : argent sale et sac saisis',risk.arret);check('germe avancé quand on n’a plus rien',risk.secours);
+ /* ---------- revenir demain : contrats, marché, absence, collection ---------- */
+ const day=await ev(async()=>{const J=G.laboJour,l=G.save.labo,out={},base=new Date(2027,2,10,12).getTime();l.ord.length=0;
+  J.clock=()=>base;l.jour=null;J.tick();const j=J.state();out.trois=j.list.length===3&&!!j.big;const a=JSON.stringify(j.list.map(q=>[q.c,q.n])),m=JSON.stringify(J.market().m)+J.market().fx;
+  J.clock=()=>base+3600e3;out.stable=m===JSON.stringify(J.market().m)+J.market().fx;
+  const q=j.list[0],money=G.save.money;out.pasAvant=!J.claim(q);l.n[q.c]+=q.n;out.paye=J.claim(q)&&G.save.money===money+q.pay&&!J.claim(q);
+  const big=j.big;l.n[big.c]+=big.n;out.trophee=J.claim(big)&&j.tro.length===1;
+  /* absence de 3 jours : ventes plafonnées, nouveaux contrats */
+  l.stock.length=0;G.labo.addLot(l.stock,{p:'nuage',q:1,fx:[],pack:true,n:100});const sale=l.sale;J.clock=()=>base+3*86400e3;J.tick();
+  out.plafond=G.labo.units(l.stock)===76&&l.sale>sale;out.neuf=j.day===J.dayKey(base+3*86400e3)&&a.length>0&&j.list.every(q=>!q.got);out.bilan=G.ui.panelOpen&&/absence/.test(document.querySelector('#ptitle').textContent);
+  return out;});
+ check('3 contrats du jour et 1 de la semaine',day.trois&&day.stable,JSON.stringify(day));check('récompense une seule fois, et objet de collection',day.pasAvant&&day.paye&&day.trophee);check('absence : ventes plafonnées à 24, nouveaux contrats, bilan',day.plafond&&day.neuf&&day.bilan);
+ await h.shot('c34_absence');await p.locator('#pbody .btn',{hasText:'Voir'}).tap();await sleep(200);await h.shot('c35_du_jour');check('onglet du jour',await p.locator('#pbody .lday').count()===3&&await p.locator('#pbody .lbig').count()===1);
+ await ev(()=>{document.querySelector('#pbody').scrollTop=9999;});await h.shot('c36_collection');await close();await ev(()=>{G.laboJour.clock=()=>Date.now();});
  /* ---------- la sauvegarde s'exporte toujours ---------- */
  check('sauvegarde relisible',await ev(()=>{G.persist();const o=JSON.parse(localStorage.getItem('vingt_balles_v1'));return o.labo.own.cave.items.length===3&&o.combineFinie===true;}));
  /* ---------- petit écran ---------- */
