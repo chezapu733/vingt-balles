@@ -551,7 +551,7 @@ function garee(x,z,ang,F,modele,teinte){const c=chunk(x,z),id=modele||['puce','p
   const pos=geo.attributes.position,nor=geo.attributes.normal,col_=geo.attributes.color,sh=geo.attributes.shine,ix=geo.index,n0=L.p.length/3;N.getNormalMatrix(o.matrixWorld);
   for(let i=0;i<pos.count;i++){P.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);L.p.push(P.x,P.y,P.z);P.fromBufferAttribute(nor,i).applyMatrix3(N).normalize();L.n.push(P.x,P.y,P.z);if(vitre){/* vitres d'une voiture à l'arrêt : sombres et lisses, fondues avec la carrosserie */L.c.push(.02,.028,.042);L.s.push(.45);}else{L.c.push(col_.getX(i),col_.getY(i),col_.getZ(i));L.s.push(sh?sh.getX(i):.12);}}
   const nb=ix?ix.count:pos.count;for(let k=0;k<nb;k++)L.i.push(n0+(ix?ix.getX(k):k));});
- if(niv!=='high')alleger(L,v0,i0,niv==='mid'?.085:.13);}
+ if(niv!=='high')alleger(L,v0,i0,niv==='mid'?.11:.16);}
 /* les maillages fixes de la ville pèsent lourd : normales sur 4 octets, couleurs sur 6 au lieu de 12 chacune */
 function serrer(g){const a=g.attributes;
  if(a.normal&&a.normal.array instanceof Float32Array){const s=a.normal.array,n=a.normal.count,d=new Int8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<3;k++)d[i*4+k]=Math.round(clamp(s[i*3+k],-1,1)*127);g.setAttribute('normal',new T.BufferAttribute(d,4,true));}
