@@ -2,6 +2,20 @@
 
 Jeu 3D en monde ouvert, en français, dans le navigateur (téléphone en paysage et PC). Three.js r160, sans étape de build.
 
+## La carte de Chambéry
+La ville du jeu est tirée du centre de Chambéry (carré de 1,6 km) : rues, emprises et hauteurs des bâtiments, Leysse,
+voies ferrées, parcs. Les commerces, enseignes et personnages sont inventés.
+
+- Données : **© contributeurs OpenStreetMap, Overture Maps Foundation**, licence
+  [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).
+- Le fichier dérivé `assets/chambery.js`, produit par `tools/chambery.py`, est lui aussi distribué **sous licence ODbL**.
+- Relief (montagnes) : [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (AWS Open Data, format Terrarium,
+  Mapzen), d'après SRTM, EU-DEM et autres sources publiques.
+
+Refaire la carte : télécharger les couches Overture (`building`, `segment`, `water`, `land_use`, `land`, `infrastructure`,
+en GeoJSON, sur la zone 5.908,45.556,5.934,45.574), puis
+`python -I tools/chambery.py <dossier des GeoJSON> <dossier cache des tuiles de relief>` (shapely et pillow).
+
 ## Images, matières et modèles
 Les photos, matières, ciels et modèles du dossier `assets/` viennent de [Poly Haven](https://polyhaven.com), sous licence
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/), réduits et recomposés avec les scripts de `tools/`
