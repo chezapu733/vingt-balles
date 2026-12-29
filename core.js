@@ -60,7 +60,9 @@ const KEY='vingt_balles_v1';
 const fresh=()=>({look:null,name:'',money:20,debt:5000,health:100,veh:[],homes:{},shops:{},own:null,weapons:['poings'],weapon:'poings',rep:0,story:0,flags:{},
  record:{},secrets:[],gang:'',jobs:0,best:{},veil:null,pos:null,time:9,sound:true,music:true,hint:0,
  /* histoire (version 2) : deuxième jauge, points de reprise, dette à échéances, revenus entre deux parties, rangs et défis */
- sv:2,milieu:0,cp:{},active:'',ech:0,late:0,penal:0,incomeT:0,lastSeen:0,rangs:{},defis:{}});
+ sv:2,milieu:0,cp:{},active:'',ech:0,late:0,penal:0,incomeT:0,lastSeen:0,rangs:{},defis:{},
+ /* la Combine (labo.js) : son état, et « combineFinie » quand son histoire jouable est terminée (jeu libre) */
+ labo:null,combineFinie:false});
 G.save=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(s&&typeof s==='object'&&!s.sv)s.sv=1;/* ancienne sauvegarde : migrée par story.js */
  return Object.assign(fresh(),s&&typeof s==='object'?s:{});})();
 G.persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(G.save));}catch(e){}};
