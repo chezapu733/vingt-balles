@@ -94,6 +94,11 @@ mat('contd', None, color='#c4c4c4', tint=1, rough=.55)
 mat('rust', None, color='#6a4632', rough=.8)
 mat('stain', None, color='#8f877a', tint=.7, rough=.95)
 
+mat('talu', None, color='#c3c8cd', tint=.75, rough=.32)          # aluminium teinté des tours
+mat('tsombre', None, color='#4a4f55', tint=.4, rough=.4)
+mat('tpier', 'concrete_wall_007', color='#e3dccd', sat=.08, gain=1.5, tint=.7, rough=.8, nstr=.9)
+mat('tblanc', 'grey_plaster', color='#f1ede4', sat=.05, gain=1.85, tint=.25, rough=.7, nstr=.4)
+
 def make_nodes(key, mode):
     d = MATS[key]
     m = bpy.data.materials.new(f'{key}_{mode}'); m.use_nodes = True
@@ -386,13 +391,40 @@ def c_planks(o, q):
     for a, b, c, d in ((0, 0, SW, .11), (0, SH - .11, SW, SH), (0, 0, .11, SH), (SW - .11, 0, SW, SH)):
         box(o + a, q + b, o + c, q + d, -.03, .02, 'wood', uvoff=(.5, .5))
 
+def c_tverre(o, q):
+    """mur-rideau : allège métal, brise-soleil, deux vitrages, lame verticale en saillie"""
+    box(o, q, o + SW, q + SH, .12, .2, 'glassb')
+    box(o, q, o + SW, q + .82, .02, .14, 'talu'); box(o, q + .34, o + SW, q + .37, .012, .05, 'tsombre')
+    box(o, q + .82, o + SW, q + .9, -.14, .14, 'talu')
+    box(o + SW / 2 - .025, q + .9, o + SW / 2 + .025, q + SH, .06, .14, 'tsombre')
+    box(o, q + 2.72, o + SW, q + 2.76, .08, .14, 'tsombre')
+    box(o, q, o + .08, q + SH, -.2, .14, 'talu'); box(o + SW - .08, q, o + SW, q + SH, -.2, .14, 'talu')     # deux demi-lames : pas de faces confondues
+
+def c_tpierre(o, q):
+    """tour en pierre : trumeaux saillants, hautes fenêtres en retrait, bandeau mouluré"""
+    h = (o + .62, q + .62, o + SW - .62, q + 3.08)
+    wall([h], 'tpier', x0=o, z0=q, x1=o + SW, z1=q + SH)
+    window(*h, frame='framed', cols=2, rows=2, recess=.3, fw=.07)
+    box(o, q, o + .2, q + SH, -.17, .05, 'tpier'); box(o + SW - .2, q, o + SW, q + SH, -.17, .05, 'tpier')
+    box(o + .2, q + .46, o + SW - .2, q + .6, -.09, .05, 'tblanc'); box(o + .2, q + 3.08, o + SW - .2, q + 3.2, -.06, .05, 'tpier')
+    box(o + .66, q + .06, o + SW - .66, q + .4, -.02, .05, 'tpier')
+
+def c_tbande(o, q):
+    """bandeaux blancs filants et fenêtres en longueur"""
+    box(o, q, o + SW, q + SH, .1, .2, 'glass')
+    box(o, q, o + SW, q + 1.12, -.2, .14, 'tblanc'); box(o, q + 1.12, o + SW, q + 1.2, -.05, .1, 'talu')
+    box(o, q + SH - .08, o + SW, q + SH, .02, .12, 'tsombre')
+    for x in (0, SW / 3, 2 * SW / 3, SW):
+        box(o + x - .028, q + 1.2, o + x + .028, q + SH, .04, .14, 'talu')
+
 # nom, largeur, hauteur, échelle UV, fonction
 CELLS = [('plain', 3, 3, (3, 3), c_plain), ('home', 3, 2.8, (3, 2.8), c_home), ('stone', 3.1, 3.1, (3.1, 3.1), c_stone),
          ('brick', 3.1, 3.1, (3.1 / 2, 3.1 / 2), c_brick), ('glass', 3, 3.4, (3, 3.4), c_glass), ('office', 3.1, 3.1, (3.1, 3.1), c_office),
          ('indus', 6, 6, (3, 3), c_indus), ('shop', 4.2, 3.6, (2.1, 1.8), c_shop), ('gravel', 6, 6, (3, 3), c_gravel),
          ('tiles', 3, 3, (3, 3), c_tiles), ('container', 11, 2.6, (2.75, 2.6), c_container), ('planks', 1.3, 1.3, (1.3, 1.3), c_planks),
          ('lobby', 3.4, 4.6, (3.4, 2.3), c_lobby), ('shop2', 4.2, 3.6, (2.1, 1.8), c_shop2), ('shutter', 4.2, 3.6, (2.1, 1.8), c_shutter),
-         ('home2', 3, 2.8, (3, 2.8), c_home2)]
+         ('home2', 3, 2.8, (3, 2.8), c_home2),
+         ('tverre', 3.1, 3.4, (3.1, 3.4), c_tverre), ('tpierre', 3.1, 3.4, (3.1, 3.4), c_tpierre), ('tbande', 3.1, 3.4, (3.1, 3.4), c_tbande)]
 
 def render(path, raw):
     scene.view_settings.view_transform = 'Raw' if raw else 'Standard'

@@ -16,10 +16,12 @@ def tex(name, kind):
         if os.path.exists(p): return Image.open(p)
     return None
 
-# ---------- façades : grilles 4 x 4 ----------
+# ---------- façades : grilles de 4 cases de large ----------
 def facades():
-    coul, nor, mas = (Image.new('RGB', (2048, 2048), c) for c in ((128, 128, 128), (128, 128, 255), (0, 0, 230)))
-    for i in range(16):
+    N = 19
+    haut = (N + 3) // 4
+    coul, nor, mas = (Image.new('RGB', (2048, 512 * haut), c) for c in ((128, 128, 128), (128, 128, 255), (0, 0, 230)))
+    for i in range(N):
         p = lambda m: os.path.join(FAC, '_tmp_facades', f'{i:02d}_{m}.png')
         xy = ((i % 4) * 512, (i // 4) * 512)
         c = np.asarray(Image.open(p('coul')).convert('RGB'), np.float32)
@@ -30,7 +32,7 @@ def facades():
         nor.paste(Image.open(p('nor')).convert('RGB'), xy); mas.paste(Image.open(p('mas')).convert('RGB'), xy)
     coul.save(os.path.join(OUT, 'facades_coul.jpg'), quality=84)
     nor.save(os.path.join(OUT, 'facades_nor.jpg'), quality=85)
-    mas.resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, 'facades_mas.png'), optimize=True)
+    mas.resize((1024, 256 * haut), Image.LANCZOS).save(os.path.join(OUT, 'facades_mas.png'), optimize=True)
 
 # ---------- sol : 6 cases de 1024 (2 colonnes, 3 lignes) ----------
 SOL = [('asphalt_02', .9, 1.0), ('large_square_pattern_01', 1.0, 1.05), ('leafy_grass', .95, 1.0),

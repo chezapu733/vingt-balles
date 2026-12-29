@@ -23,7 +23,7 @@ function ground(px){const A=G.assets,couche=(nom,srgb,repli)=>tableau(px,6,srgb,
 
 /* façades : une couche = une travée x un étage (rendue dans Blender).
    couleur + A : part teintée par le bâtiment ; normale (R,V) + B : vitrage, A : rugosité */
-const LAYERS=['plain','home','stone','brick','glass','office','indus','shop','gravel','tiles','container','planks','lobby','shop2','shutter','home2'];
+const LAYERS=['plain','home','stone','brick','glass','office','indus','shop','gravel','tiles','container','planks','lobby','shop2','shutter','home2','tverre','tpierre','tbande'];
 function facades(px){const A=G.assets;
  /* on retourne les lignes : le haut de l'image est en haut du mur */
  const cell=(nom,k,taille)=>A.pixels(nom,(k%4)*taille,(k>>2)*taille,taille,taille,px,px);
