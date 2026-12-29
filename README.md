@@ -6,6 +6,8 @@ Jeu 3D en monde ouvert, en français, dans le navigateur (téléphone en paysage
 Les photos, matières, ciels et modèles du dossier `assets/` viennent de [Poly Haven](https://polyhaven.com), sous licence
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/), réduits et recomposés avec les scripts de `tools/`
 (`facades.py`, `textures.py`, `kit.py`, avec Blender). Merci à leurs auteurs.
+Le kit d'architecture et de mobilier (`assets/bati*`) est modélisé et cuit pour le jeu par `tools/bati.py`
+(son seul emprunt est le grain de crépi, tiré de `painted_plaster_wall`).
 
 - Matières : `asphalt_02`, `large_square_pattern_01`, `leafy_grass`, `coast_sand_01`, `concrete_floor_02`, `old_wooden_floor_02`,
   `red_brick_03`, `painted_plaster_wall`, `factory_wall`, `grey_plaster`, `concrete_wall_007`, `clay_roof_tiles_02`,
