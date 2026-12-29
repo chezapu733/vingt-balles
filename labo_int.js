@@ -112,7 +112,9 @@ function step(dt){if(!room)return;const gm=GM();gm.state.time=(gm.state.time+dt/
  G.audio.update({engine:null,gas:0,kind:null,id:null,electric:false,speed:0,slip:0,near:[],siren:0,tense:false,amb:{city:.12,nature:false,rain:false,sea:0,night:false}});
  hudT-=dt;if(hudT<=0){hudT=.3;hud();}}
 /* pendant un dialogue : le héros reste animé */
-function hud(){const l=LB().L(),o=LB().objective();
+function hud(){const l=LB().L(),o=LB().objective(),ex=$('#lExit');
+ /* sur le paillasson, le bouton d'action dit déjà « Sortir » : un seul suffit */
+ if(ex)ex.classList.toggle('off',!editing&&Math.hypot(P.x-(cx(doorCol())+C/2),P.z-D()/2)<.6);
  if(editing)ui().objective(sel?'Glisse-la où tu veux, puis « Terminé »':l.inv.length?'Touche une machine de ta réserve':'Glisse les machines pour les déplacer','Aménagement · '+spec().short);
  else if(o&&l.follow)ui().objective(LB().objectiveText(),spec().name);else ui().objective('Stock '+LB().units(l.stock)+'/'+LB().capacity()+' · sale '+euro(l.sale),spec().name);}
 /* à chaque image affichée */
@@ -131,7 +133,7 @@ function labels(){const box_=$('#llab');if(!box_||!room||!cam)return;const list=
 /* ---------- interactions ---------- */
 const reach=it=>{const r=LB().rectOf(it);return Math.hypot(P.x-clamp(P.x,cx(it.x),cx(it.x)+r.w*C),P.z-clamp(P.z,cz(it.y),cz(it.y)+r.d*C));};
 function context(){if(!room||editing)return[];const out=[];
- if(Math.hypot(P.x-(cx(doorCol())+C/2),P.z-D()/2)<1.35)out.push({label:'Sortir',icon:'🚪',d:.4,run:exit});
+ if(Math.hypot(P.x-(cx(doorCol())+C/2),P.z-D()/2)<.6)out.push({label:'Sortir',icon:'🚪',d:.4,run:exit});
  for(const it of local().items){const d=reach(it);if(d<.85){const m=LB().MACHINES[it.type];out.push({label:(it.job&&it.job.t<=0?'Récupérer : ':'Utiliser : ')+m.name,icon:m.icon,d,run:()=>use(it)});}}
  return out.sort((a,b)=>a.d-b.d);}
 
