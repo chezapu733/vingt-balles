@@ -118,6 +118,14 @@ const D={
  cone:'M10 3h4l4 16H6zM3 21h18M8.500 9h7M7.500 14h9',
  run:c(15,4.5,2)+'M13 8l-4 2-1 4M13 8l1.5 5 4 2M12 13l-1 4-5 3M14 13l1 4v4',
  music:c(7,18,2.5)+c(17,16,2.5)+'M9.500 18V6l10-2v12',
+ egg:'M12 3C8 3 5 9 5 14a7 7 0 0 0 14 0c0-5-3-11-7-11zM9.500 13c0-2 .8-4 1.800-5',
+ swirl:'M12 12a2 2 0 1 1 2 2c-3 0-5-2.500-5-4.500a5 5 0 0 1 5-4.500c4 0 7 3 7 7a8 8 0 0 1-8 8c-5 0-9-4-9-9',
+ shelf:'M4 3v18M20 3v18M4 9h16M4 16h16M7 9V5.500h3V9M14 16v-4h3v4',
+ bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 11c.7.7 1 1.500 1 2h5c0-.5.3-1.300 1-2A6 6 0 0 0 12 3z',
+ fan:c(12,12,2)+'M12 10c-1-4 0-7 2-7s3 4-.5 7.500M14 12c4-1 7 0 7 2s-4 3-7.500-.5M12 14c1 4 0 7-2 7s-3-4 .5-7.500M10 12c-4 1-7 0-7-2s4-3 7.500.5',
+ cactus:'M10 21V6a2 2 0 0 1 4 0v15M10 14H7.500A2.500 2.500 0 0 1 5 11.500V9M14 12h2.500A2.500 2.500 0 0 0 19 9.500V8M7 21h10',
+ gift:'M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-2 0-5-.5-5-2.500S10 2.500 12 7c2-4.500 5-4.500 5-2.500S14 7 12 7z',
+ clock:c(12,12,9)+'M12 7v5l3.500 2',
  dot:c(12,12,4)
 };
 
@@ -128,10 +136,12 @@ const EMO={'👊':'fist','🏏':'bat','⚡':'bolt','🔫':'pistol','💥':'blast
 '❗':'bang','❓':'question','💬':'chat','🤫':'flask','🤝':'shake','💶':'cash','👀':'eye','🏆':'trophy','⬜':'starLine','🪙':'coin','🕊':'dove','🏦':'bank','😴':'sleep','🏠':'house','💼':'case','🔒':'lock','🏍':'moto','🚚':'box',
 '🥪':'food','🥙':'food','🍔':'food','🦺':'shield','🛋':'sofa','🪞':'mirror','💊':'medic','📁':'folder','🏗':'build','🏪':'shop','🛒':'shop','🏀':'ball','🏎':'kart','🗺':'map','🏘':'house','🕺':'smile','⚙':'gear','💃':'music','🙌':'hand','🧘':'person','💪':'fist','📖':'book',
 '📅':'calendar','📉':'chartDown','📍':'pin','🚓':'siren','🌙':'moon','☀':'sun','☁':'cloud','🌧':'rain','🌫':'fog','🏊':'swim','🕴':'person','💎':'gem','🏛':'bank','🕹':'gamepad','🪩':'music','🏥':'medic','🏭':'build','🚌':'bus','🌄':'sunset',
-'🧪':'flask','⚗':'flask','🌿':'leaf','🌱':'leaf','🍃':'leaf','🔧':'wrench','🛠':'wrench','🧹':'broom','💰':'cash','💵':'cash','🎒':'case','📊':'chartDown','📈':'chartDown','🔔':'bell','📌':'pinNote','✨':'sparkle','🎵':'music','🚶':'run','🏃':'run','🔥':'blast','❤':'heart'};
+'🧪':'flask','⚗':'flask','🌿':'leaf','🌱':'leaf','🍃':'leaf','🔧':'wrench','🛠':'wrench','🧹':'broom','💰':'cash','💵':'cash','🎒':'case','📊':'chartDown','📈':'chartDown','🔔':'bell','📌':'pinNote','✨':'sparkle','🎵':'music','🚶':'run','🏃':'run','🔥':'blast','❤':'heart',
+'🥚':'egg','🌀':'swirl','🗄':'shelf','💡':'bulb','🌪':'fan','🌬':'fan','🌵':'cactus','🧺':'cash','🏚':'house','📋':'folder','📇':'folder','📥':'download','✔':'check','🏁':'kart','⌛':'clock','⏳':'clock','⟳':'refresh','⬆':'up',
+'🌶':'leaf','🍬':'sparkle','🍯':'drop','🧂':'drop','🎉':'sparkle','🐙':'drop','🎁':'gift','🔮':'gem','👑':'trophy','🚀':'sparkle','🛍':'shop','🩺':'medic','💛':'heart'};
 
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const RE=/(?![©®™])(?:\p{Extended_Pictographic}|[★☆▶◀▲▼⤒✓⬜])(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+const RE=/(?![©®™])(?:\p{Extended_Pictographic}|[★☆▶◀▲▼⤒✓⬜⟳])(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
 const base=e=>String.fromCodePoint(e.codePointAt(0));
 const nameOf=s=>{if(!s)return null;if(D[s])return s;RE.lastIndex=0;const m=RE.exec(s);return m?EMO[base(m[0])]||'dot':null;};
 

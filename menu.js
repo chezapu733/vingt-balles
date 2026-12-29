@@ -107,7 +107,7 @@ function dessinerSalon(){const N=G.net,focus=document.activeElement&&document.ac
   const l=el('div','joueurs');l.appendChild(joueur(S().look,S().name||'Toi',(N.isHost?'Toi, tu héberges':'Toi')));
   for(const p of N.players.values()){const gps=enJeu()&&p.seen?btn('pin','GPS',()=>{ST().setWaypoint([p.tx,p.tz]);fermerSalon();},true):null;l.appendChild(joueur(p.look,p.name,(p.id==='h'?'Héberge · ':'')+(p.seen?'En ville':'Au salon'),gps));}
   if(!N.players.size)l.appendChild(el('div','joueur vide','En attente d\'un ami…'));s.appendChild(l);
-  const fin=el('div','actions');fin.appendChild(enJeu()?btn('play','Retour au jeu',()=>{fermerSalon();G.pc.lock();}):btn('play','Entrer dans la ville',()=>{fermerSalon();$('#tplay').click();}));
+  const fin=el('div','actions fin');fin.appendChild(enJeu()?btn('play','Retour au jeu',()=>{fermerSalon();G.pc.lock();}):btn('play','Entrer dans la ville',()=>{fermerSalon();$('#tplay').click();}));
   fin.appendChild(btn('door',N.isHost?'Fermer la partie':'Quitter la partie',()=>N.leave(),true));s.appendChild(fin);
   if(enJeu()){s.appendChild(el('h3','',`${IC().svg('target')} Missions d'équipe`));s.appendChild(el('p','note','Tout le monde participe, chacun touche la récompense.'));
    for(const m of ST().TEAM){const r=el('div','row',IC().svg('flag'));r.appendChild(el('div','tx',`<b>${esc(m.title)}</b><span>${euro(m.reward*1.2)} par joueur</span>`));const b=btn('','Lancer',()=>{fermerSalon();ST().startTeam(m.id);});b.disabled=ST().busy();r.appendChild(b);s.appendChild(r);}}}
