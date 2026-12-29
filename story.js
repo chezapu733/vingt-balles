@@ -394,6 +394,7 @@ function refreshWorld(){if(!GM()||!GM().scene)return;const c=chapter(),f=F(),cas
 
 /* ---------- interactions proposées ---------- */
 function context(){const P=GM().P,out=[];if(P.dead)return out;
+ if(G.labo&&G.labo.inside)return G.laboInt.context();
  if(P.car){out.push({label:'Descendre',icon:'🚪',d:9,run:()=>GM().exitCar()});}
  else{
   for(const c of GM().cars){const d=dist(c.x,c.z,P.x,P.z);const reach=c.def.type==='boat'?5.5:c.v.len/2+1.6;if(d<reach&&P.y<1&&c!==(cur&&cur.data&&(cur.s.t==='follow'||cur.s.t==='chase')&&cur.data.c)&&Math.abs(c.speed)<4)out.push({label:c.owned||c.free?c.def.brand+' '+c.def.name:'Emprunter',icon:c.def.type==='boat'?'⛵':c.def.type==='car'?'🚗':'🛵',d:d-1,run:()=>GM().enterCar(c)});}
@@ -409,6 +410,7 @@ function context(){const P=GM().P,out=[];if(P.dead)return out;
   if(F().end&&dist(P.x,P.z,PL().qg.x,PL().qg.z)<6)out.push({label:'Le tableau des défis',icon:'🏆',d:.5,run:()=>ui().dialog([L('zo',DEFIS.map(d=>(S().defis[d.id]?'✅ ':'⬜ ')+d.nom).join(' · '))])});
   for(const id in PL()){const pl=PL()[id];if(dist(P.x,P.z,pl.x,pl.z)<3.4&&P.y<1&&ui().hasPanel(id)&&!ferme(id))out.push({label:pl.name,icon:pl.icon,d:1,run:()=>ui().openPlace(id)});}
  }
+ G.labo&&G.labo.actions(out);
  return out.sort((a,b)=>a.d-b.d);}
 
 /* ---------- objets cachés et secrets ---------- */
@@ -468,7 +470,7 @@ const DEFIS=[
 function defis(){if(!F().end)return;for(const d of DEFIS)if(!S().defis[d.id]&&d.ok()){S().defis[d.id]=1;S().money+=d.r;G.audio.play('win');ui().banner('DÉFI RELEVÉ',d.nom+' · +'+euro(d.r),'good');if(DEFIS.every(x=>S().defis[x.id])){S().money+=50000;ui().banner('LÉGENDE DE LA VILLE','Tous les défis · +50 000 €','good');}G.persist();return;}}
 
 /* ---------- boucle ---------- */
-function consigne(){const P=GM().P;if(cur||P.car&&P.car.def.type==='kart')return;const m=nextMain();
+function consigne(){const P=GM().P;if(cur||P.car&&P.car.def.type==='kart'||G.labo&&G.labo.consigne())return;const m=nextMain();
  if(m){const cp=S().cp[m.id]&&S().cp[m.id].i>0;ui().objective(`${cp?'Reprends « '+m.title+' » : va':'Va'} voir ${PEOPLE[m.giver].name} (❗)`,rappelDette()||CHAPTERS[m.ch]);}
  else{const d=DEFIS.find(x=>!S().defis[x.id]),n=DEFIS.filter(x=>S().defis[x.id]).length;ui().objective(d?'Défi : '+d.nom:'Tu as tout réussi. La ville est à toi.',`Ville libre · ${n}/${DEFIS.length} défis`);}}
 function reprendreSauvegarde(){const m=nextMain();if(m&&S().active===m.id&&S().cp[m.id])start(m,{skip:true});}
@@ -481,6 +483,7 @@ function update(dt){if(!GM())return;
  secretsUpdate(dt);updateBeacon(dt);}
 /* le point posé à la main passe avant la cible de la mission, jusqu'à ce qu'on l'atteigne ou qu'on l'annule */
 function goal(){const P=GM().P;if(waypoint)return waypoint;
+ if(!cur&&G.labo){const q=G.labo.goal();if(q)return q;}
  if(cur){const s=cur.s,d=cur.data;if(s.t==='chicken'&&d.n)return[d.n.x,d.n.z];if((s.t==='follow'||s.t==='chase')&&d.c)return[d.c.x,d.c.z];
   if(s.t==='pick'&&d.items){if(W().isWater(d.items[0].x,d.items[0].z)&&!(P.car&&P.car.def.type==='boat')){const bt=GM().cars.filter(c=>c.def.type==='boat').sort((a,b)=>dist(a.x,a.z,P.x,P.z)-dist(b.x,b.z,P.x,P.z))[0];if(bt)return[bt.x,bt.z];}const l=d.items.filter(i=>!i.got).sort((a,b)=>dist(a.x,a.z,P.x,P.z)-dist(b.x,b.z,P.x,P.z))[0];return l?[l.x,l.z]:null;}
   if(s.t==='escape'||s.t==='heat')return null;if(s.at)return pos(s.at);return null;}

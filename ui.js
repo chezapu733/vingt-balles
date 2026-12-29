@@ -97,7 +97,7 @@ function openPlace(id){const p=PL()[id];G.audio.play('door');panel(p.icon+' '+p.
 function equip(id){S().weapon=id;GM().me.setWeapon(id);G.persist();}
 
 /* ---------- téléphone ---------- */
-const APPS=[['obj','🎯','Objectif'],['msg','💬','Messages'],['jobs','💼','Boulots'],['map','🗺️','Carte'],['bank','🏦','Banque'],['immo','🏘️','Biens'],['gar','🚗','Garage'],['rec','🚨','Casier'],['net','👥','Amis'],['emo','🕺','Gestes'],['set','⚙️','Réglages']];
+const APPS=[['obj','🎯','Objectif'],['msg','💬','Messages'],['jobs','💼','Boulots'],['biz','🤫','Affaires'],['map','🗺️','Carte'],['bank','🏦','Banque'],['immo','🏘️','Biens'],['gar','🚗','Garage'],['rec','🚨','Casier'],['net','👥','Amis'],['emo','🕺','Gestes'],['set','⚙️','Réglages']];
 const EMOTES=[['wave','👋','Saluer'],['dance','💃','Danser'],['cheer','🙌','Fêter ça'],['cross','😎','Poser'],['sitfloor','🧘','S\'asseoir'],['pushup','💪','Pompes']];
 const TILES={obj:'#b9801c',msg:'#2c8f63',jobs:'#8c5b3a',map:'#356fc0',bank:'#23775a',immo:'#a94c37',gar:'#56617a',rec:'#b23a3a',net:'#6553c4',emo:'#a84470',set:'#434b5e'};
 function phone(){click();panel('📱 Téléphone',b=>{const g=el('div','apps');for(const[id,ic,n]of APPS){const x=el('button','app',`<i>${IC().of(ic)}</i>${n}`);if(TILES[id])x.style.setProperty('--tile',TILES[id]);x.onclick=()=>{click();app(id);};g.appendChild(x);}b.appendChild(g);if(G.net.active()&&G.net.players.size)note(b,'👥 À plusieurs, le jeu continue pendant que tu regardes ton téléphone.');
@@ -119,7 +119,8 @@ function app(id){if(id==='net')return G.net.panel();if(id==='map')return bigMap(
    row(b,S().own?S().own.name:'Ton propre commerce',S().own?'Niveau '+S().own.level:'Terrain à vendre près des Docks Neufs',[{t:'GPS',alt:1,run:()=>{const p=PL().lot;ST().setWaypoint([p.x,p.z]);close();}}],'🏗️');},
  gar:b=>{if(!S().veh.length)note(b,'Aucun véhicule à toi. Va à la concession ou à la marina. Le scooter de Zo est devant chez elle.');for(const id of S().veh){const v=G.veh(id);row(b,v.brand+' '+v.name,Math.round(v.vmax*3.6)+' km/h',[{t:'Faire livrer',run:()=>deliverVeh(id)}],v.type==='boat'?'⛵':'🚗');}},
  rec:b=>{const w=GM().state.wanted;row(b,w?'Recherché : '+'★'.repeat(w):'Pas recherché',w?'Éloigne-toi et reste hors de vue des policiers':'Profites-en',[],'🚨');const k=Object.keys(S().record);if(!k.length)note(b,'Casier vierge.');for(const i of k)row(b,i,'× '+S().record[i],[],'📁');},
- set:b=>G.mobile.settings(b)
+ set:b=>G.mobile.settings(b),
+ biz:b=>G.labo.app(b)
  };
  panel(APPS.find(a=>a[0]===id)[2],b=>{if(document.body.classList.contains('playing'))back(b);R[id](b);},'phone');}
 function bigMap(){panel('Carte',b=>{back(b);note(b,'Touche la carte pour placer un GPS.');const c=el('canvas','bigmap');const s=Math.round(Math.min(innerWidth*.8,innerHeight*.68));c.width=c.height=800;c.style.width=c.style.height=s+'px';const g=c.getContext('2d');g.drawImage(W().mapImage(),0,0);const k=800/W().SIZE,P=GM().P;
