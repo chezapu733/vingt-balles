@@ -2,7 +2,7 @@
    Une ressource absente n'arrête rien : le moteur met un aplat ou se passe du détail. */
 'use strict';
 G.assets=(()=>{
-const LISTE=['sol_coul.jpg','sol_nor.jpg','facades_coul.jpg','facades_nor.jpg','facades_mas.png','interieurs.jpg','ciel_jour.jpg','ciel_soir.jpg','ciel_nuit.jpg','ciel_gris.jpg','env_jour.png','env_nuit.png','env_gris.png','arbre.png','feuilles.png','mobilier.jpg','kit.glb'];
+const LISTE=['sol_coul.jpg','sol_nor.jpg','facades_coul.jpg','facades_nor.jpg','facades_mas.png','interieurs.jpg','ciel_jour.jpg','ciel_soir.jpg','ciel_nuit.jpg','ciel_gris.jpg','env_jour.png','env_nuit.png','env_gris.png','env_soir.png','arbre.png','feuilles.png','mobilier.jpg','kit.glb'];
 const IMG={};let kit=null;
 function charger(progres){let fait=0;return Promise.all(LISTE.map(n=>new Promise(fin=>{let clos=false;
  const fini=ok=>{if(clos)return;clos=true;if(!ok)console.warn('ressource absente : '+n);progres&&progres(++fait/LISTE.length);fin();};

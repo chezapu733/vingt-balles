@@ -99,8 +99,8 @@ def lire_hdr(path):
     return out[..., :3].astype(np.float32) * np.where(e > 0, np.ldexp(1.0, e - 136), 0)[..., None].astype(np.float32)
 
 def env():
-    for n, src, clip in (('jour', 'urban_street_04', 6.0), ('nuit', 'vignaioli_night', 8.0), ('gris', 'urban_street_01', 4.0)):
-        a = np.minimum(lire_hdr(os.path.join(HDRI, src + '.hdr')), clip * 3)
+    for n, src, clip in (('jour', 'urban_street_04', 6.0), ('nuit', 'vignaioli_night', 8.0), ('gris', 'urban_street_01', 4.0), ('soir', 'soir', 10.0)):
+        a = np.minimum(lire_hdr(os.path.join(HDRI if src != 'soir' else FAC, src + '.hdr')), clip * 3)   # soir.hdr : qwantani_sunset_puresky 1k
         h, w, _ = a.shape
         a = a[:h // 128 * 128, :w // 256 * 256].reshape(128, h // 128, 256, w // 256, 3).mean(axis=(1, 3))
         a = np.minimum(a, clip)

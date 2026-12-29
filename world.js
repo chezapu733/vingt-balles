@@ -252,9 +252,9 @@ function groundMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true
     outgoingLight=mix(outgoingLight,rf,k);}
    else outgoingLight=mix(outgoingLight,skyDir(reflect(V,wn))*.8,k*pud*.7);}
   #include <opaque_fragment>`]]});}
-function waterMat(){const m=new T.ShaderMaterial({fog:true,uniforms:Object.assign(T.UniformsUtils.clone(T.UniformsLib.fog),{uN:{value:G.tex.water()},uTime:RU.uTime,uSunD:RU.uSunD,uSunC:RU.uSunC,uNight:RU.uNight,uSkyA:RU.uSkyA,uSkyB:RU.uSkyB,uSkyK:RU.uSkyK,uSkyRot:RU.uSkyRot,uSkyTint:RU.uSkyTint,uHor:RU.uHor}),
+function waterMat(){const m=new T.ShaderMaterial({fog:true,uniforms:Object.assign(T.UniformsUtils.clone(T.UniformsLib.fog),{uN:{value:G.tex.water()},uTime:RU.uTime,uSunD:RU.uSunD,uSunC:RU.uSunC,uNight:RU.uNight,uSkyA:RU.uSkyA,uSkyB:RU.uSkyB,uSkyK:RU.uSkyK,uSkyRot:RU.uSkyRot,uSkyTint:RU.uSkyTint,uHor:RU.uHor,uEau:RU.uEau,uEauM:RU.uEauM,uEauK:RU.uEauK}),
  vertexShader:'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vW=(modelMatrix*vec4(position,1.)).xyz;vec4 mvPosition=viewMatrix*vec4(vW,1.);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
- fragmentShader:`uniform sampler2D uN;uniform float uTime,uNight;uniform vec3 uSunD,uSunC;varying vec3 vW;
+ fragmentShader:`uniform sampler2D uN;uniform float uTime,uNight,uEauK;uniform sampler2D uEau;uniform mat4 uEauM;uniform vec3 uSunD,uSunC;varying vec3 vW;
  ${G.render.SKY_GLSL}
  #include <fog_pars_fragment>
  void main(){vec2 p=vW.xz;float uT=uTime;
@@ -265,7 +265,9 @@ function waterMat(){const m=new T.ShaderMaterial({fog:true,uniforms:Object.assig
   float dc=1e3;if(p.y>1461.&&p.x<1478.)dc=p.y-1462.;if(p.y>727.&&p.y<773.&&p.x>5.&&p.x<1479.)dc=min(p.y-728.,772.-p.y);
   if(p.x<7.&&p.y>0.&&p.y<1462.)dc=min(dc,6.-p.x);if(p.x>1477.&&p.y>879.&&p.y<1462.)dc=min(dc,p.x-1478.);if(p.x>1589.&&p.y<881.)dc=min(dc,p.x-1590.);dc=max(dc,0.);
   vec3 deep=mix(vec3(.003,.022,.032),vec3(.045,.13,.11),exp(-dc/7.))*(1.-.8*uNight);
-  vec3 col=mix(deep,skyDir(r)*.92,clamp(f,0.,.95));
+  vec3 miroir=skyDir(r)*.92;
+  if(uEauK>.5){vec4 q=uEauM*vec4(vW,1.);vec2 ru=q.xy/q.w+g*vec2(.045,.11);miroir=texture2D(uEau,clamp(ru,.002,.998)).rgb;f=max(f,.16);}
+  vec3 col=mix(deep,miroir,clamp(f,0.,.95));
   float s=max(dot(r,uSunD),0.);col+=uSunC*(pow(s,500.)*7.+pow(s,60.)*.16)*(1.-.6*uNight);
   float wave=sin(dc*2.4-uT*1.8+c.b*9.)*.5+.5;
   float foam=smoothstep(.55,.95,b.b+wave*.35)*smoothstep(4.5,.3,dc)+smoothstep(.9,.0,dc+(a.b-.5)*1.6);

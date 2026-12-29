@@ -21,7 +21,7 @@ function boot(){renderer=new T.WebGLRenderer({antialias:!G.qualite.profil.post,p
  G.world.init(scene,renderer);pret=true;G.game.init(scene,camera,renderer);G.ui.init(renderer);G.mobile.init();G.game.seedVehicles();G.story.init();
  for(const id of G.save.veh){/* les véhicules achetés se redemandent au garage */}
  G.ui.equip(G.save.weapon);
- const s=G.save,P=s.pos;if(P&&!G.world.isWater(P.x,P.z)){G.game.tp(P.x,P.z);}G.game.state.time=s.time||9;
+ const s=G.save,P=s.pos;if(P&&!G.world.isWater(P.x,P.z)){G.game.tp(P.x,P.z);}G.game.state.time=s.look?s.time||9:17.6;/* nouvelle partie : en fin de journée */
  $('#tplay').textContent=s.look&&s.name?'Continuer':'Jouer';$('#tnew').classList.toggle('off',!(s.look&&s.name));
  $('#tplay').onclick=()=>{begin();if(!(G.save.look&&G.save.name))create();else play();};
  $('#tnew').onclick=()=>G.ui.ask('Effacer ta partie et recommencer ?','',true).then(y=>{if(y)G.resetSave();});
@@ -48,7 +48,7 @@ function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
   if(mode==='creator'){const a=P.ang+Math.sin(orbit*.5)*.5,wide=camera.aspect;camera.position.set(P.x+Math.sin(a)*3.4,P.y+1.5,P.z+Math.cos(a)*3.4);
    const side=.62*Math.min(1.4,wide/1.6);camera.lookAt(P.x-Math.cos(a)*-side,P.y+1,P.z+Math.sin(a)*-side);gm.state.time=15;}
   else{const a=orbit*.045;camera.position.set(720+Math.sin(a)*230,95,520+Math.cos(a)*230);camera.lookAt(720,10,520);}}
- G.world.update(held?0:dt,mode==='title'?18.9:gm.state.time,camera,mode==='title'?720:P.x,mode==='title'?520:P.z);}
+ G.world.update(held?0:dt,mode==='title'?18.6:gm.state.time,camera,mode==='title'?720:P.x,mode==='title'?520:P.z);}
 G.debug={step,get mode(){return mode},render:()=>G.render.frame(scene,camera),get renderer(){return renderer},get scene(){return scene},get camera(){return camera}};
 addEventListener('load',()=>setTimeout(()=>charger().catch(e=>{const l=$('#loading');if(l)l.textContent='Erreur au démarrage : '+e.message;console.error(e);}),30));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(started)G.audio.init();}else if(started)G.persist();});

@@ -5,9 +5,9 @@
 const T=THREE;
 /* ---------- qualité : « auto » par défaut, réglage gardé dans la sauvegarde ---------- */
 const PROFILS={
- low:{dpr:1,msaa:0,post:0,ombre:0,portee:0,solPx:512,facPx:256,carte:1024,relief:35,mobilier:90,brouillard:.7,reflet:0},
- mid:{dpr:1.25,msaa:4,post:4,ombre:1024,portee:42,solPx:512,facPx:384,carte:1024,relief:55,mobilier:130,brouillard:.85,reflet:0},
- high:{dpr:1.75,msaa:4,post:5,ombre:2048,portee:75,solPx:1024,facPx:512,carte:2048,relief:120,mobilier:260,brouillard:1,reflet:.5}};
+ low:{dpr:1,msaa:0,post:0,ombre:0,portee:0,solPx:512,facPx:256,carte:1024,relief:35,mobilier:90,brouillard:.7,reflet:0,eau:0,ao:0,rayons:0,flou:0,pcss:0,herbe:0},
+ mid:{dpr:1.25,msaa:4,post:4,ombre:1024,portee:42,solPx:512,facPx:384,carte:1024,relief:55,mobilier:130,brouillard:.85,reflet:0,eau:0,ao:0,rayons:18,flou:5,pcss:0,herbe:500},
+ high:{dpr:1.75,msaa:4,post:5,ombre:2048,portee:75,solPx:1024,facPx:512,carte:2048,relief:110,mobilier:260,brouillard:1,reflet:.5,eau:.5,ao:1,rayons:40,flou:10,pcss:1,herbe:2200}};
 let detecte=null;
 function detecter(){if(detecte)return detecte;const tel=matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
  const faible=(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=3);
@@ -22,16 +22,16 @@ G.qualite={
 /* ---------- uniformes partagés par le ciel, l'eau, les vitres et le sol ---------- */
 const U={uSkyA:{value:null},uSkyB:{value:null},uSkyK:{value:0},uSkyRot:{value:0},uSkyTint:{value:new T.Color(1,1,1)},uHor:{value:new T.Color()},
  uNight:{value:0},uWet:{value:0},uTime:{value:0},uSunD:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},
- uRefl:{value:null},uReflM:{value:new T.Matrix4()},uReflK:{value:0}};
+ uRefl:{value:null},uReflM:{value:new T.Matrix4()},uReflK:{value:0},uEau:{value:null},uEauM:{value:new T.Matrix4()},uEauK:{value:0}};
 const SKY_GLSL=`uniform sampler2D uSkyA,uSkyB;uniform float uSkyK,uSkyRot;uniform vec3 uSkyTint,uHor;
 vec3 skyDir(vec3 d){vec2 uv=vec2(atan(d.z,d.x)*.1591549+.5+uSkyRot,clamp(asin(clamp(d.y,0.,1.))*.63662,.006,.994));
  vec3 c=mix(texture2D(uSkyA,uv).rgb,texture2D(uSkyB,uv).rgb,uSkyK)*uSkyTint;return mix(uHor,c,smoothstep(-.01,.14,d.y));}
 `;
 
-let renderer,scene,camera,sun,hemi,sky,pmrem,envs={},envNom='',tex={},sunAz=0;
+let renderer,scene,camera,sun,hemi,sky,pmrem,envs={},envNom='',tex={},sunAz=0,sunAzS=0,brume=0,soirK=0;
 const mats=[];
 /* couleurs par moment : soleil, force, ciel, sol, force, ambiance, exposition, brume */
-const M={jour:['#fff0da',3.0,'#b9d0f5','#93826c',.75,.62,.95,'#a9bfd6'],soir:['#ffb277',2.3,'#c3aecb','#6b5248',.85,.5,1.05,'#a8899a'],
+const M={jour:['#fff0da',3.0,'#b9d0f5','#93826c',.75,.62,.95,'#a9bfd6'],soir:['#ffa45c',3.6,'#9db2dc','#80604a',.7,.8,1.02,'#b7a193'],
  nuit:['#8ea6e8',.4,'#46548c','#3a2c34',1.05,.45,1.2,'#1b1d34'],gris:['#dfe6ee',1.0,'#c3ccd8','#77736e',1.15,.62,1.0,'#8c96a2']};
 
 /* azimut du soleil dans le panorama de jour : la colonne la plus lumineuse */
@@ -46,8 +46,8 @@ function envTex(nom){const d=G.assets.pixels(nom,0,0,256,256,256,256);if(!d)retu
 
 function init(sc,rd){scene=sc;renderer=rd;
  tex={jour:skyTex('ciel_jour','#6f97cc'),soir:skyTex('ciel_soir','#8a80a8'),nuit:skyTex('ciel_nuit','#141a34'),gris:skyTex('ciel_gris','#98a2ae')};
- sunAz=azimut('ciel_jour');U.uSkyA.value=tex.jour;U.uSkyB.value=tex.soir;
- pmrem=new T.PMREMGenerator(renderer);for(const n of['jour','nuit','gris'])envs[n]=envTex('env_'+n);
+ sunAz=azimut('ciel_jour');sunAzS=azimut('ciel_soir');if(G.qualite.profil.pcss)ombresDouces();U.uSkyA.value=tex.jour;U.uSkyB.value=tex.soir;
+ pmrem=new T.PMREMGenerator(renderer);for(const n of['jour','nuit','gris','soir'])envs[n]=envTex('env_'+n);
  hemi=new T.HemisphereLight(0xbcd4ff,0x93826c,.8);sun=new T.DirectionalLight(0xfff0da,3);scene.add(hemi,sun,sun.target);
  sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;
  scene.fog=new T.Fog(0xa9bfd6,160,760);
@@ -63,6 +63,26 @@ function init(sc,rd){scene=sc;renderer=rd;
  sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky);
  configurer();}
 
+/* ombres « PCSS » : nettes au pied de l'objet, de plus en plus floues en s'éloignant */
+function ombresDouces(){const C=T.ShaderChunk;if(C.pcss)return;C.pcss=true;
+ C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.replace('float getShadow(','vec2 vogel(int i,int n){float r=sqrt((float(i)+.5)/float(n)),t=float(i)*2.399963;return vec2(cos(t),sin(t))*r;}\n\tfloat getShadow(')
+ .replace('#if defined( SHADOWMAP_TYPE_PCF )',`#if defined( SHADOWMAP_TYPE_PCF_SOFT )
+   float ph=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853;mat2 rot=mat2(cos(ph),sin(ph),-sin(ph),cos(ph));
+   float zr=shadowCoord.z,bl=0.,nb=0.,cherche=shadowRadius*.13;
+   for(int i=0;i<10;i++){float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+rot*vogel(i,10)*cherche));if(d<zr){bl+=d;nb+=1.;}}
+   if(nb>.5){float pen=clamp((zr-bl/nb)*shadowRadius,1./shadowMapSize.x,cherche*1.5);float s=0.;for(int i=0;i<18;i++)s+=texture2DCompare(shadowMap,shadowCoord.xy+rot*vogel(i,18)*pen,zr);shadow=s/18.;}
+  #elif defined( SHADOWMAP_TYPE_PCF )`);}
+
+/* carrosseries (actors.js) : on remplace leur matériau par un matériau physique — chrome presque lisse,
+   peinture vernie, vitres miroir, pneus mats — d'après leur attribut « shine » */
+let carPBR=null;
+function voiturePBR(){if(carPBR)return carPBR;carPBR=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0});
+ carPBR.onBeforeCompile=sh=>{sh.vertexShader='attribute float shine;varying float vShine;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShine=shine;');
+  sh.fragmentShader='varying float vShine;\n'+sh.fragmentShader
+   .replace('#include <roughnessmap_fragment>','float k=vShine;float roughnessFactor=k>.6?.07:k>.4?.04:k>.25?.3:k>.17?.19:k>.1?.3:k>.05?.38:k>.02?.55:.92;')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=k>.6?1.:k>.4?.75:k>.25?.8:k>.17?.5:k>.1?.45:0.;');};
+ carPBR.customProgramCacheKey=()=>'voiture';return suivre(carPBR,1.35);}
+
 /* matériau standard à suivre (force de l'ambiance réglée selon l'heure) */
 function suivre(m,k){mats.push({m,k:k===undefined?1:k});return m;}
 
@@ -73,7 +93,7 @@ const nombre=(W,i)=>{let s=0;for(const n in W)s+=M[n][i]*W[n];return s;};
 function ambiance(dt,time,cam,px,pz,meteo,night){
  const couvert=meteo==='pluie'||meteo==='brume';
  gris+=((couvert?1:meteo==='nuages'?.35:0)-gris)*Math.min(1,dt?dt*.35:1);
- const soir=Math.max(0,1-Math.abs(time-6.9)/1.7,1-Math.abs(time-19.1)/1.9)*(1-night);
+ const soir=clamp(Math.max(1-Math.abs(time-6.9)/1.7,2.3-Math.abs(time-18.4)),0,1)*(1-night);soirK=soir*(1-gris);brume=meteo==='brume'?1:0;
  const g=gris*(1-night*.7),W={jour:(1-night-soir)*(1-g),soir:soir*(1-g),nuit:night,gris:(1-night)*g};
  U.uNight.value=night;U.uWet.value+=((meteo==='pluie'?1:0)-U.uWet.value)*Math.min(1,dt*(meteo==='pluie'?.6:.1));U.uTime.value+=dt;
  /* ciel : les deux moments les plus présents */
@@ -81,10 +101,10 @@ function ambiance(dt,time,cam,px,pz,meteo,night){
  U.uSkyA.value=tex[a];U.uSkyB.value=tex[b];U.uSkyK.value=W[a]+W[b]>0?W[b]/(W[a]+W[b]):0;
  U.uSkyTint.value.setScalar(meteo==='pluie'?1-.35*(1-night*.6):1);
  /* soleil : se lève à l'est, se couche à l'ouest, passe au sud ; la lune la nuit */
- const ang=(time-6)/13.5*Math.PI,d=U.uSunD.value;
- if(Math.sin(ang)>0&&night<.6)d.set(Math.cos(ang)*.75,clamp(Math.sin(ang)*.85,.3,.85),.48);else d.set(-.35,.75,.3);d.normalize();
+ const ang=(time-6)/13*Math.PI,d=U.uSunD.value;
+ if(Math.sin(ang)>0&&night<.6)d.set(Math.cos(ang)*.75,clamp(Math.sin(ang)*.85,.24,.85),.48);else d.set(-.35,.75,.3);d.normalize();
  /* on tourne le panorama pour que son soleil soit à la bonne place */
- U.uSkyRot.value=a==='nuit'?0:sunAz-(Math.atan2(d.z,d.x)/(2*Math.PI)+.5);
+ U.uSkyRot.value=a==='nuit'?0:(a==='soir'?sunAzS:sunAz)-(Math.atan2(d.z,d.x)/(2*Math.PI)+.5);
  melange(W,0,sun.color);sun.intensity=nombre(W,1)*(meteo==='brume'?.6:1);
  U.uSunC.value.copy(sun.color).multiplyScalar(couvert?.1:1);
  melange(W,2,hemi.color);melange(W,3,hemi.groundColor);hemi.intensity=nombre(W,4);
@@ -92,8 +112,8 @@ function ambiance(dt,time,cam,px,pz,meteo,night){
  melange(W,7,scene.fog.color);if(meteo==='pluie')scene.fog.color.multiplyScalar(.85);U.uHor.value.copy(scene.fog.color);
  const P=G.qualite.profil,k=P.brouillard;scene.fog.near=meteo==='brume'?25:meteo==='pluie'?60:170*k;scene.fog.far=meteo==='brume'?230:meteo==='pluie'?430:780*k;
  /* ambiance HDR */
- const nom=night>.55?'nuit':gris>.5?'gris':'jour';if(envs[nom]&&envNom!==nom){envNom=nom;scene.environment=envs[nom];}
- const ei=nombre(W,5)*(nom==='nuit'?1:1-soir*.3);for(const o of mats)o.m.envMapIntensity=ei*o.k;
+ const nom=night>.55?'nuit':gris>.5?'gris':soir>.55?'soir':'jour';if(envs[nom]&&envNom!==nom){envNom=nom;scene.environment=envs[nom];}
+ const ei=nombre(W,5);for(const o of mats)o.m.envMapIntensity=ei*o.k;
  /* ombres : la boîte suit le joueur, devant la caméra, calée sur un pas fixe */
  if(P.ombre&&cam.getWorldDirection){const R=P.portee,pas=2*R/P.ombre*8;cam.getWorldDirection(f);
   const cx=Math.round((px+f.x*R*.45)/pas)*pas,cz=Math.round((pz+f.z*R*.45)/pas)*pas;sun.target.position.set(cx,0,cz);sun.position.set(cx+d.x*140,d.y*140,cz+d.z*140);}
@@ -101,7 +121,7 @@ function ambiance(dt,time,cam,px,pz,meteo,night){
  const c=cam.position||cam;sky.position.set(c.x,0,c.z);}
 
 /* ---------- images intermédiaires ---------- */
-let W0=0,H0=0,rtMain=null,rtBloom=[],rtRefl=null;
+let W0=0,H0=0,rtMain=null,rtBloom=[],rtRefl=null,rtEau=null,rtAO=null,rtRay=null;
 const fsCam=new T.OrthographicCamera(-1,1,1,-1,0,1),fsGeo=new T.BufferGeometry();
 fsGeo.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));fsGeo.setAttribute('uv',new T.Float32BufferAttribute([0,0,2,0,0,2],2));
 const fsMesh=new T.Mesh(fsGeo),fsScene=new T.Scene();fsScene.add(fsMesh);fsMesh.frustumCulled=false;
@@ -116,12 +136,33 @@ const up=fsMat({t:{value:null},px:{value:new T.Vector2()},k:{value:1}},`uniform 
  void main(){vec3 c=texture2D(t,v).rgb*4.;
  c+=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*2.;
  c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v+vec2(-px.x,px.y)).rgb;gl_FragColor=vec4(c/16.*k,1.);}`,{blending:T.AdditiveBlending,transparent:true});
-const final=fsMat({t:{value:null},b:{value:null},expo:{value:1},halo:{value:.5},nuit:U.uNight,pluie:U.uWet,temps:U.uTime,ratio:{value:2}},
- `uniform sampler2D t,b;uniform float expo,halo,nuit,pluie,temps,ratio;varying vec2 v;
+/* occlusion ambiante d'après la profondeur : creux, dessous des voitures et des arbres */
+const PROF=`uniform sampler2D tD;uniform mat4 invP;vec3 vue(vec2 u){vec4 p=invP*vec4(u*2.-1.,texture2D(tD,u).x*2.-1.,1.);return p.xyz/p.w;}`;
+const occl=fsMat({tD:{value:null},invP:{value:new T.Matrix4()},px:{value:new T.Vector2()},ech:{value:1}},PROF+`uniform vec2 px;uniform float ech;varying vec2 v;
+ void main(){vec3 p=vue(v);if(p.z<-90.){gl_FragColor=vec4(1.);return;}
+  vec3 a=vue(v+vec2(px.x,0.))-p,b=p-vue(v-vec2(px.x,0.)),c=vue(v+vec2(0.,px.y))-p,d=p-vue(v-vec2(0.,px.y));
+  vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
+  float r=clamp(ech*.9/-p.z,.012,.11),ph=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283,o=0.;
+  for(int i=0;i<12;i++){float t=float(i)*2.399963+ph,rr=sqrt((float(i)+.5)/12.)*r;vec3 q=vue(v+vec2(cos(t),sin(t)*px.y/px.x)*rr)-p;float l=dot(q,q);o+=max(0.,dot(n,q)*inversesqrt(l+1e-4)-.12)/(1.+l*1.4);}
+  float k=clamp(1.-o/12.*2.1,0.,1.);gl_FragColor=vec4(mix(k,1.,smoothstep(45.,90.,-p.z)));}`);
+/* rayons du soleil dans la brume, coupés par tout ce qui passe devant (arbres, immeubles) */
+const rayons=fsMat({tD:{value:null},t:{value:null},sol:{value:new T.Vector2()},ratio:{value:2},n:{value:30}},`uniform sampler2D tD,t;uniform vec2 sol;uniform float ratio;uniform int n;varying vec2 v;
+ void main(){vec2 d=(sol-v)/float(n);vec2 u=v;float som=0.,poids=1.;vec3 c=vec3(0.);
+  for(int i=0;i<64;i++){if(i>=n)break;u+=d*.92;if(texture2D(tD,u).x>.99999){vec2 e=(u-sol)*vec2(ratio,1.);c+=min(texture2D(t,u).rgb,vec3(3.))*max(0.,1.-length(e)*1.7)*poids;}som+=poids;poids*=.965;}
+  gl_FragColor=vec4(c/max(som,1.),1.);}`);
+const final=fsMat({tD:{value:null},tAO:{value:null},tR:{value:null},rk:{value:0},aok:{value:0},invVP:{value:new T.Matrix4()},prevVP:{value:new T.Matrix4()},auto:{value:new T.Vector4()},flou:{value:0},nb:{value:8},pao:{value:new T.Vector2()},t:{value:null},b:{value:null},expo:{value:1},halo:{value:.5},nuit:U.uNight,pluie:U.uWet,temps:U.uTime,ratio:{value:2}},
+ `uniform sampler2D t,b,tD,tAO,tR;uniform float expo,halo,nuit,pluie,temps,ratio,rk,aok,flou;uniform mat4 invVP,prevVP;uniform vec4 auto;uniform vec2 pao;uniform int nb;varying vec2 v;
+ vec3 monde(vec2 u){vec4 p=invVP*vec4(u*2.-1.,texture2D(tD,u).x*2.-1.,1.);return p.xyz/p.w;}
  vec3 fit(vec3 x){vec3 a=x*(x+.0245786)-.000090537,c=x*(.983729*x+.432951)+.238081;return a/c;}
  float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
  void main(){vec2 q=v-.5;
-  vec3 c=texture2D(t,v).rgb;c+=texture2D(b,v).rgb*halo;
+  vec3 c=texture2D(t,v).rgb;
+  /* flou de mouvement : plusieurs instants le long du déplacement de la caméra ; la voiture reste nette */
+  if(flou>0.){vec3 w=monde(v);if(distance(w,auto.xyz)>auto.w){vec4 pp=prevVP*vec4(w,1.);vec2 vel=(v-(pp.xy/pp.w*.5+.5))*flou;float l=length(vel);vel*=min(1.,.07/max(l,1e-5));
+     if(l>.002){vec3 s=c;float m=1.;float j=h(v*517.+temps)-.5;for(int i=0;i<16;i++){if(i>=nb)break;vec2 u=v-vel*((float(i)+.5+j)/float(nb)-.5);if(distance(monde(u),auto.xyz)>auto.w){s+=texture2D(t,u).rgb;m+=1.;}}c=s/m;}}}
+  if(aok>0.){float o=(texture2D(tAO,v+pao).r+texture2D(tAO,v-pao).r+texture2D(tAO,v+vec2(pao.x,-pao.y)).r+texture2D(tAO,v+vec2(-pao.x,pao.y)).r)*.25;c*=mix(1.,o,aok);}
+  c+=texture2D(b,v).rgb*halo;
+  if(rk>0.)c+=texture2D(tR,v).rgb*rk;
   /* gouttes devant l'objectif */
   if(pluie>.05){float s=0.;for(int i=0;i<3;i++){float f=float(i);vec2 p=vec2((v.x+v.y*.06)*ratio*(38.+f*22.),v.y*(2.2+f)+temps*(5.+f*1.7));vec2 id=floor(p);float r=h(id+f*19.);
      s+=step(.93,r)*smoothstep(.09,.0,abs(fract(p.x)-.5))*smoothstep(1.,.35,fract(p.y))*(.6-f*.15);}c+=vec3(.16,.19,.25)*s*pluie;}
@@ -131,53 +172,73 @@ const final=fsMat({t:{value:null},b:{value:null},expo:{value:1},halo:{value:.5},
   /* étalonnage : ombres froides et lumières chaudes, contraste doux, vignettage */
   float l=dot(c,vec3(.2126,.7152,.0722));
   c=mix(vec3(l),c,1.1+nuit*.06);
-  c+=mix(vec3(-.004,.0,.008),vec3(.010,.003,-.008),smoothstep(.0,.6,l))*(.6+nuit);
+  /* ombres froides, lumières chaudes */
+  c*=mix(vec3(.93,.98,1.09),vec3(1.06,1.0,.92),smoothstep(.02,.55,l));
+  c+=vec3(-.002,.001,.006)*(1.-smoothstep(0.,.25,l))*(.6+nuit);
   c=clamp(c,0.,1.);
   c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
-  c=mix(c,c*c*(3.-2.*c),.16);
-  c*=1.-dot(q,q)*.34;
+  c=mix(c,c*c*(3.-2.*c),.18);
+  c*=1.-dot(q,q)*.42;
   c+=(h(v*913.+fract(temps))-.5)/255.;
   gl_FragColor=vec4(c,1.);}`);
 
 function configurer(){const P=G.qualite.profil;
  renderer.shadowMap.enabled=!!P.ombre;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  sun.castShadow=!!P.ombre;if(P.ombre){const s=sun.shadow;if(s.mapSize.x!==P.ombre){s.mapSize.set(P.ombre,P.ombre);if(s.map){s.map.dispose();s.map=null;}}
-  const c=s.camera,R=P.portee;c.left=c.bottom=-R;c.right=c.top=R;c.near=20;c.far=320;c.updateProjectionMatrix();}
+  const c=s.camera,R=P.portee;c.left=c.bottom=-R;c.right=c.top=R;c.near=20;c.far=320;s.radius=P.pcss?300*.016/(2*R):1;sun.shadow.normalBias=.06;c.updateProjectionMatrix();}
  liberer();scene.traverse(o=>{if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(m=>m.needsUpdate=true);}});}
-function liberer(){if(rtMain){rtMain.dispose();rtMain=null;}rtBloom.forEach(r=>r.dispose());rtBloom=[];if(rtRefl){rtRefl.dispose();rtRefl=null;}U.uRefl.value=null;U.uReflK.value=0;W0=H0=0;}
+function liberer(){for(const r of[rtMain,rtRefl,rtEau,rtAO,rtRay,...rtBloom])if(r){if(r.depthTexture)r.depthTexture.dispose();r.dispose();}rtMain=rtRefl=rtEau=rtAO=rtRay=null;rtBloom=[];U.uRefl.value=null;U.uReflK.value=0;U.uEau.value=null;U.uEauK.value=0;W0=H0=0;}
 const size=new T.Vector2();
 function cibles(){const P=G.qualite.profil;renderer.getDrawingBufferSize(size);const w=size.x|0,h=size.y|0;if(w===W0&&h===H0)return;liberer();W0=w;H0=h;
  const rt=(a,b,o)=>new T.WebGLRenderTarget(Math.max(2,a|0),Math.max(2,b|0),Object.assign({type:T.HalfFloatType,depthBuffer:false},o||{}));
- if(P.post){rtMain=rt(w,h,{depthBuffer:true,samples:P.msaa});for(let i=1;i<=P.post;i++)rtBloom.push(rt(w>>i,h>>i));}
+ if(P.post){rtMain=rt(w,h,{depthBuffer:true,samples:P.msaa});if(P.ao||P.rayons||P.flou){rtMain.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);}
+  for(let i=1;i<=P.post;i++)rtBloom.push(rt(w>>i,h>>i));if(P.ao)rtAO=rt(w/2,h/2);if(P.rayons)rtRay=rt(w/4,h/4);}
+ if(P.eau)rtEau=rt(w*P.eau,h*P.eau,{depthBuffer:true});
  if(P.reflet)rtRefl=rt(w*P.reflet,h*P.reflet,{depthBuffer:true});}
 
 /* objets ajoutés par les autres modules (voitures, personnages) : ils portent et reçoivent les ombres */
 let compte=0;
-function ombrer(){scene.traverse(o=>{if(!o.isMesh||o.userData.ombre!==undefined)return;const m=Array.isArray(o.material)?o.material[0]:o.material;
+function ombrer(){scene.traverse(o=>{if(!o.isMesh)return;if(o.geometry.attributes.shine&&o.material.isMeshPhongMaterial)o.material=voiturePBR();if(o.userData.ombre!==undefined)return;const m=Array.isArray(o.material)?o.material[0]:o.material;
  o.userData.ombre=!!m&&!m.transparent&&!!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial);if(o.userData.ombre){o.castShadow=true;o.receiveShadow=true;}});}
 
 /* reflet plan du sol mouillé : la scène vue par une caméra miroir */
 const mir=new T.PerspectiveCamera(),fwd=new T.Vector3(),tg=new T.Vector3(),BIAIS=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
-function reflet(sc,cam){const Y=.06;cam.updateMatrixWorld();cam.getWorldDirection(fwd);
+function miroir(sc,cam,Y,cible,caches,M){cam.updateMatrixWorld();cam.getWorldDirection(fwd);
  mir.position.set(cam.position.x,2*Y-cam.position.y,cam.position.z);tg.copy(cam.position).add(fwd);tg.y=2*Y-tg.y;mir.up.set(0,1,0).applyQuaternion(cam.quaternion);mir.up.y*=-1;mir.lookAt(tg);
  mir.projectionMatrix.copy(cam.projectionMatrix);mir.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mir.updateMatrixWorld();
- U.uReflM.value.copy(BIAIS).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
- const hid=[];for(const o of G.render.sansReflet)if(o.visible){o.visible=false;hid.push(o);}
- U.uReflK.value=0;U.uRefl.value=null;renderer.setRenderTarget(rtRefl);renderer.clear();renderer.render(sc,mir);
- for(const o of hid)o.visible=true;U.uRefl.value=rtRefl.texture;U.uReflK.value=1;}
-
+ M.copy(BIAIS).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
+ const hid=[];for(const o of caches)if(o.visible){o.visible=false;hid.push(o);}
+ renderer.setRenderTarget(cible);renderer.clear();renderer.render(sc,mir);
+ for(const o of hid)o.visible=true;}
+/* la mer ou le canal sont-ils assez près pour mériter un reflet ? */
+function eauProche(p){return p.z>1330||(p.z>640&&p.z<860)||p.x<110||(p.x>1380&&p.z>800)||p.x>1500;}
+const sp=new T.Vector3(),vp=new T.Matrix4(),prevVP=new T.Matrix4();let vpOk=false;
 function passe(mat,dest,vider){fsMesh.material=mat;renderer.setRenderTarget(dest);if(vider)renderer.clear();renderer.render(fsScene,fsCam);}
-function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%20)===0&&P.ombre)ombrer();
+function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%6)===0)ombrer();
  renderer.info.autoReset=false;renderer.info.reset();
  if(P.ombre)renderer.shadowMap.needsUpdate=true;
- if(rtRefl&&U.uWet.value>.05)reflet(sc,cam);else U.uReflK.value=0;
+ U.uReflK.value=0;U.uRefl.value=null;U.uEauK.value=0;U.uEau.value=null;
+ if(rtEau&&eauProche(cam.position)){miroir(sc,cam,-1.1,rtEau,G.render.sansReflet,U.uEauM.value);U.uEau.value=rtEau.texture;U.uEauK.value=1;}
+ if(rtRefl&&U.uWet.value>.05){miroir(sc,cam,.06,rtRefl,G.render.sansReflet,U.uReflM.value);U.uRefl.value=rtRefl.texture;U.uReflK.value=1;}
  if(!rtMain){renderer.setRenderTarget(null);renderer.render(sc,cam);return;}
  renderer.setRenderTarget(rtMain);renderer.render(sc,cam);
  const auto=renderer.autoClear;renderer.autoClear=false;
  bright.uniforms.t.value=rtMain.texture;bright.uniforms.px.value.set(.5/W0,.5/H0);bright.uniforms.seuil.value=lerp(2.2,1.0,U.uNight.value);passe(bright,rtBloom[0],true);
  for(let i=1;i<rtBloom.length;i++){const s=rtBloom[i-1];down.uniforms.t.value=s.texture;down.uniforms.px.value.set(.75/s.width,.75/s.height);passe(down,rtBloom[i],true);}
  for(let i=rtBloom.length-1;i>0;i--){const s=rtBloom[i];up.uniforms.t.value=s.texture;up.uniforms.px.value.set(1/s.width,1/s.height);up.uniforms.k.value=.8;passe(up,rtBloom[i-1],false);}
- final.uniforms.t.value=rtMain.texture;final.uniforms.b.value=rtBloom[0].texture;final.uniforms.expo.value=expo;final.uniforms.halo.value=lerp(.12,.42,U.uNight.value);final.uniforms.ratio.value=W0/H0;
+ const F=final.uniforms,D=rtMain.depthTexture;
+ /* occlusion ambiante */
+ F.aok.value=0;if(rtAO&&D){const u=occl.uniforms;u.tD.value=D;u.invP.value.copy(cam.projectionMatrixInverse);u.px.value.set(1/rtAO.width,1/rtAO.height);u.ech.value=cam.projectionMatrix.elements[0]*.5;passe(occl,rtAO,true);F.tAO.value=rtAO.texture;F.aok.value=1-U.uNight.value*.4;F.pao.value.set(1.2/rtAO.width,1.2/rtAO.height);}
+ /* rayons de soleil */
+ F.rk.value=0;if(rtRay&&D){sp.copy(U.uSunD.value).multiplyScalar(500).add(cam.position).project(cam);cam.getWorldDirection(fwd);const face=fwd.dot(U.uSunD.value);
+  const k=(.12+soirK*.55+brume*.9)*(1-U.uNight.value)*clamp(face*2,0,1)*(1-U.uWet.value*.8);
+  if(k>.02&&Math.abs(sp.x)<1.6&&Math.abs(sp.y)<1.6){const u=rayons.uniforms;u.tD.value=D;u.t.value=rtMain.texture;u.sol.value.set(sp.x*.5+.5,sp.y*.5+.5);u.ratio.value=W0/H0;u.n.value=P.rayons;passe(rayons,rtRay,true);F.tR.value=rtRay.texture;F.rk.value=k;}}
+ /* flou de mouvement en conduisant */
+ const auto_=G.game&&G.game.P.car,v=auto_?Math.hypot(auto_.vx||0,auto_.vz||0):0;
+ vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);F.flou.value=0;
+ if(D&&P.flou&&auto_&&v>(P.flou>6?7:15)&&vpOk){F.flou.value=clamp((v-6)/22,0,1)*1.1;F.nb.value=P.flou;F.invVP.value.copy(vp).invert();F.prevVP.value.copy(prevVP);F.auto.value.set(auto_.x,(auto_.y||0)+.8,auto_.z,auto_.v&&auto_.v.len?auto_.v.len*.62:3);}
+ F.tD.value=D;prevVP.copy(vp);vpOk=true;
+ F.t.value=rtMain.texture;F.b.value=rtBloom[0].texture;final.uniforms.expo.value=expo;final.uniforms.halo.value=lerp(.12,.42,U.uNight.value);final.uniforms.ratio.value=W0/H0;
  passe(final,null,true);renderer.autoClear=auto;}
 
 G.render={U,SKY_GLSL,init,ambiance,frame,configurer,suivre,sansReflet:[],get stats(){const i=renderer.info.render;return{appels:i.calls,triangles:i.triangles,niveau:G.qualite.niveau};}};
