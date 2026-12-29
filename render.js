@@ -31,8 +31,8 @@ vec3 skyDir(vec3 d){vec2 uv=vec2(atan(d.z,d.x)*.1591549+.5+uSkyRot,clamp(asin(cl
 let renderer,scene,camera,sun,hemi,sky,pmrem,envs={},envNom='',tex={},sunAz=0,sunAzS=0,brume=0,soirK=0;
 const mats=[];
 /* couleurs par moment : soleil, force, ciel, sol, force, ambiance, exposition, brume */
-const M={jour:['#fff0da',3.0,'#c4d8f8','#a8957c',1.45,1.05,.93,'#a9bfd6'],soir:['#ffa45c',3.6,'#a9bce4','#96735a',1.3,1.15,1.04,'#b7a193'],
- nuit:['#8ea6e8',.55,'#5a6aa8','#4a3840',1.6,.7,1.2,'#1b1d34'],gris:['#dfe6ee',1.0,'#c3ccd8','#8a857e',1.7,1.0,1.0,'#8c96a2']};
+const M={jour:['#fff0da',3.0,'#c4d8f8','#a8957c',1.45,1.05,.93,'#a9bfd6'],soir:['#ffa45c',3.1,'#a9bce4','#96735a',1.2,1.0,.9,'#a89488'],
+ nuit:['#8ea6e8',.55,'#5a6aa8','#4a3840',1.6,.7,1.2,'#1b1d34'],gris:['#dfe6ee',.9,'#c3ccd8','#8a857e',1.45,.85,.9,'#7f8995']};
 
 /* azimut du soleil dans le panorama de jour : la colonne la plus lumineuse */
 function azimut(nom){const d=G.assets.pixels(nom,0,0,2048,400,256,50);if(!d)return 0;let best=0,bx=0;for(let x=0;x<256;x++){let s=0;for(let y=0;y<50;y++){const o=(y*256+x)*4,l=d[o]+d[o+1]+d[o+2];if(l>735)s+=l;}if(s>best){best=s;bx=x;}}return bx/256;}
@@ -139,6 +139,8 @@ function ambiance(dt,time,cam,px,pz,meteo,night){
  const soir=clamp(Math.max(1-Math.abs(time-6.9)/1.7,2.3-Math.abs(time-18.4)),0,1)*(1-night);soirK=soir*(1-gris);brume=meteo==='brume'?1:0;
  const g=gris*(1-night*.7),W={jour:(1-night-soir)*(1-g),soir:soir*(1-g),nuit:night,gris:(1-night)*g};
  U.uNight.value=night;U.uWet.value+=((meteo==='pluie'?1:0)-U.uWet.value)*Math.min(1,dt*(meteo==='pluie'?.6:.1));U.uTime.value+=dt;
+ /* les gouttes sur l'objectif cessent avec la pluie ; le sol, lui, reste mouillé un moment */
+ final.uniforms.pluie.value=meteo==='pluie'?U.uWet.value:0;
  /* ciel : les deux moments les plus présents */
  const ord=Object.keys(W).sort((a,b)=>W[b]-W[a]),a=ord[0],b=ord[1];
  U.uSkyA.value=tex[a];U.uSkyB.value=tex[b];U.uSkyK.value=W[a]+W[b]>0?W[b]/(W[a]+W[b]):0;
@@ -194,7 +196,7 @@ const rayons=fsMat({tD:{value:null},t:{value:null},sol:{value:new T.Vector2()},r
  void main(){vec2 d=(sol-v)/float(n);vec2 u=v;float som=0.,poids=1.;vec3 c=vec3(0.);
   for(int i=0;i<64;i++){if(i>=n)break;u+=d*.92;if(texture2D(tD,u).x>.99999){vec2 e=(u-sol)*vec2(ratio,1.);c+=min(texture2D(t,u).rgb,vec3(3.))*max(0.,1.-length(e)*1.7)*poids;}som+=poids;poids*=.965;}
   gl_FragColor=vec4(c/max(som,1.),1.);}`);
-const final=fsMat({tD:{value:null},tAO:{value:null},tR:{value:null},rk:{value:0},aok:{value:0},invVP:{value:new T.Matrix4()},prevVP:{value:new T.Matrix4()},auto:{value:new T.Vector4()},flou:{value:0},nb:{value:8},pao:{value:new T.Vector2()},t:{value:null},b:{value:null},expo:{value:1},halo:{value:.5},nuit:U.uNight,pluie:U.uWet,temps:U.uTime,ratio:{value:2}},
+const final=fsMat({tD:{value:null},tAO:{value:null},tR:{value:null},rk:{value:0},aok:{value:0},invVP:{value:new T.Matrix4()},prevVP:{value:new T.Matrix4()},auto:{value:new T.Vector4()},flou:{value:0},nb:{value:8},pao:{value:new T.Vector2()},t:{value:null},b:{value:null},expo:{value:1},halo:{value:.5},nuit:U.uNight,pluie:{value:0},temps:U.uTime,ratio:{value:2}},
  `uniform sampler2D t,b,tD,tAO,tR;uniform float expo,halo,nuit,pluie,temps,ratio,rk,aok,flou;uniform mat4 invVP,prevVP;uniform vec4 auto;uniform vec2 pao;uniform int nb;varying vec2 v;
  vec3 monde(vec2 u){vec4 p=invVP*vec4(u*2.-1.,texture2D(tD,u).x*2.-1.,1.);return p.xyz/p.w;}
  vec3 fit(vec3 x){vec3 a=x*(x+.0245786)-.000090537,c=x*(.983729*x+.432951)+.238081;return a/c;}
