@@ -6,7 +6,7 @@
   de face la case de facades_coul.jpg (même image, avec ombres cuites, que le mur plat vu de loin).
 - mobilier « m_<nom> » : modèles scannés Poly Haven allégés, occlusion cuite dans l'atlas mobilier.jpg (4 x 4 cases).
 - arbre « a_tronc », « a_feuilles » (cartes de feuilles.png).
-Sortie : assets/kit.glb (sans matériaux) et assets/mobilier.jpg. Repère Blender : x largeur, z hauteur, -y vers la rue."""
+Sortie : assets/kit.glb (sans matériaux), assets/mobilier.jpg, mobilier_nor.jpg (relief) et mobilier_rugo.jpg. Repère Blender : x largeur, z hauteur, -y vers la rue."""
 import bpy, sys, os, math, random, glob, json
 import numpy as np
 from mathutils import Vector
@@ -137,6 +137,8 @@ devanture('f_shop2', (1.45, 4.02), (.18, 1.28))
 # ---------- mobilier scanné ----------
 TUILE = 512
 atlas = np.zeros((TUILE * 4, TUILE * 4, 4), np.float32); atlas[..., 3] = 1
+normales = np.zeros((TUILE * 4, TUILE * 4, 4), np.float32); normales[..., :] = (.5, .5, 1, 1)
+rugos = np.ones((TUILE * 4, TUILE * 4, 4), np.float32)
 prochaine = [0]
 
 def pixels(path, size):
@@ -144,7 +146,7 @@ def pixels(path, size):
     a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im)
     return a.reshape(size, size, 4)
 
-def tuile(diff, arm=None, teinte=1.0):
+def tuile(diff, arm=None, teinte=1.0, nor=None, rough=None):
     k = prochaine[0]; prochaine[0] += 1
     a = pixels(diff, TUILE)
     if arm and os.path.exists(arm):
@@ -152,6 +154,9 @@ def tuile(diff, arm=None, teinte=1.0):
         a[..., :3] *= (.25 + .75 * ao)[..., None]          # occlusion cuite
     x, y = (k % 4) * TUILE, (3 - k // 4) * TUILE            # lignes Blender : 0 en bas
     atlas[y:y + TUILE, x:x + TUILE, :3] = np.clip(a[..., :3] * teinte, 0, 1)
+    if nor and os.path.exists(nor): normales[y:y + TUILE, x:x + TUILE, :3] = pixels(nor, TUILE)[..., :3]
+    if rough and os.path.exists(rough): rugos[y:y + TUILE, x:x + TUILE, :3] = pixels(rough, TUILE)[..., 0:1]
+    elif arm and os.path.exists(arm): rugos[y:y + TUILE, x:x + TUILE, :3] = pixels(arm, TUILE)[..., 1:2]      # rugosité = canal vert
     return k
 
 def uv_tuile(k, u, v):
@@ -199,7 +204,7 @@ def importer(nom, cible, hauteur=None, teinte=1.0):
         if not diff or not os.path.exists(diff):
             trouve = glob.glob(os.path.join(MOD, nom, 'textures', '*_diff_1k.jpg')); diff = trouve[0]
         arm = diff.replace('_diff_', '_arm_')
-        cases[i] = tuile(diff, arm, teinte)
+        cases[i] = tuile(diff, arm, teinte, diff.replace('_diff_', '_nor_gl_'))
     uvl = me.uv_layers.active.data
     for poly in me.polygons:
         k = cases[poly.material_index]
@@ -224,7 +229,7 @@ MOBILIER = [('street_lamp_01', 900, 5.6), ('fire_hydrant', 600, .8), ('metal_tra
 for nom, cible, h in MOBILIER: importer(nom, cible, h)
 
 # ---------- arbre ----------
-ecorce = tuile(os.path.join(T1, 'bark_brown_02_diff.jpg'), teinte=.95)
+ecorce = tuile(os.path.join(T1, 'bark_brown_02_diff.jpg'), teinte=.95, nor=os.path.join(T1, 'bark_brown_02_nor.jpg'), rough=os.path.join(T1, 'bark_brown_02_rough.jpg'))
 R = random.Random(7)
 
 def branche(v, f, u, a, b, r0, r1, n=6):
@@ -268,6 +273,10 @@ im = bpy.data.images.new('atlas', TUILE * 4, TUILE * 4, alpha=True)
 im.pixels.foreach_set(atlas.ravel())
 scene.render.image_settings.file_format = 'JPEG'; scene.render.image_settings.quality = 84; scene.view_settings.view_transform = 'Standard'
 im.filepath_raw = os.path.join(OUT, 'mobilier.jpg'); im.file_format = 'JPEG'; im.save(quality=84)
+for nom, donnees, taille, q in (('mobilier_nor.jpg', normales, TUILE * 2, 86), ('mobilier_rugo.jpg', rugos, TUILE, 80)):
+    im = bpy.data.images.new(nom, TUILE * 4, TUILE * 4, alpha=True); im.colorspace_settings.name = 'Non-Color'
+    im.pixels.foreach_set(donnees.ravel()); im.scale(taille, taille)
+    im.filepath_raw = os.path.join(OUT, nom); im.file_format = 'JPEG'; im.save(quality=q)
 if BLEND: bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'kit.glb'), export_format='GLB', export_materials='NONE', export_normals=True, export_texcoords=True, export_yup=True, export_attributes=False)
 tri = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in scene.objects if o.type == 'MESH'}

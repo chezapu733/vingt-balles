@@ -31,8 +31,8 @@ vec3 skyDir(vec3 d){vec2 uv=vec2(atan(d.z,d.x)*.1591549+.5+uSkyRot,clamp(asin(cl
 let renderer,scene,camera,sun,hemi,sky,pmrem,envs={},envNom='',tex={},sunAz=0,sunAzS=0,brume=0,soirK=0;
 const mats=[];
 /* couleurs par moment : soleil, force, ciel, sol, force, ambiance, exposition, brume */
-const M={jour:['#fff0da',3.0,'#b9d0f5','#93826c',.75,.62,.95,'#a9bfd6'],soir:['#ffa45c',3.6,'#9db2dc','#80604a',.7,.8,1.02,'#b7a193'],
- nuit:['#8ea6e8',.4,'#46548c','#3a2c34',1.05,.45,1.2,'#1b1d34'],gris:['#dfe6ee',1.0,'#c3ccd8','#77736e',1.15,.62,1.0,'#8c96a2']};
+const M={jour:['#fff0da',3.0,'#c4d8f8','#a8957c',1.45,1.05,.93,'#a9bfd6'],soir:['#ffa45c',3.6,'#a9bce4','#96735a',1.3,1.15,1.04,'#b7a193'],
+ nuit:['#8ea6e8',.55,'#5a6aa8','#4a3840',1.6,.7,1.2,'#1b1d34'],gris:['#dfe6ee',1.0,'#c3ccd8','#8a857e',1.7,1.0,1.0,'#8c96a2']};
 
 /* azimut du soleil dans le panorama de jour : la colonne la plus lumineuse */
 function azimut(nom){const d=G.assets.pixels(nom,0,0,2048,400,256,50);if(!d)return 0;let best=0,bx=0;for(let x=0;x<256;x++){let s=0;for(let y=0;y<50;y++){const o=(y*256+x)*4,l=d[o]+d[o+1]+d[o+2];if(l>735)s+=l;}if(s>best){best=s;bx=x;}}return bx/256;}
