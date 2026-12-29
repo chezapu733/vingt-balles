@@ -159,7 +159,7 @@ function ambiance(dt,time,cam,px,pz,meteo,night){
  U.uSkyTint.value.setScalar(meteo==='pluie'?1-.35*(1-night*.6):1);
  /* soleil : se lève à l'est, se couche à l'ouest, passe au sud ; la lune la nuit */
  const ang=(time-6)/13*Math.PI,d=U.uSunD.value;
- if(Math.sin(ang)>0&&night<.6)d.set(.5+Math.cos(ang)*.7,clamp(Math.sin(ang)*.46,.2,.46),-.78);else d.set(-.35,.75,.3);d.normalize();
+ if(Math.sin(ang)>0&&night<.6)d.set(.2+Math.cos(ang)*.7,clamp(Math.sin(ang)*.46,.2,.46),-.8);else d.set(-.35,.75,.3);d.normalize();
  /* on tourne le panorama pour que son soleil soit à la bonne place */
  U.uDore.value=clamp((W.jour+W.soir*.55)*(1-gris),0,1);
  U.uMouille.value=meteo==='pluie'?1:.82;

@@ -35,12 +35,12 @@ function decor(W){const K=G.bati,col=W.col;
   const F=rng(515),rang=[['raijin','#5b6169',698.9,.06],['fauve','#e9eaec',695.6,-.05],['bison','#7a1a1c',692.3,.03],['puce','#e4e6ea',689,0],['ampere','#8d1f22',685.7,-.03],['cargo','#c8ccd2',679.1,0],['ampere','#1f3a5c',675.8,.02]];
   for(const[id,c,z,a]of rang)W.garee(397.1,z,Math.PI/2+a,F,id,c);
   for(const[z,id]of[[698.9,'ampere'],[692.3,'puce'],[689,'bison'],[682.4,'raijin'],[675.8,'puce']])W.garee(410.4,z,-Math.PI/2,F,id);
-  for(const z of[701.6,697.6,695.5,683,678.8,674.7]){K.objet('barriere',393.45,z,{y:.06,ry:Math.PI/2});W.addBox(393.2,z-2,393.7,z,.95);}
+  for(const z of[697.4,679.4,676.9,674.4]){K.objet('barriere',393.45,z,{y:.06,ry:Math.PI/2,s:.85});W.addBox(393.2,z-.95,393.7,z+.95,.85);}
   /* grille basse au fond */
   for(let z=673;z<716;z+=2.2){K.objet('potelet',428,z,{y:.07});const p=W.B(428,z,'plain');p.box(427.97,.82,z,428.03,.87,z+2.2,col('#1d1f24'));}W.addBox(427.9,673,428.1,716,1.1);
   for(const[x,z]of[[422,678],[421,690],[423,703],[416,674],[429.5,712]])W.tree(x,z,1.05,'oak',rng(x*7+z));}
  /* ---- mobilier de rue ---- */
- for(const[x,z]of[[372.2,709],[372.2,694],[372.2,679],[372.2,650],[372.2,628],[372.2,606],[372.2,584],[372.2,562],[372.2,515],[372.2,470],[392.9,689],[392.9,670],[392.9,648.6],[392.9,618],[392.9,588],[392.9,558],[392.9,500],[392.9,450],[415,686],[430,700]])W.lampadaire(x,z,x<380?Math.PI/2:-Math.PI/2);
+ for(const[x,z]of[[372.2,709],[372.2,694],[372.2,679],[372.2,650],[372.2,628],[372.2,606],[372.2,584],[372.2,562],[372.2,515],[372.2,470],[392.9,671],[392.9,648.6],[392.9,618],[392.9,588],[392.9,558],[392.9,500],[392.9,450],[415,686],[430,700]])W.lampadaire(x,z,x<380?Math.PI/2:-Math.PI/2);
  for(const[x,z,ry]of[[388.6,669.2,0],[371.4,650.8,Math.PI],[392.2,650.8,-Math.PI/2],[371.4,669.2,Math.PI/2]]){K.objet('feu',x,z,{y:.06,ry});W.addBox(x-.1,z-.1,x+.1,z+.1,3.3);}
  for(const[x0,z0,dx,dz,n]of[[392.3,648.2,1.8,0,9],[392.3,648.2,0,-2.6,5],[371.6,648.2,0,-2.6,6],[393,671,1.7,0,7]])for(let i=0;i<n;i++){const x=x0+dx*i,z=z0+dz*i;K.objet('potelet',x,z,{y:.06});W.addBox(x-.07,z-.07,x+.07,z+.07,1);}
  /* les deux grands arbres devant l'immeuble d'angle et celui du fond du parking */

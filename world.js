@@ -539,9 +539,9 @@ function garee(x,z,ang,F,modele,teinte){const c=chunk(x,z),id=modele||['puce','p
  if(!G.MODELS||!G.MODELS[id])return;const v=G.vehicles.make({id,type:'car',color:coul,name:'',shape:{l:4.2,w:1.85,h:.7,cab:[-.3,2.1,.65]}},coul);
  const g=v.group;g.position.set(x,.08,z);g.rotation.y=ang;g.updateMatrixWorld(true);const L=c.voit||(c.voit={p:[],n:[],c:[],s:[],i:[]}),P=new T.Vector3(),N=new T.Matrix3();
  /* on garde les sommets partagés du modèle (index) : quatre à six fois moins de mémoire qu'en les dépliant */
- g.traverse(o=>{const geo=o.isMesh&&o.geometry;if(!geo||!geo.attributes.color||o.material.transparent||!geo.attributes.normal)return;
+ g.traverse(o=>{const geo=o.isMesh&&o.geometry,vitre=geo&&o.material.transparent&&o.material.opacity>.3&&o.material.roughness<.2;if(!geo||(!geo.attributes.color&&!vitre)||!geo.attributes.normal||(o.material.transparent&&!o.material.depthWrite&&o.material.roughness>.2))return;
   const pos=geo.attributes.position,nor=geo.attributes.normal,col_=geo.attributes.color,sh=geo.attributes.shine,ix=geo.index,n0=L.p.length/3;N.getNormalMatrix(o.matrixWorld);
-  for(let i=0;i<pos.count;i++){P.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);L.p.push(P.x,P.y,P.z);P.fromBufferAttribute(nor,i).applyMatrix3(N).normalize();L.n.push(P.x,P.y,P.z);L.c.push(col_.getX(i),col_.getY(i),col_.getZ(i));L.s.push(sh?sh.getX(i):.12);}
+  for(let i=0;i<pos.count;i++){P.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);L.p.push(P.x,P.y,P.z);P.fromBufferAttribute(nor,i).applyMatrix3(N).normalize();L.n.push(P.x,P.y,P.z);if(vitre){/* vitres d'une voiture à l'arrêt : sombres et lisses, fondues avec la carrosserie */L.c.push(.02,.028,.042);L.s.push(.45);}else{L.c.push(col_.getX(i),col_.getY(i),col_.getZ(i));L.s.push(sh?sh.getX(i):.12);}}
   const nb=ix?ix.count:pos.count;for(let k=0;k<nb;k++)L.i.push(n0+(ix?ix.getX(k):k));});}
 /* les maillages fixes de la ville pèsent lourd : normales sur 4 octets, couleurs sur 6 au lieu de 12 chacune */
 function serrer(g){const a=g.attributes;
