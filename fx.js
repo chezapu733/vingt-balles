@@ -27,9 +27,9 @@ function Ribbon(max,life,y,rgb,alpha,grow){const pos=new Float32Array(max*12),co
 function init(sc,rd){scene=sc;renderer=rd||null;
  const g=new T.BufferGeometry();P=new Float32Array(N*3);Sz=new Float32Array(N);Col=new Float32Array(N*4);
  g.setAttribute('position',new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage));g.setAttribute('aSize',new T.BufferAttribute(Sz,1).setUsage(T.DynamicDrawUsage));g.setAttribute('aCol',new T.BufferAttribute(Col,4).setUsage(T.DynamicDrawUsage));
- mat=new T.ShaderMaterial({uniforms:{scale:{value:300}},transparent:true,depthWrite:false,
+ mat=new T.ShaderMaterial({uniforms:{scale:{value:300},night:G.render.U.uNight},transparent:true,depthWrite:false,
   vertexShader:'uniform float scale;attribute float aSize;attribute vec4 aCol;varying vec4 vC;void main(){vC=aCol;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=min(220.,aSize*scale/max(1.,-m.z));}',
-  fragmentShader:'varying vec4 vC;void main(){float d=length(gl_PointCoord-.5);float a=vC.a*smoothstep(.5,.12,d);if(a<.01)discard;gl_FragColor=vec4(vC.rgb,a);}'});
+  fragmentShader:'uniform float night;varying vec4 vC;void main(){float d=length(gl_PointCoord-.5);float a=vC.a*smoothstep(.5,.12,d);if(a<.01)discard;gl_FragColor=vec4(pow(vC.rgb,vec3(2.2))*(1.-.65*night),a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
  pts=new T.Points(g,mat);pts.frustumCulled=false;pts.renderOrder=2;pts.visible=false;scene.add(pts);
  skid=Ribbon(520,12,.09,[.04,.04,.06],.55,0);wake=Ribbon(220,2.6,-1.06,[.92,.97,1],.55,2.6);scene.add(skid.mesh,wake.mesh);
  /* traits de vitesse devant l'objectif */
