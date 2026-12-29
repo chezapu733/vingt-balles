@@ -73,7 +73,7 @@ function join(c0,encore){const want=String(c0||'').toUpperCase().replace(/[^A-Z]
  const perdu=()=>encore?'Impossible de retrouver la partie '+want+'. L\'hôte est peut-être parti.':null;
  const p=peer=newPeer();const dial=()=>{if(peer!==p||!joining)return;const c=conn=p.connect(PREFIX+code,{reliable:true});c.on('open',()=>safe(c,{k:'hello',v:VER,uid:UID,...me()}));c.on('data',m=>{if(conn===c){heard.set('h',Date.now());handle('h',m);}});
    c.on('close',()=>{if(conn!==c||joining)return;coupure();});};
- p.on('open',()=>{if(joining)dial();});p.on('error',e=>{if(peer!==p||!joining)return;if(e.type==='peer-unavailable'){if(++essais<(encore?6:4)){setTimeout(dial,encore?3000:1500);return;}rate(perdu()||'Aucune partie avec le code '+want+'. Vérifie le code ; ton ami doit rester sur le jeu, écran allumé.');}else rate(explique(e.type));});
+ p.on('open',()=>{if(joining)dial();});p.on('error',e=>{if(peer!==p||!joining)return;if(e.type==='peer-unavailable'){if(++essais<(encore?6:2)){setTimeout(dial,encore?3000:1500);return;}rate(perdu()||'Aucune partie avec le code '+want+'. Vérifie le code ; ton ami doit rester sur le jeu, écran allumé.');}else rate(explique(e.type));});
  clearTimeout(attente);attente=setTimeout(()=>{if(peer===p&&joining)rate(perdu()||'Pas de réponse. Vérifie le code et ta connexion.');},encore?40000:20000);}
 function coupure(){const c=code;if(!c||host)return;toast('Connexion à la partie perdue : je réessaie','bad');join(c,true);}
 function leave(keep){const p=peer,dire=active();if(dire)toAll({k:'bye'});clearTimeout(attente);peer=null;conn=null;conns.clear();heard.clear();uids.clear();equipe=null;[...players.keys()].forEach(id=>dropPlayer(id,true));code='';joining=false;
