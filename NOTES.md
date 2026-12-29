@@ -22,16 +22,16 @@ Monde ouvert « à la GTA, mais dans notre délire » : quartier mixte + ville c
 - Armes et mains nues. Interface propre, boutons affichés seulement quand ils servent.
 - Ton humoristique puis de plus en plus sérieux.
 
-## État actuel (29/12/2026, 16 h 40 UTC)
+## État actuel (29/12/2026, 17 h 40 UTC)
 - **Carte : le vrai centre de Chambéry** (1,6 km, données OpenStreetMap / Overture, ODbL). Rues, bâtiments, Leysse, voies ferrées, parcs, montagnes ; fontaine des Éléphants, château, cathédrale, arcades de la rue de Boigne (monuments simplifiés). Sol jouable plat. Anciennes sauvegardes : départ à la gare.
 - Jouable : histoire en 6 chapitres, deux fins, 11 boulots, 3 missions d'équipe, la « Combine » (chapitres 1 et 2, contrats du jour et de la semaine), commerces, logements, mini-jeux, jeu libre après l'histoire, à deux en ligne (version réseau `20b-5`).
 - Téléphone et PC (ZQSD / flèches, E agir, F frapper, T téléphone, M carte, Échap pause), menu Histoire / Jeu libre / Entre amis, qualité Auto / Fluide / Beau, sons et musiques MP3 synthétisés.
-- Aspect : **pas encore celui de l'image cible** (façades génériques, voitures et passants simples). Chantier lot/cible en cours (worktree hors dépôt, branche locale) pour l'habillage de Chambéry.
-- Cache PWA `vingt-balles-v13` (+ cache son séparé). Sauvegarde : localStorage `vingt_balles_v1`.
-- Lien privé mis à jour le 29/12 avec Chambéry : version `1798562231-1a6d`. Zip Netlify refait (16 Mo) et envoyé.
+- Aspect : **rue de départ composée d'après l'image cible** (bati.js, rue.js, assets/bati*, tools/bati.py) : arcades, volets, balcons, devantures, terrasses, parking, plein midi, sol sec. Le reste du centre a volets, balcons et devantures. Écarts restants avec la cible : pierre grise et lanternes des arcades, montagnes trop lisses et pâles, lumière moins chaude et ombres faibles, chaussée trop sombre et fissurée, voitures et passants plus simples. Une partie déjà commencée garde sa position : la vue de départ se voit avec une nouvelle partie.
+- Cache PWA `vingt-balles-v15` (+ cache son séparé). Sauvegarde : localStorage `vingt_balles_v1`.
+- Lien privé mis à jour le 29/12 avec Chambéry : version `1798565963-1ffe`. Zip Netlify refait et envoyé.
 
 ## À faire / propositions
-1. Fusionner lot/cible (rue de l'image cible : façades colorées à arcades, plein soleil, sol sec, terrasses, parking), comparer à la cible, livrer avec une courte animation.
+1. Réduire les écarts avec l'image cible (voir « État actuel ») ; revoir la nuit et la pluie, pas revues depuis l'habillage ; caméra qui traverse encore certains stores ; habillage qui apparaît au loin (38 m bas, 60 m moyen, 150 m PC).
 2. Nouvelle passe qualité et direction artistique sur Chambéry (la précédente portait sur l'ancienne grille) ; tous les tests de `tools/tests` sont à adapter (seuls h, t3, t21, reach le sont, dans `tools/tests/chambery/`).
 3. Images générées par l'utilisateur (`docs/prompts_images.md`) : à intégrer comme textures quand elles arrivent, après vérification des droits d'usage commercial.
 4. **Essayer sur de vrais téléphones** (jamais fait) : fluidité (515 000 triangles mesurés à la gare, au-dessus des 500 000 visés), temps de chargement, son à l'oreille, jeu à deux sur Internet. Safari / iOS et manette jamais testés.
@@ -58,7 +58,7 @@ Serveur : `python3 -m http.server <port> --bind 127.0.0.1` dans ce dossier. Play
 Derniers résultats (29/12, Chambéry fusionné) : reach (159 cibles), t3 et t21 sans erreur ; chargement des fichiers livrés sans fichier manquant ni erreur.
 
 ## Livrer
-1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798562231-1a6d). Mettre à jour avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. Fichiers : tout sauf `tools/`, `docs/`, les `.md`, `sw.js`, `voitures.blend`, `assets/son/generer.py`. Dire « mis à jour », pas « publié ». Si la page est partagée par lien public, `assets/kit.glb` n'est pas servi aux visiteurs.
+1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798565963-1ffe). Mettre à jour avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. Fichiers : tout sauf `tools/`, `docs/`, les `.md`, `sw.js`, `voitures.blend`, `assets/son/generer.py`. Dire « mis à jour », pas « publié ». Si la page est partagée par lien public, `assets/kit.glb` et `assets/bati.bin` ne sont pas servis aux visiteurs.
 2. Pour l'ami (sans compte Claude) : zip à glisser sur Netlify (https://app.netlify.com/drop).
    `rm -f 20-balles.zip ../20-balles.zip && zip -qr ../20-balles.zip . -x '*.zip' 'tools/*' 'voitures.blend*' 'docs/*' '.git/*' .gitignore README.md CLAUDE.md NOTES.md AUDIT.md && cp ../20-balles.zip .`
 3. Sauvegarde complète (sources, carnet, outils, tests ; à ne pas mettre sur Netlify) :
@@ -121,3 +121,4 @@ Capture de l'Epic Launcher (Unreal) : « ca pourrait m etre utile? » → non po
 - 29/12 — Nouvelle image cible (fixe et animée) : rue de Chambéry en plein soleil, sol sec, immeubles jaunes, ocre et saumon à arcades, volets, balcons en fer, toits gris, terrasses à parasols, platanes, montagnes dans l'axe, parking à 4x4 rouge et coupés, même interface : « je veut que ca ressemble exactement a ca en gameplay ». Elle remplace la précédente (heure dorée, sol mouillé). Transmise à lot/cible. Dit à l'utilisateur : la composition, la lumière et l'architecture sont atteignables, pas la finesse exacte sur téléphone dans un navigateur.
 - 29/12 — « donne-moi les prompts pour te donner ce dont tu as besoin en termes de visuel, vu que j'ai trouvé un moyen de générer » → prompts fournis (`docs/prompts_images.md`) : façades de face, devantures, montagnes, platane, fiches de voitures, passants. À intégrer comme textures quand les images arrivent ; vérifier les droits d'usage commercial de son outil.
 - 29/12, 16 h 37 UTC — Livraison de la carte de Chambéry : lien privé mis à jour (version 1798562231-1a6d) et zip Netlify refait et envoyé. Testé : reach, t3, t21 sans erreur, puis chargement des fichiers exacts livrés (aucune erreur). Pas testé : vrai téléphone, PC, son, jeu à deux, autres tests. L'habillage visé par l'image cible n'est pas dedans (chantier en cours).
+- 29/12, 17 h 40 UTC — Chantier lot/cible terminé, fusionné, poussé et livré (lien privé version 1798565963-1ffe, zip Netlify). Montage cible / jeu et courte animation envoyés à l'utilisateur. Testé sur la version fusionnée : reach (159 cibles), t3, t21 sans erreur ; chargement des fichiers exacts livrés sans erreur. Mesures (rendu logiciel) : téléphone moyen 99 à 159 appels, 194 000 à 472 000 triangles ; PC « beau » jusqu'à 2,1 millions. Pas testé : vrai téléphone, images par seconde, nuit, pluie, PC réel, jeu à deux.
