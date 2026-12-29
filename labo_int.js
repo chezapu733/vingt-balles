@@ -226,6 +226,12 @@ function refresh(){const v=live;if(!v||!ui().panelOpen||$('#ptitle').textContent
  if(state(v.it)!==v.state){openMachine(v.it);return;}const j=v.it.job;if(!j)return;v.bar.style.width=Math.min(100,(1-j.t/j.T)*100)+'%';
  if(v.text){const s='Reste '+Math.ceil(j.t)+' s · tu peux fermer, ça continue';if(v.text.textContent!==s)v.text.textContent=s;}}
 
+/* toucher une machine ou le bouton d'action ouvre un panneau sous le doigt : le « clic » qui suit
+   ne doit rien déclencher dedans (sinon on lance ou on achète sans le vouloir) */
+let pressed=null;
+addEventListener('pointerdown',e=>{pressed=e.target;},true);
+addEventListener('click',e=>{if(!e.detail||!pressed||!e.target.closest)return;const box_=e.target.closest('#panel,#dlg');if(box_&&!box_.contains(pressed)){e.stopImmediatePropagation();e.preventDefault();}},true);
+
 return{attach,enter,exit,step,context,edit,use,openMachine,fromStock,rotate,store,shop,free,sync,select,
  get inside(){return!!room},get editing(){return editing},get room(){return room},P,
  /* pour les tests : position à l'écran du centre d'une case */

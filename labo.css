@@ -16,9 +16,10 @@ body.lefty #lEdit{right:auto;left:calc(18px + var(--sl))}
 .ltray{display:flex;gap:6px;overflow-x:auto;margin-right:auto;min-width:0;pointer-events:auto;touch-action:pan-x}
 #hud .ltray button{flex:none;border-color:var(--gold);touch-action:pan-x}
 body.editing #toasts{bottom:calc(62px + var(--sb))}
-.ltabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none}
-.ltabs .btn{font-size:13px;padding:6px 4px;min-height:40px;overflow:hidden;text-overflow:ellipsis}
-@media (min-width:700px){.ltabs{grid-template-columns:repeat(6,1fr)}.ltabs .btn{font-size:12px}}
+.ltabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;flex:none}
+#panel .ltabs .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.2;padding:3px 0;min-height:44px;min-width:0;white-space:nowrap;letter-spacing:0}
+.ltabs i{font-style:normal;font-size:15px}
+@media (max-width:460px){.ltabs{grid-template-columns:repeat(3,1fr)}}
 .lbar{display:block;text-decoration:none;height:7px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden;margin-top:5px}
 .lbar i{display:block;height:100%;background:var(--cyan)}
 .lorder{flex-wrap:wrap}.lorder .tx{flex-basis:100%}.lorder .btn{margin-left:auto}.lorder .btn~.btn{margin-left:0}

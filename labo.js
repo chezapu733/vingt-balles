@@ -309,8 +309,9 @@ function update(dt){if(!started){started=true;init();}const l=L();
  economy(dt);
  slow-=dt;if(slow>0)return;slow=.4;notify();
  if(!l.on){if(!l.hello&&S().story>=1&&!ST().cur&&!GM().state.paused){l.hello=1;l.unread++;G.audio.play('ring');ui().toast('📱 Capitaine Nox : « J’ai une combine. Ouvre Affaires. »');}return;}
+ chapterTick();
  if(inside())return;/* à l'intérieur, la rue ne bouge pas */
- peopleTick();chapterTick();
+ peopleTick();
  if(ST().cur||GM().state.paused||GM().state.wanted)return;
  if(l.t>=l.nextCheck){l.nextCheck=l.t+6;if(l.n.sold>=2&&bagCount()&&Math.random()<Math.max(0,l.heat-20)/100*.12)control();}}
 
@@ -337,7 +338,7 @@ function app(b){const l=L();l.unread=0;notify();
  if(!l.on){note(b,'Depuis l’arrêté municipal « zéro fantaisie », tout ce qui fait rire est interdit. Le capitaine Nox a une combine : fabriquer des billes de fantaisie et les vendre sous le manteau.');
   row(b,'La Combine','Une deuxième histoire, à côté de tes missions.',[{t:'J’en suis',run:()=>setTimeout(()=>{ui().close();begin();},0)}],'🤫');return;}
  const tabs=document.createElement('div');tabs.className='ltabs';
- for(const[id,ic,n]of TABS){const x=document.createElement('button');x.className='btn'+(tab===id?'':' alt');const k=id==='orders'?l.ord.filter(o=>o.st==='new').length:0;x.textContent=`${ic} ${n}${k?' ('+k+')':''}`;x.dataset.tab=id;x.onclick=()=>{G.audio.play('click');show(id);};tabs.appendChild(x);}
+ for(const[id,ic,n]of TABS){const x=document.createElement('button');x.className='btn'+(tab===id?'':' alt');const k=id==='orders'?l.ord.filter(o=>o.st==='new').length:0;x.innerHTML=`<i>${ic}</i><span>${n}${k?' ('+k+')':''}</span>`;x.dataset.tab=id;x.onclick=()=>{G.audio.play('click');show(id);};tabs.appendChild(x);}
  b.appendChild(tabs);APPS[tab](b);}
 const APPS={
  story(b){const o=objective();row(b,chapterTitle(),o?objectiveText():'Les chapitres suivants arrivent bientôt. En attendant : sers tes clients et agrandis ton affaire.',[{t:L().follow?'Suivi ✓':'Suivre',alt:!L().follow,run:()=>{L().follow=!L().follow;ui().objective('','');}},o?{t:'GPS',alt:1,run:()=>{L().follow=true;ST().setWaypoint(null);setTimeout(()=>ui().close(),0);}}:null],'📖');

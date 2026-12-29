@@ -1,6 +1,6 @@
 /* La Combine : chapitres 1 et 2 joués de bout en bout avec les vrais boutons, puis jeu libre, risques, reprise et petit écran.
    Lancer depuis le dossier qui contient h.js (serveur http sur le port indiqué dans h.js). */
-require('./h.js')(async h=>{const p=h.p,ev=(f,a)=>p.evaluate(f,a),sleep=ms=>p.waitForTimeout(ms);
+require('./h.js')(async h=>{let p=h.p;const ev=(f,a)=>p.evaluate(f,a),sleep=ms=>p.waitForTimeout(ms);
  let bad=0;const check=(name,ok,extra)=>{console.log((ok?'ok  ':'ECHEC ')+name+(extra!==undefined?' · '+extra:''));if(!ok)bad++;};
  /* dialogues : toucher jusqu'à la fin, en choisissant le bouton « choice » */
  const talk=async(choice=0)=>{for(let k=0;k<80;k++){const st=await ev(c=>{const d=document.querySelector('#dlg');if(d.classList.contains('off'))return 'fini';const bs=d.querySelectorAll('.ch button');if(bs.length){bs[Math.min(c,bs.length-1)].click();return 'choix';}d.click();return 'suite';},choice);if(st==='fini'){await sleep(40);if(await ev(()=>document.querySelector('#dlg').classList.contains('off')))return;}await sleep(15);}};
@@ -19,7 +19,8 @@ require('./h.js')(async h=>{const p=h.p,ev=(f,a)=>p.evaluate(f,a),sleep=ms=>p.wa
  const tapItem=async type=>{const it=await ev(t=>{const i=G.save.labo.own[G.laboInt.room].items.find(i=>i.type===t);return i&&{x:i.x,y:i.y};},type);const[sx,sy]=await cell(it.x,it.y);await p.touchscreen.tap(sx,sy);await sleep(150);};
  const title=()=>ev(()=>G.ui.panelOpen?document.querySelector('#ptitle').textContent:'');
  /* une fournée complète : couveuse puis établi, avec les boutons du jeu */
- const batch=async(prod='nuage')=>{await tapItem('couveuse');if(await title()==='')await tapItem('couveuse');await p.locator(`#pbody .row[data-p="${prod}"] .btn`).first().tap();await sleep(60);await close();await step(25);await tapItem('couveuse');await sleep(60);
+ const batch=async(prod='nuage')=>{await tapItem('couveuse');if(await title()==='')await tapItem('couveuse');if(!await p.locator(`#pbody .row[data-p="${prod}"] .btn`).count()){await h.shot('debug');console.log('DEBUG panneau « '+await title()+' »',JSON.stringify(await items()),await ev(()=>JSON.stringify({stock:G.save.labo.stock,sale:G.save.labo.sale,inside:G.labo.inside,dlg:!document.querySelector('#dlg').classList.contains('off'),p:document.querySelector('#pbody').textContent.slice(0,200)})));}
+  await p.locator(`#pbody .row[data-p="${prod}"] .btn`).first().tap();await sleep(60);await close();await step(25);await tapItem('couveuse');await sleep(60);
   await close();await tapItem('table');await p.locator('#pbody .btn',{hasText:'Emballer'}).first().tap();await sleep(60);await close();await step(8);};
 
  await h.play();await step(1);
@@ -101,7 +102,7 @@ require('./h.js')(async h=>{const p=h.p,ev=(f,a)=>p.evaluate(f,a),sleep=ms=>p.wa
  check('chapitre 2 terminé : histoire jouable finie',await ev(()=>G.save.combineFinie===true&&G.labo.storyDone()&&G.save.labo.ch===2&&!G.labo.objective()));
  await step(3);await h.shot('c26_jeu_libre');
  check('l’objectif principal reprend',await ev(()=>!/Combine/.test(document.querySelector('#obj').textContent)),await ev(()=>document.querySelector('#obj').textContent));
- await phone('story');await h.shot('c27_histoire');await phone('clients');await h.shot('c28_clients');await phone('stock');await h.shot('c29_stock');await phone('locals');await h.shot('c30_locaux');
+ await phone('story');await h.shot('c27_histoire');check('onglets entiers (844)',await ev(()=>[...document.querySelectorAll('.ltabs span')].every(s=>s.offsetWidth<=s.parentNode.clientWidth)));await phone('clients');await h.shot('c28_clients');await phone('stock');await h.shot('c29_stock');await phone('locals');await h.shot('c30_locaux');
  /* ---------- jeu libre : nouveau local, améliorations ---------- */
  await close();await ev(()=>G.save.money=6000);await phone('locals');await p.locator('#pbody .btn',{hasText:'Acheter'}).tap();await sleep(100);await close();
  check('atelier acheté (argent propre)',await ev(()=>!!G.save.labo.own.atelier&&G.save.money===2000));
@@ -125,9 +126,13 @@ require('./h.js')(async h=>{const p=h.p,ev=(f,a)=>p.evaluate(f,a),sleep=ms=>p.wa
  /* ---------- la sauvegarde s'exporte toujours ---------- */
  check('sauvegarde relisible',await ev(()=>{G.persist();const o=JSON.parse(localStorage.getItem('vingt_balles_v1'));return o.labo.own.cave.items.length===3&&o.combineFinie===true;}));
  /* ---------- petit écran ---------- */
- await p.setViewportSize({width:568,height:320});await sleep(300);await goDoor('cave');await tapAct(/Entrer/);await step(1);await sleep(300);await h.shot('s01_cave_568');
+ /* vraie page en 568×320, avec la même sauvegarde */
+ {const saved=await ev(()=>localStorage.getItem('vingt_balles_v1')),url=p.url(),ctx=await p.context().browser().newContext({viewport:{width:568,height:320},hasTouch:true,isMobile:true,serviceWorkers:'block'});
+  await ctx.addInitScript(s=>{if(!localStorage.getItem('vingt_balles_v1'))localStorage.setItem('vingt_balles_v1',s);},saved);await p.close();p=await ctx.newPage();p.on('pageerror',e=>h.errs.push(e.message));p.on('console',m=>{if(m.type()==='error')h.errs.push(m.text().slice(0,300));});
+  await p.goto(url);await p.waitForSelector('#title:not(.off)',{timeout:90000});await p.click('#tplay');await sleep(800);
+  const dir=require('path').join(__dirname,'shots')+'/';h.shot=n=>p.screenshot({path:dir+n+'.png'});h.run=sec=>ev(s=>{for(let i=0;i<s*30;i++)G.debug.step(1/30);},sec);}await goDoor('cave');await tapAct(/Entrer/);await step(1);await sleep(300);await h.shot('s01_cave_568');
  await p.tap('#lEdit');await sleep(200);await h.shot('s02_amenager_568');await p.locator('#lbar button[data-k="done"]').tap();await step(.5);
  await tapItem('couveuse');await h.shot('s03_couveuse_568');await close();await p.tap('#lExit');await step(1);await h.shot('s04_ville_568');
- await ev(()=>{G.save.labo.ord.length=0;G.labo.newOrder();});await phone('orders');await h.shot('s05_commandes_568');await phone('cash');await h.shot('s06_argent_568');await close();
+ await ev(()=>{G.save.labo.ord.length=0;G.labo.newOrder();});await phone('orders');await h.shot('s05_commandes_568');check('onglets entiers (568)',await ev(()=>innerWidth===568&&[...document.querySelectorAll('.ltabs span')].every(s=>s.offsetWidth<=s.parentNode.clientWidth)),await ev(()=>innerWidth+' px'));await phone('cash');await h.shot('s06_argent_568');await close();
  console.log(bad?bad+' ÉCHEC(S)':'TOUT PASSE');
 },{money:20,debt:5000,story:0,time:13});
