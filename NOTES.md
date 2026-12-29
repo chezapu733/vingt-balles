@@ -22,49 +22,43 @@ Monde ouvert « à la GTA, mais dans notre délire » : quartier mixte + ville c
 - Armes et mains nues. Interface propre, boutons affichés seulement quand ils servent.
 - Ton humoristique puis de plus en plus sérieux.
 
-## État actuel (28/12/2026, après la refonte)
-- Jouable : histoire en 6 chapitres (21 entrées dans `MAIN` : missions et épilogues), points de reprise, dette à échéances, deux jauges (Quartier, Milieu), 8 boulots, 3 missions d'équipe, commerces, logements, mini-jeux, défis après la fin, en ligne (PeerJS, codes à 4 lettres et lien `?g=CODE`, version réseau `20b-4`).
-- Conduite : dérapage physique sans bouton, rebond sur les murs, son à rapports, fumée et traces.
-- Police : agents à pied, renforts, barrages à 4 étoiles ; zone de recherche et montée lente conservées.
-- Téléphone : pause en solo, tutoriel en 5 étapes, choix inclinaison / flèches avec calibrage, réglages (volumes, sensibilités, texte, gaucher, vibrations, qualité), export / import, manette.
-- Images : personnages Blender en un seul maillage (`persos.js`), textures générées, eau, façades, résolution dynamique. Mesuré sans carte graphique : 32 à 123 appels de dessin, 57 000 à 205 000 triangles.
-- Cache PWA `vingt-balles-v7`. Sauvegarde : localStorage `vingt_balles_v1` (champs ajoutés, anciennes parties migrées).
+## État actuel (29/12/2026, 16 h 40 UTC)
+- **Carte : le vrai centre de Chambéry** (1,6 km, données OpenStreetMap / Overture, ODbL). Rues, bâtiments, Leysse, voies ferrées, parcs, montagnes ; fontaine des Éléphants, château, cathédrale, arcades de la rue de Boigne (monuments simplifiés). Sol jouable plat. Anciennes sauvegardes : départ à la gare.
+- Jouable : histoire en 6 chapitres, deux fins, 11 boulots, 3 missions d'équipe, la « Combine » (chapitres 1 et 2, contrats du jour et de la semaine), commerces, logements, mini-jeux, jeu libre après l'histoire, à deux en ligne (version réseau `20b-5`).
+- Téléphone et PC (ZQSD / flèches, E agir, F frapper, T téléphone, M carte, Échap pause), menu Histoire / Jeu libre / Entre amis, qualité Auto / Fluide / Beau, sons et musiques MP3 synthétisés.
+- Aspect : **pas encore celui de l'image cible** (façades génériques, voitures et passants simples). Chantier lot/cible en cours (worktree hors dépôt, branche locale) pour l'habillage de Chambéry.
+- Cache PWA `vingt-balles-v13` (+ cache son séparé). Sauvegarde : localStorage `vingt_balles_v1`.
+- Lien privé mis à jour le 29/12 avec Chambéry : version `1798562231-1a6d`. Zip Netlify refait (16 Mo) et envoyé.
 
 ## À faire / propositions
-- **Essayer sur de vrais téléphones** (jamais fait) : fluidité, inclinaison, son, vibrations, jeu à deux.
-- Restes de la refonte : événements au hasard (`events.js` presque vide) ; motos, scooters, bateaux dans Blender ; montagnes, arbres, mobilier ; nuit encore sombre ; chute à moto et dégâts visibles ; reconnexion à deux ; monde partagé et siège passager ; personnages à alléger ; jauge et défis à mieux montrer.
-- Ensuite (`AUDIT.md`) : anglais, emballage Steam et mobile, page boutique.
-- Question en attente : de quels vrais modèles de voitures s'inspirer ? → formes oui, logos et noms de marques non.
-- À proposer : autoriser les sites de ressources libres (Poly Haven, ambientCG, Kenney, Quaternius, Hugging Face).
+1. Fusionner lot/cible (rue de l'image cible : façades colorées à arcades, plein soleil, sol sec, terrasses, parking), comparer à la cible, livrer avec une courte animation.
+2. Nouvelle passe qualité et direction artistique sur Chambéry (la précédente portait sur l'ancienne grille) ; tous les tests de `tools/tests` sont à adapter (seuls h, t3, t21, reach le sont, dans `tools/tests/chambery/`).
+3. Images générées par l'utilisateur (`docs/prompts_images.md`) : à intégrer comme textures quand elles arrivent, après vérification des droits d'usage commercial.
+4. **Essayer sur de vrais téléphones** (jamais fait) : fluidité (515 000 triangles mesurés à la gare, au-dessus des 500 000 visés), temps de chargement, son à l'oreille, jeu à deux sur Internet. Safari / iOS et manette jamais testés.
+5. Monuments plus fidèles, garde-corps le long de la Leysse, croix du Nivolet visible.
+6. Motos, scooters, bateaux dans Blender ; visage et morphologie au créateur ; Combine chapitres 3 à 6, dealers, rivaux, quartiers.
+7. Plus tard : anglais, emballage Google Play et Steam, page boutique (voir `AUDIT.md`) ; Unity quand l'utilisateur aura préparé un dossier dédié sur son PC.
 
 ## Fichiers
-- `index.html`, `style.css`, `manifest.webmanifest`, `sw.js`, `icon-*.png`
-- `core.js` : G, véhicules, armes, logements, commerces, sauvegarde, sons
-- `models.js` (voitures) et `persos.js` (personnages) : exportés par Blender, ne pas modifier à la main
-- `audio.js` : son et musique ; `conduite.js` : physique ; `fx.js` : fumée, traces, vibrations
-- `tex.js` : textures générées ; `mobile.js` : pause, tutoriel, réglages, manette ; `events.js` : vie du monde
-- `AUDIT.md`, `docs/audit/` : analyse et rapports
-- `world.js` : ville, ciel, météo, collisions, eau, itinéraires
-- `actors.js` : personnages (gestes dans ACTIONS, postures dans ch.anim) et véhicules (blenderCar, roll, ambient)
-- `game.js` : joueur, conduite, combat, police (crime, raise, policeUpdate), passants
-- `story.js` : personnages, missions, boulots ; `ui.js` : HUD, téléphone, mini-jeux, commandes ; `net.js` : en ligne ; `main.js` : démarrage et boucle
-- `tools/voitures.py`, `tools/personnages.py` : modélisation ; `voitures.blend` : à ouvrir avec Blender 5
-- `tools/tests/` : tests automatiques
+- `index.html`, `style.css`, `labo.css`, `manifest.webmanifest`, `sw.js`, `icon-*.png`, `fonts/` (Barlow, OFL)
+- `core.js` : G, véhicules, armes, logements, commerces, sauvegarde ; `main.js` : démarrage et boucle
+- `carte.js` (géométrie, graphe, itinéraires), `ville.js` (volumes, arcades, `G.ville.facade(K, pan)`), `monuments.js`, `assets/chambery.js` (généré par `tools/chambery.py`, ODbL)
+- `world.js`, `render.js`, `relief.js`, `assets.js`, `tex.js`, `assets/` : monde, rendu, textures (Poly Haven CC0, `tools/facades.py`, `kit.py`, `textures.py`)
+- `models.js`, `persos.js`, `sport.js` : générés par Blender (`tools/voitures.py`, `personnages.py`, `sport.py`), ne pas modifier à la main ; `actors.js`, `foule.js` : personnages, véhicules, passants
+- `game.js` : joueur, conduite, combat, police ; `conduite.js`, `fx.js` ; `story.js` : missions ; `labo*.js` : la Combine
+- `ui.js`, `menu.js`, `pc.js`, `mobile.js`, `icones.js` : interface ; `audio.js`, `assets/son/` ; `net.js` ; `events.js`
+- `AUDIT.md`, `docs/` : analyse, 12 points de rendu, prompts d'images
 Le monde : unités en mètres, avant d'un cap a = (sin a, cos a), volant positif = droite.
 
 ## Modéliser (Blender)
 `pip install bpy` dans un venv (5.3.1 avec Python 3.13), puis `python tools/voitures.py` : régénère `models.js` et `voitures.blend`. Contrôle intégré contre les passages de roues qui détruisent la carrosserie. Les ailes doivent monter au-dessus de 2,2 × le rayon de roue.
 
 ## Tester
-Serveur : `python3 -m http.server 8765 --bind 127.0.0.1` dans ce dossier. Playwright est préinstallé ; les scripts utilisent `h.js` (chemin de sortie OUT à adapter si le dossier temporaire a changé). `G.debug.step(1/30)` avance la simulation.
-- t3 : points atteignables, histoire, boulots, équipe (le pilote automatique se téléporte : la difficulté n'est pas jugée)
-- t5 : commandes tactiles, combat, nage, échelle ; t7 : téléphone, achats, mini-jeux, sauvegarde
-- t8 : deux joueurs (lancer d'abord `peer-serveur.js`, PeerJS local sur 9000) ; t10 : première mission aux vrais boutons
-- t11 : coups ; t12-t14 : étoiles, eau, fouille ; t15-t18 : animations ; t19-t20 : voitures
-Derniers résultats (28/12, après refonte) : t3, t5, t7, t8, t10, t11, t12, t14 à t18 passent sans erreur. `h.js` met `steer:'arrows'` dans la sauvegarde de test (sinon l'écran de choix du volant met en pause).
+Serveur : `python3 -m http.server <port> --bind 127.0.0.1` dans ce dossier. Playwright est préinstallé. `tools/tests/chambery/` : `h.js` (port et dossier `shots/` à adapter), `reach.js` (lieux accessibles), `t3.js` (histoire), `t21.js` (la Combine). Les anciens `tools/tests/t*.js` supposent l'ancienne grille. `G.debug.step(1/30)` avance la simulation. Les tests sont lents (rendu logiciel) : les lancer en arrière-plan.
+Derniers résultats (29/12, Chambéry fusionné) : reach (159 cibles), t3 et t21 sans erreur ; chargement des fichiers livrés sans fichier manquant ni erreur.
 
 ## Livrer
-1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798485699-ca16). Publier les fichiers modifiés avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. `sw.js` n'est pas dans l'artifact. Dire « mis à jour », pas « publié ».
+1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798562231-1a6d). Mettre à jour avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. Fichiers : tout sauf `tools/`, `docs/`, les `.md`, `sw.js`, `voitures.blend`, `assets/son/generer.py`. Dire « mis à jour », pas « publié ». Si la page est partagée par lien public, `assets/kit.glb` n'est pas servi aux visiteurs.
 2. Pour l'ami (sans compte Claude) : zip à glisser sur Netlify (https://app.netlify.com/drop).
    `rm -f 20-balles.zip ../20-balles.zip && zip -qr ../20-balles.zip . -x '*.zip' 'tools/*' 'voitures.blend*' 'docs/*' '.git/*' .gitignore README.md CLAUDE.md NOTES.md AUDIT.md && cp ../20-balles.zip .`
 3. Sauvegarde complète (sources, carnet, outils, tests ; à ne pas mettre sur Netlify) :
@@ -123,3 +117,7 @@ Capture de l'Epic Launcher (Unreal) : « ca pourrait m etre utile? » → non po
 - 29/12 — Chantiers personnages (persos2 : corps MakeHuman CC0, foule.js, voitures, sport.js avec CarConcept CC BY 4.0) et ville (rendu : render.js, assets.js, relief.js, assets/ 7,7 Mo Poly Haven CC0, tools/facades.py, kit.py, textures.py) terminés et fusionnés ; crédits ajoutés dans le jeu ; réglage de qualité corrigé (Auto/Fluide/Beau → G.qualite.regler). Testé après fusion : t3, t5, t10, t11, t14, t21 sans erreur. Aucune mesure d'images par seconde, aucun vrai téléphone. Poussé sur main. En cours : passe qualité et direction artistique. Non fait : refonte du plan de la ville (moins en quadrillage), motos/scooters/bateaux, choix du visage et de la morphologie au créateur.
 - 29/12 — L'utilisateur envoie une image cible (maquette photoréaliste de la vue « Le Quartier » : lumière dorée, sol mouillé à flaques, immeubles haussmanniens à balcons et toits en zinc, terrasses de café, arbres, lampadaires, voitures réalistes, minicarte à points cardinaux) : « je veut que ca ressemble a ca ». → chantier lot/cible (cette rue d'abord, puis tout le quartier). L'image n'est pas dans le dépôt. Attendu honnête : on peut s'approcher de l'ambiance et de la composition, pas de ce niveau de détail sur un téléphone dans un navigateur.
 - 29/12 — « Faudrait que la map soit inspirée de la ville de Chambéry en France. Et qu'on puisse se balader dedans et tout. Et qu'on ait des missions à faire. » → Données du vrai centre récupérées (Overture Maps 2026-12-16 sur le seau S3 officiel, ODbL « © contributeurs OpenStreetMap, Overture Maps Foundation » ; relief : tuiles terrarium AWS), 1,6 km de côté, soit la taille actuelle de la carte. Chantier lot/chambery : graphe de rues réel, lieux emblématiques, missions replacées et nouvelles ; aucun commerce ni personne réels. Le chantier lot/cible adapte son kit à l'architecture de Chambéry.
+- 29/12, 16 h 27 UTC — Coupure par la limite d'utilisation (chantiers lot/cible et qualité), puis reprise au point de contrôle programmé. Chambéry terminé et fusionné dans main (carte.js, ville.js, monuments.js, assets/chambery.js ODbL, tools/chambery.py, 3 boulots, 1 secret ; anciennes sauvegardes repartent de la gare). lot/cible relancé pour habiller Chambéry avec son kit (bati.js, rue.js) via G.ville.facade. La passe qualité n'est pas relancée sur l'ancienne carte : une nouvelle aura lieu après le kit.
+- 29/12 — Nouvelle image cible (fixe et animée) : rue de Chambéry en plein soleil, sol sec, immeubles jaunes, ocre et saumon à arcades, volets, balcons en fer, toits gris, terrasses à parasols, platanes, montagnes dans l'axe, parking à 4x4 rouge et coupés, même interface : « je veut que ca ressemble exactement a ca en gameplay ». Elle remplace la précédente (heure dorée, sol mouillé). Transmise à lot/cible. Dit à l'utilisateur : la composition, la lumière et l'architecture sont atteignables, pas la finesse exacte sur téléphone dans un navigateur.
+- 29/12 — « donne-moi les prompts pour te donner ce dont tu as besoin en termes de visuel, vu que j'ai trouvé un moyen de générer » → prompts fournis (`docs/prompts_images.md`) : façades de face, devantures, montagnes, platane, fiches de voitures, passants. À intégrer comme textures quand les images arrivent ; vérifier les droits d'usage commercial de son outil.
+- 29/12, 16 h 37 UTC — Livraison de la carte de Chambéry : lien privé mis à jour (version 1798562231-1a6d) et zip Netlify refait et envoyé. Testé : reach, t3, t21 sans erreur, puis chargement des fichiers exacts livrés (aucune erreur). Pas testé : vrai téléphone, PC, son, jeu à deux, autres tests. L'habillage visé par l'image cible n'est pas dedans (chantier en cours).
