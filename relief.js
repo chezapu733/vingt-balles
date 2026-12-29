@@ -24,7 +24,7 @@ function libre(x,z){let d;
  return d;}
 function H(x,z){if(z>=288&&z<=1331)return 0;const d=libre(x,z);if(d<=2)return 0;
  const sable=z>700,n=vn(x/19,z/19)*.6+vn(x/6.5+3,z/6.5)*.28+vn(x/2.4,z/2.4+7)*.12;
- return clamp((n-.3)/.5,0,1)*(sable?.32:.42)*lisse(2,9,d);}
+ return clamp((n-.3)/.5,0,1)*(sable?.4:.42)*lisse(2,9,d);}
 
 /* ---------- matières : brume des lointains et translucidité ---------- */
 const BRUME={uBrumeC:{value:new T.Color('#a9bfd6')},uBrumeK:{value:.0016}};
@@ -126,12 +126,12 @@ function herbes(scene,rects,proches){carres=rects;pres=proches;const N=G.qualite
    {vec4 ip=instanceMatrix*vec4(0.,0.,0.,1.);float v=sin(uTime*1.7+ip.x*.35+ip.z*.22)*.6+sin(uTime*3.9+ip.x*1.1-ip.z*.8)*.25;transformed.x+=v*transformed.y*.22;transformed.z+=v*transformed.y*.12;}`,
   vs:'uniform float uTime;\n'});
  G.render.suivre(m,.7);herbe=new T.InstancedMesh(touffe(),m,N);herbe.userData.ombre=false;herbe.receiveShadow=true;herbe.frustumCulled=false;herbe.count=0;rayon=Math.sqrt(N/Math.PI)*PAS*1.3;scene.add(herbe);G.render.sansReflet.push(herbe);}
-function herbeIci(x,z){if(H(x,z)>0||(z<287&&x>7&&x<1589&&libre(x,z)>1))return H(x,z);
+function herbeIci(x,z){if(z>1328)return z>1334&&vn(x/8.7,z/6.1)>.56&&libre(x,z)>2?H(x,z)-.001:-1;if(H(x,z)>0||(z<287&&x>7&&x<1589&&libre(x,z)>1))return H(x,z);
  for(const r of carres)if(x>r[0]+.3&&x<r[2]-.3&&z>r[1]+.3&&z<r[3]-.3)return r[4];return -1;}
 function update(px,pz){const c=BRUME.uBrumeC.value;if(!herbe||Math.hypot(px-cx,pz-cz)<2.5)return;cx=px;cz=pz;
  const n=Math.ceil(rayon/PAS),i0=Math.round(px/PAS),j0=Math.round(pz/PAS),N=herbe.instanceMatrix.count,m=new T.Matrix4(),q=new T.Quaternion(),Y=new T.Vector3(0,1,0),po=new T.Vector3(),sc=new T.Vector3(),col=new T.Color();let k=0;
  for(let j=j0-n;j<=j0+n&&k<N;j++)for(let i=i0-n;i<=i0+n&&k<N;i++){const x=(i+h2(i,j)-.5)*PAS,z=(j+h2(j+91,i)-.5)*PAS,d=Math.hypot(x-px,z-pz);if(d>rayon)continue;
-  if(z>728&&z<772||z>1328)continue;const y=herbeIci(x,z);if(y<0||(y<.02&&z<300&&libre(x,z)<=1))continue;
+  if(z>728&&z<772||z>1360)continue;const y=herbeIci(x,z);if(y<0||(y<.02&&z<300&&libre(x,z)<=1))continue;
   let pris=false;for(const b of pres(x,z,.3))if(x>b.x0-.2&&x<b.x1+.2&&z>b.z0-.2&&z<b.z1+.2&&b.h>.3){pris=true;break;}if(pris)continue;
   const a=h2(i+7,j+3),s=(.7+a*.75)*(1-lisse(rayon*.7,rayon,d))*(vn(x/4.3,z/4.3)*1.1+.4);
   m.compose(po.set(x,y-.02,z),q.setFromAxisAngle(Y,a*6.283),sc.set(s,s,s));herbe.setMatrixAt(k,m);

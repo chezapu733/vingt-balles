@@ -61,7 +61,50 @@ function init(sc,rd){scene=sc;renderer=rd;
    #include <colorspace_fragment>
   }`}));
  sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky);
- configurer();}
+ lumieres();configurer();}
+
+/* ---------- lumière volumétrique des phares et des lampadaires, et lumière d'appoint de nuit ---------- */
+let phares=null,spot=null,appoint=null,rempli=null,cones=null,compteCones=0;
+function matFaisceau(force,couleur){return new T.ShaderMaterial({uniforms:{k:{value:force},c:{value:new T.Color(couleur)},uTime:U.uTime},transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,side:T.DoubleSide,
+ vertexShader:`varying vec3 vN,vV,vW;varying float vL;void main(){vec4 p=vec4(position,1.);vec3 n=normal;
+  #ifdef USE_INSTANCING
+   p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
+  #endif
+  vec4 w=modelMatrix*p;vW=w.xyz;vL=uv.y;vN=normalize(mat3(modelMatrix)*n);vV=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform float k,uTime;uniform vec3 c;varying vec3 vN,vV,vW;varying float vL;
+  float h(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55);}
+  float br(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+1.),f.x),f.y),f.z);}
+  void main(){float face=abs(dot(normalize(vN),normalize(vV)));
+   float a=pow(face,2.2)*pow(clamp(vL,0.,1.),1.7)*smoothstep(-.05,.5,vW.y)*smoothstep(.6,3.,length(vV));
+   a*=.6+.8*br(vW*.9+vec3(uTime*.5,-uTime*.25,uTime*.33));
+   gl_FragColor=vec4(c*a*k,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`});}
+/* cône de sommet à l'origine, qui s'ouvre vers +z (uv.y : 1 à la source, 0 au bout) */
+function cone(r0,r1,l){const g=new T.CylinderGeometry(r0,r1,l,20,6,true);g.translate(0,-l/2,0);g.rotateX(-Math.PI/2);return g;}
+function lumieres(){const niv=G.qualite.niveau;
+ /* lumière renvoyée par le ciel et les façades d'en face : les côtés à l'ombre restent lisibles */
+ rempli=new T.DirectionalLight(0xcfdcff,0);scene.add(rempli,rempli.target);
+ appoint=new T.PointLight(0xaab8ff,0,13,1.8);scene.add(appoint);
+ if(niv!=='low'){spot=new T.SpotLight(0xfff0d0,0,48,.52,.65,1.35);scene.add(spot,spot.target);}
+ phares=new T.Group();const m=matFaisceau(.3,'#ffefd0'),g=cone(.09,1.5,13);for(const s of[-1,1]){const c=new T.Mesh(g,m);c.userData.cote=s;c.userData.ombre=false;c.renderOrder=4;phares.add(c);}phares.visible=false;scene.add(phares);
+ const lg=cone(.22,2.6,4.9);lg.rotateX(Math.PI/2);
+ cones=new T.InstancedMesh(lg,matFaisceau(.2,'#ffbc72'),16);cones.userData.ombre=false;cones.frustumCulled=false;cones.renderOrder=4;cones.count=0;cones.visible=false;scene.add(cones);
+ G.render.sansReflet.push(phares,cones);}
+function faisceaux(px,pz,cam,meteo,night){const gm=G.game,P=gm&&gm.P,car=P&&P.car,y=P?P.y||0:0;
+ const d=U.uSunD.value;rempli.target.position.set(px,0,pz);rempli.position.set(px-d.x*60,45,pz-d.z*60);rempli.intensity=(1-night)*.95;
+ /* appoint : on distingue les personnages la nuit */
+ const c=cam.position||cam,dx=c.x-px,dz=c.z-pz,l=Math.hypot(dx,dz)||1;appoint.position.set(px+dx/l*2.2,y+3,pz+dz/l*2.2);appoint.intensity=night*14;
+ const nuit=clamp(night*1.4+(meteo==='brume'?.8:meteo==='pluie'?.5:0),0,1),allume=car&&nuit>.3&&car.def&&car.def.type!=='kart';
+ phares.visible=!!allume;if(spot)spot.intensity=allume?900*nuit:0;
+ if(allume){const fx=Math.sin(car.ang),fz=Math.cos(car.ang),L=(car.v&&car.v.len||4)/2,w=(car.v&&car.v.wid||2)/2-.35,hy=(car.def.type==='boat'?-.3:.68);
+  phares.children[0].material.uniforms.k.value=.17+(meteo==='brume'?.22:meteo==='pluie'?.14:0);
+  for(const q of phares.children){const s=q.userData.cote;q.position.set(car.x+fx*(L-.1)+fz*w*s,hy,car.z+fz*(L-.1)-fx*w*s);q.rotation.set(.045,car.ang,0,'YXZ');}
+  if(spot){spot.position.set(car.x+fx*(L+.1),1,car.z+fz*(L+.1));spot.target.position.set(car.x+fx*(L+14),0,car.z+fz*(L+14));}}
+ const halo=night*(meteo==='brume'?1:meteo==='pluie'?.75:.28),pts=G.render.lampes;cones.visible=halo>.05&&!!pts;
+ if(cones.visible){cones.material.uniforms.k.value=.2*halo;if((compteCones++%15)===0){const pres=[];for(let i=0;i<pts.length;i+=3){const d=(pts[i]-px)**2+(pts[i+2]-pz)**2;if(d<75*75)pres.push([d,i]);}pres.sort((a,b)=>a[0]-b[0]);
+   const m=new T.Matrix4(),n=Math.min(16,pres.length);for(let k=0;k<n;k++){const i=pres[k][1];cones.setMatrixAt(k,m.makeTranslation(pts[i],pts[i+1],pts[i+2]));}cones.count=n;cones.instanceMatrix.needsUpdate=true;}}}
 
 /* ombres « PCSS » : nettes au pied de l'objet, de plus en plus floues en s'éloignant */
 function ombresDouces(){const C=T.ShaderChunk;if(C.pcss)return;C.pcss=true;
@@ -70,7 +113,7 @@ function ombresDouces(){const C=T.ShaderChunk;if(C.pcss)return;C.pcss=true;
    float ph=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853;mat2 rot=mat2(cos(ph),sin(ph),-sin(ph),cos(ph));
    float zr=shadowCoord.z,bl=0.,nb=0.,cherche=shadowRadius*.13;
    for(int i=0;i<10;i++){float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+rot*vogel(i,10)*cherche));if(d<zr){bl+=d;nb+=1.;}}
-   if(nb>.5){float pen=clamp((zr-bl/nb)*shadowRadius,1./shadowMapSize.x,cherche*1.5);float s=0.;for(int i=0;i<18;i++)s+=texture2DCompare(shadowMap,shadowCoord.xy+rot*vogel(i,18)*pen,zr);shadow=s/18.;}
+   if(nb>.5){float pen=clamp((zr-bl/nb)*shadowRadius,1./shadowMapSize.x,cherche*1.5);float s=0.;for(int i=0;i<26;i++)s+=texture2DCompare(shadowMap,shadowCoord.xy+rot*vogel(i,26)*pen,zr);shadow=s/26.;}
   #elif defined( SHADOWMAP_TYPE_PCF )`);}
 
 /* carrosseries (actors.js) : on remplace leur matériau par un matériau physique — chrome presque lisse,
@@ -118,7 +161,8 @@ function ambiance(dt,time,cam,px,pz,meteo,night){
  if(P.ombre&&cam.getWorldDirection){const R=P.portee,pas=2*R/P.ombre*8;cam.getWorldDirection(f);
   const cx=Math.round((px+f.x*R*.45)/pas)*pas,cz=Math.round((pz+f.z*R*.45)/pas)*pas;sun.target.position.set(cx,0,cz);sun.position.set(cx+d.x*140,d.y*140,cz+d.z*140);}
  else sun.position.copy(d);
- const c=cam.position||cam;sky.position.set(c.x,0,c.z);}
+ const c=cam.position||cam;sky.position.set(c.x,0,c.z);
+ faisceaux(px,pz,cam,meteo,night);}
 
 /* ---------- images intermédiaires ---------- */
 let W0=0,H0=0,rtMain=null,rtBloom=[],rtRefl=null,rtEau=null,rtAO=null,rtRay=null;
@@ -231,7 +275,7 @@ function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%6)===0)omb
  F.aok.value=0;if(rtAO&&D){const u=occl.uniforms;u.tD.value=D;u.invP.value.copy(cam.projectionMatrixInverse);u.px.value.set(1/rtAO.width,1/rtAO.height);u.ech.value=cam.projectionMatrix.elements[0]*.5;passe(occl,rtAO,true);F.tAO.value=rtAO.texture;F.aok.value=1-U.uNight.value*.4;F.pao.value.set(1.2/rtAO.width,1.2/rtAO.height);}
  /* rayons de soleil */
  F.rk.value=0;if(rtRay&&D){sp.copy(U.uSunD.value).multiplyScalar(500).add(cam.position).project(cam);cam.getWorldDirection(fwd);const face=fwd.dot(U.uSunD.value);
-  const k=(.12+soirK*.55+brume*.9)*(1-U.uNight.value)*clamp(face*2,0,1)*(1-U.uWet.value*.8);
+  const k=(.08+soirK*.24+brume*.7)*(1-U.uNight.value)*clamp(face*2,0,1)*(1-U.uWet.value*.8);
   if(k>.02&&Math.abs(sp.x)<1.6&&Math.abs(sp.y)<1.6){const u=rayons.uniforms;u.tD.value=D;u.t.value=rtMain.texture;u.sol.value.set(sp.x*.5+.5,sp.y*.5+.5);u.ratio.value=W0/H0;u.n.value=P.rayons;passe(rayons,rtRay,true);F.tR.value=rtRay.texture;F.rk.value=k;}}
  /* flou de mouvement en conduisant */
  const auto_=G.game&&G.game.P.car,v=auto_?Math.hypot(auto_.vx||0,auto_.vz||0):0;
