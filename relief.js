@@ -111,14 +111,14 @@ function lointain(scene){const niv=G.qualite.niveau,fin=niv==='high',R=rng(515),
  im.count=i;im.userData.ombre=false;im.computeBoundingSphere();scene.add(im);}
 
 /* ---------- touffes d'herbe autour du joueur ---------- */
-let herbe=null,cx=1e9,cz=1e9,pres=null,carres=[],rayon=0;
+let herbe=null,cx=1e9,cz=1e9,pres=null,carres=[],interdits=[],rayon=0;
 const PAS=.78;
 function touffe(){const R=rng(31),p=[],n=[],c=[],bas=new T.Color('#3d4a1c'),haut=new T.Color('#b9b864');
  for(let k=0;k<7;k++){const a=R()*6.283,r=R()*.22,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.16+R()*.22,w=.018+R()*.016,pa=R()*6.283,pl=.04+R()*.13,ox=Math.cos(pa+1.57)*w,oz=Math.sin(pa+1.57)*w;
   p.push(x-ox,0,z-oz,x+ox,0,z+oz,x+Math.cos(pa)*pl,h,z+Math.sin(pa)*pl);
   for(const t of[bas,bas,haut])c.push(t.r,t.g,t.b);for(let i=0;i<3;i++)n.push(Math.cos(pa)*.3,.95,Math.sin(pa)*.3);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g;}
-function herbes(scene,rects,proches){carres=rects;pres=proches;const N=G.qualite.profil.herbe;cx=1e9;
+function herbes(scene,rects,proches,non){interdits=non||[];carres=rects;pres=proches;const N=G.qualite.profil.herbe;cx=1e9;
  if(herbe){scene.remove(herbe);herbe.dispose();herbe=null;}
  if(!N)return;
  const m=habiller(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9}),{cle:'herbe',trans:true,recto:true,
@@ -127,6 +127,7 @@ function herbes(scene,rects,proches){carres=rects;pres=proches;const N=G.qualite
   vs:'uniform float uTime;\n'});
  G.render.suivre(m,.7);herbe=new T.InstancedMesh(touffe(),m,N);herbe.userData.ombre=false;herbe.receiveShadow=true;herbe.frustumCulled=false;herbe.count=0;rayon=Math.sqrt(N/Math.PI)*PAS*1.3;scene.add(herbe);G.render.sansReflet.push(herbe);}
 function herbeIci(x,z){if(z>1328)return z>1334&&vn(x/8.7,z/6.1)>.56&&libre(x,z)>2?H(x,z)-.001:-1;if(H(x,z)>0||(z<287&&x>7&&x<1589&&libre(x,z)>1))return H(x,z);
+  for(const r of interdits)if(x>r[0]-.2&&x<r[2]+.2&&z>r[1]-.2&&z<r[3]+.2)return -1;
  for(const r of carres)if(x>r[0]+.3&&x<r[2]-.3&&z>r[1]+.3&&z<r[3]-.3)return r[4];return -1;}
 function update(px,pz){const c=BRUME.uBrumeC.value;if(!herbe||Math.hypot(px-cx,pz-cz)<2.5)return;cx=px;cz=pz;
  const n=Math.ceil(rayon/PAS),i0=Math.round(px/PAS),j0=Math.round(pz/PAS),N=herbe.instanceMatrix.count,m=new T.Matrix4(),q=new T.Quaternion(),Y=new T.Vector3(0,1,0),po=new T.Vector3(),sc=new T.Vector3(),col=new T.Color();let k=0;
