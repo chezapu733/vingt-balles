@@ -1,0 +1,27 @@
+/* La Combine : intérieurs, barre d'aménagement, application « Affaires » */
+body.indoor #mini,body.indoor #hp,body.indoor #bJump,body.indoor #bHit,body.indoor #bDodge,body.indoor #bWeap,body.indoor #clock,body.indoor #stars,body.indoor #wstate,body.indoor #speed{display:none!important}
+body.editing #stickZone,body.editing #stick,body.editing #bAct,body.editing #lEdit,body.editing #lExit,body.editing #tut{display:none!important}
+body:not(.indoor) #lExit,body:not(.indoor) #lEdit,body:not(.indoor) #lbar,body:not(.indoor) #llab{display:none!important}
+body.indoor #obj{max-width:calc(100% - 300px)}
+#lExit{left:calc(8px + var(--sl));top:calc(8px + var(--st));border-color:#35e08a!important;z-index:3}
+#lEdit{right:calc(18px + var(--sr));bottom:calc(18px + var(--sb))}
+body.lefty #lEdit{right:auto;left:calc(18px + var(--sl))}
+#llab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#llab span{position:absolute;left:0;top:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:2px 8px;font-size:calc(12px*var(--ts));font-weight:700;white-space:nowrap}
+#llab span.ok{border-color:#35e08a;color:#8dffb4}
+#lbar{position:absolute;left:calc(6px + var(--sl));right:calc(6px + var(--sr));bottom:calc(6px + var(--sb));display:flex;gap:6px;align-items:center;justify-content:flex-end;pointer-events:none}
+#lbar:empty{display:none}
+#hud #lbar button{pointer-events:auto;font-size:13px;padding:8px 11px;touch-action:manipulation}
+#lbar .btn.alt{background:var(--bg);border:1px solid var(--line)}
+.ltray{display:flex;gap:6px;overflow-x:auto;margin-right:auto;min-width:0;pointer-events:auto;touch-action:pan-x}
+#hud .ltray button{flex:none;border-color:var(--gold);touch-action:pan-x}
+body.editing #toasts{bottom:calc(62px + var(--sb))}
+.ltabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none}
+.ltabs .btn{font-size:13px;padding:6px 4px;min-height:40px;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:700px){.ltabs{grid-template-columns:repeat(6,1fr)}.ltabs .btn{font-size:12px}}
+.lbar{display:block;text-decoration:none;height:7px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden;margin-top:5px}
+.lbar i{display:block;height:100%;background:var(--cyan)}
+.lorder{flex-wrap:wrap}.lorder .tx{flex-basis:100%}.lorder .btn{margin-left:auto}.lorder .btn~.btn{margin-left:0}
+#bPhone{position:relative}
+#bPhone.lnotif::after{content:"";position:absolute;right:-3px;top:-3px;width:13px;height:13px;border-radius:50%;background:#ff3b5c;border:2px solid #fff}
+@media (max-width:600px){#panel .row{flex-wrap:wrap}#panel .row .tx{min-width:150px}#lbar .btn{padding:6px 8px}}
