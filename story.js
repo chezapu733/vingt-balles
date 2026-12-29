@@ -391,7 +391,7 @@ let monde='';
 function refreshWorld(){if(!GM()||!GM().scene)return;const c=chapter(),f=F(),casse=S().story>MAIN.findIndex(m=>m.id==='casse');const cle=[c,f.varga,f.gang,f.momo,f.heist,f.malik,f.end,f.rendu,casse].join('|');if(cle===monde)return;monde=cle;
  for(const d of decos)GM().scene.remove(d.grp);decos=[];
  const fini=!!f.end;
- if(!fini){panneau(PL().gare.x+3,712,0,'KROSS','Votre quartier, en mieux','#8b5cf6','#ffffff','« Kross Développement : votre quartier, en mieux. » La femme de l\'affiche sourit beaucoup.');
+ if(!fini){aCote('gare',7,'KROSS','Votre quartier, en mieux','#8b5cf6','#ffffff','« Kross Développement : votre quartier, en mieux. » La femme de l\'affiche sourit beaucoup.');
   if(c>=3){aCote('epicerie',-7,'PROJET VITRINE','Bientôt ici : un parking','#ffd166','#14151c','Projet Vitrine. En petit : « démolition prévue, relogement non prévu ».');aCote('chezzo',8,'À VENDRE','Vendu · Kross','#ffffff','#e8313f','La maison d\'à côté est partie. La famille aussi.');aCote('dart',-7,'EXPULSION','Avis · Projet Vitrine','#e8313f','#ffffff','Un avis d\'expulsion. Quelqu\'un a dessiné une moustache à Kross.');}
   if(c>=5)aCote('kebab',7,'FERMÉ','Décision Kross Immobilier','#14151c','#ffd166','Ta photo du kebab est agrafée à l\'arrêté. Cadrage impeccable.');}
  if(f.varga==='give'&&c<5){aCote('banque',-7,'DISPARU','Sami · 24 ans · appelez sa mère','#ffffff','#14151c','Sami. Vu pour la dernière fois près de la banque, le jour de ta photo.');aCote('epicerie',7,'DISPARU','Avez-vous vu Sami ?','#ffffff','#14151c','La mère de Sami en a collé partout.');}
