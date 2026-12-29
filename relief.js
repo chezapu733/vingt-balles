@@ -53,7 +53,7 @@ function feuillage(mat,cle){return habiller(mat,{cle:'feuille'+cle,trans:true,re
 
 /* ---------- collines lointaines ---------- */
 function L(x,z){const dn=-z,dw=-x-90,e=Math.max(dn,dw);if(e<=0)return x<0&&z>0?-4:0;
- let h=lisse(0,70,e)*(5+16*vn(x/55,z/55))+lisse(50,430,e)*(30+215*crete(x/290+4,z/290))+(crete(x/48,z/48+9)-.45)*13*lisse(8,110,e);
+ let h=lisse(0,70,e)*(5+16*vn(x/55,z/55))+lisse(50,430,e)*(30+135*crete(x/340+4,z/340))+(crete(x/48,z/48+9)-.45)*13*lisse(8,110,e);
  if(z>1250)h*=1-lisse(1250,1500,z)*.75;return Math.max(-4,h);}
 function grille(xs,zs){const p=[],n=[],idx=[],nx=xs.length;
  for(const z of zs)for(const x of xs){const h=L(x,z);p.push(x,h-.05,z);const e=4,gx=(L(x+e,z)-L(x-e,z))/(2*e),gz=(L(x,z+e)-L(x,z-e))/(2*e),l=Math.hypot(gx,1,gz);n.push(-gx/l,1/l,-gz/l);}
@@ -79,7 +79,7 @@ function matTerrain(roche){const m=new T.MeshStandardMaterial({roughness:.93,met
    vec3 herbe=texture2D(tC,vMonde.xz/13.).rgb*vec3(.5,.95,.42)*(.55+.9*texture2D(tC,vMonde.zx/97.).g*1.6);
    float pente=${roche?'1.':'clamp(smoothstep(.9,.66,nw.y)+smoothstep(75.,150.,vMonde.y+gros*30.)*.8,0.,1.)'};
    diffuseColor.rgb=mix(herbe,roc*(.65+.55*gros),pente);
-   float neige=${roche?'0.':'smoothstep(158.,182.,vMonde.y+gros*34.)*smoothstep(.45,.75,nw.y)'};
+   float neige=${roche?'0.':'smoothstep(132.,170.,vMonde.y+gros*34.)*.7*smoothstep(.45,.75,nw.y)'};
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.85,.9),neige);`],
   ['normal_fragment_maps',`{vec2 nm=texture2D(tN,vMonde.xz/15.).rg*2.-1.,nm2=texture2D(tN,vec2(vMonde.x+vMonde.z,vMonde.y)/11.).rg*2.-1.;
    vec3 wn=normalize(normalize(vNw)+vec3(nm.x+nm2.x*.6,nm2.y*.5,-nm.y)*pente*(1.-neige*.8));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`]]});}

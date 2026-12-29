@@ -452,7 +452,10 @@ function tour(x0,z0,x1,z1,h,base,nc,nc2){const c=chunk((x0+x1)/2,(z0+z1)/2),b=ci
 }
 /* construit « pour rien » : les tirages au sort restent les mêmes, rien n'est posé (la rue de référence prend la place) */
 function muet(){const n=[ladders.length,trunks.length,builds.length,lampPts.length];silence=true;return()=>{ladders.length=n[0];trunks.length=n[1];builds.length=n[2];lampPts.length=n[3];silence=false;};}
-function building(lot,kind,colorOverride,R){curB={id:builds.length+1,x0:lot.x0,z0:lot.z0,x1:lot.x1,z1:lot.z1,bays:[],mesh:null};builds.push(curB);const h=shape(lot,kind,colorOverride,R);curB=null;return h;}
+function building(lot,kind,colorOverride,R){curB={id:builds.length+1,x0:lot.x0,z0:lot.z0,x1:lot.x1,z1:lot.z1,bays:[],mesh:null};builds.push(curB);
+ /* devant les commerces et les immeubles : un parvis dallé jusqu'au trottoir (les maisons gardent leur jardin) */
+ if(kind==='shop'||kind==='flats'||kind==='tower'){herbeNon.push([lot.x0,lot.z0,lot.x1,lot.z1]);B((lot.x0+lot.x1)/2,(lot.z0+lot.z1)/2,'side').flat(lot.x0,lot.z0,lot.x1,lot.z1,.062,col('#b9bcc4'),4);}
+ const h=shape(lot,kind,colorOverride,R);curB=null;return h;}
 /* ---------- silhouettes : toits encombrés, combles, oriels, balcons, tourelles d'angle.
    Tirage à part (le plan de la ville ne bouge pas) ; rien ne change au sol ni dans les collisions. ---------- */
 const BRIQUES=['#8d5443','#a0624a','#7a4a3c'],ZINC=['#8b949c','#6f7780','#9aa0a4','#7c6a62'];
@@ -598,7 +601,7 @@ function quais(F){const pts=pointsDeJeu(),touche=(r,m)=>pts.some(p=>p[0]>r.x0-m&
      const cx=b-13,cz=z(8);p.box(cx,0,cz-1.3,cx+7,2.7,cz+1.3,soft(col(F()<.5?'#2f7fd9':'#d9483b'),.25),0,true,{layer:LY.container,fit:1,ao:.75});addBox(cx,cz-1.3,cx+7,cz+1.3,2.7);
      for(const[u,v,s]of[[a+6,9,4.5],[a+11,7,3],[mx+10,prof-6,5]]){p.geo(GEO.cone,mtx(u,s*.2,z(v),s,s*.4,s),col('#c2a878'));addBox(u-s*.25,z(v)-s*.25,u+s*.25,z(v)+s*.25,s*.25);}
      for(let x=mx-3.5;x<mx+4;x+=2.4)meuble('concrete_road_barrier',x,z(3.5),0,1);lampadaire(mx-5,z(2),0);}
-    else{/* un point de mission : on laisse la place libre, sans volume ; le dallage rejoint les trottoirs */sol(a-.6,0,b+.6,prof,.07,'#e6d2a8');for(const u of[a+2,b-2])meuble('planter_box_01',u,z(1),0,1.2);}
+    else{/* un point de mission : on laisse la place libre, sans volume ; le dallage rejoint les trottoirs */sol(a-.6,0,b+.6,prof,.07,'#b9bcc4');for(const u of[a+2,b-2])meuble('planter_box_01',u,z(1),0,1.2);}
     if(rendu)rendu();}}}}
 
 /* gare routière : abri vitré, banc à lattes et car aux angles arrondis */
