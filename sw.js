@@ -1,6 +1,8 @@
 /* réseau d'abord : les mises à jour arrivent toutes seules ; la copie sert hors connexion */
+/* les sons ont leur propre cache : un fichier manquant ne bloque rien */
+const SONS_CACHE='vingt-balles-son-v1',SONS=['index.json','fx.mp3',...['menu','jour','nuit','poursuite','mission','boum'].map(n=>'m_'+n+'.mp3'),...['rue','foule','circulation','pluie','mer','canal','nuit','parc','neon','atelier'].map(n=>'a_'+n+'.mp3'),...['car','sport','heavy','moto','scooter','kart','boat'].flatMap(n=>['v_'+n+'1.mp3','v_'+n+'2.mp3']),'v_sirene.mp3','v_pneus.mp3'].map(f=>'assets/son/'+f);
 const CACHE='vingt-balles-v8',FILES=['./','index.html','style.css','three.min.js','peerjs.min.js','core.js','audio.js','fx.js','conduite.js','models.js','tex.js','world.js','persos.js','actors.js','game.js','story.js','labo.js','labo_int.js','labo_story.js','labo_jour.js','labo.css','events.js','ui.js','mobile.js','net.js','main.js','manifest.webmanifest','icon-192.png','icon-512.png'];
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('vingt-balles')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));caches.open(SONS_CACHE).then(c=>Promise.allSettled(SONS.map(f=>c.match(f).then(r=>r||c.add(f)))));});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('vingt-balles')&&n!==CACHE&&n!==SONS_CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
- e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(k=>k.put(e.request,c));}return r;}).catch(()=>caches.match(e.request,{ignoreSearch:true})));});
+ e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok){const c=r.clone();caches.open(e.request.url.includes('/assets/son/')?SONS_CACHE:CACHE).then(k=>k.put(e.request,c));}return r;}).catch(()=>caches.match(e.request,{ignoreSearch:true})));});

@@ -200,7 +200,7 @@ function bind(){const I=GM().input;
  addEventListener('contextmenu',e=>e.preventDefault());}
 let kb=false;
 function act(){if(ctx0)ctx0.run();else if(GM().P.car)G.mobile.tryExit();}
-function nextWeapon(){const w=S().weapons,i=w.indexOf(S().weapon);if(w.length<2)return;equip(w[(i+1)%w.length]);click();toast(G.weapon(S().weapon).icon+' '+G.weapon(S().weapon).name);}
+function nextWeapon(){const w=S().weapons,i=w.indexOf(S().weapon);if(w.length<2)return;equip(w[(i+1)%w.length]);G.audio.play('equip');toast(G.weapon(S().weapon).icon+' '+G.weapon(S().weapon).name);}
 function readInput(){const I=GM().input,k=keys,x=((k.KeyD||k.ArrowRight)?1:0)-((k.KeyA||k.KeyQ||k.ArrowLeft)?1:0),y=((k.KeyS||k.ArrowDown)?1:0)-((k.KeyW||k.KeyZ||k.ArrowUp)?1:0);
  const pd=G.mobile.pad;
  if(x||y){kb=true;const s=k.ShiftLeft||k.ShiftRight?.6:1;I.mx=x*s;I.my=y*s;}else if(pd.x||pd.y){kb=true;I.mx=pd.x;I.my=pd.y;}else if(kb){kb=false;I.mx=I.my=0;}
