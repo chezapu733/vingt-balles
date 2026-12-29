@@ -138,7 +138,7 @@ function policeUpdate(dt){blockUpdate();if(!state.wanted){state.arrest=0;state.p
  const near=state.mode==='chase'&&(peds.some(p=>p.role==='cop'&&p.state!=='down'&&dist(p.x,p.z,P.x,P.z)<2.4)||(P.car&&cars.some(c=>c.kind==='police'&&dist(c.x,c.z,P.x,P.z)<4.6)));
  if(near&&!swimming()&&!(P.iframes>0)&&Math.abs(P.speed)<1.8&&P.y<1){state.arrest+=dt;if(state.arrest>1.7)busted();}else state.arrest=Math.max(0,state.arrest-dt*2);}
 const searchTime=()=>14+state.wanted*5;
-function busted(){const fine=Math.min(S().money,Math.round(40*state.wanted+S().money*.08));S().money-=fine;G.crime('Arrestation');setWanted(0);exitCar(true);const q=WD().PLACES.police;tp(q.x,q.z);G.story.emit('fail','Arrêté par la police');ui().banner('ARRÊTÉ','Amende : '+euro(fine),'bad');G.audio.play('lose');G.persist();}
+function busted(){const fine=Math.min(S().money,Math.round(40*state.wanted+S().money*.08));S().money-=fine;G.crime('Arrestation');setWanted(0);G.labo&&G.labo.busted();exitCar(true);const q=WD().PLACES.police;tp(q.x,q.z);G.story.emit('fail','Arrêté par la police');ui().banner('ARRÊTÉ','Amende : '+euro(fine),'bad');G.audio.play('lose');G.persist();}
 function hurt(d){if(P.dead)return;P.hp-=d;P.hurtT=0;ui().flash();if(!P.car&&!swimming()&&!P.climb){meCh.flash(.1);if(!P.pending)meCh.play(Math.random()<.5?'hitHead':'hitSide',.4);ui().shake(.15);G.audio.play('oof');}if(P.hp<=0){P.dead=true;P.pending=null;if(!P.car)meCh.play('fall');const fee=Math.min(S().money,Math.round(50+S().money*.06));S().money-=fee;G.story.emit('fail','Tu es tombé K.O.');ui().banner('K.O.','Frais d\'hôpital : '+euro(fee),'bad');
   setTimeout(()=>{setWanted(0);exitCar(true);const q=WD().PLACES.hopital;tp(q.x,q.z);meCh.stop();P.hp=100;P.dead=false;G.persist();},1800);}}
 
@@ -397,6 +397,8 @@ function cameraUpdate(dt){const c=P.car;cam.drag+=dt;
  G.fx.speedLines(camera,c?clamp((Math.abs(c.speed)-24)/28,0,1):0,dt);G.fx.update(dt,camera);}
 
 function update(dt){
+ /* à l'intérieur d'un local de la Combine, la ville attend */
+ if(G.labo&&G.labo.inside){G.laboInt.step(dt);return;}
  if(state.hitstop>0){state.hitstop-=dt;dt*=.2;}
  state.clock+=dt;state.time=(state.time+dt/60)%24;G.vehicles.ambient(WD().night);
  if(P.cool>0)P.cool-=dt;P.hurtT+=dt;if(P.hurtT>7&&P.hp<100&&!P.dead)P.hp=Math.min(100,P.hp+dt*3);
@@ -420,11 +422,12 @@ function update(dt){
  policeUpdate(dt);populate(dt);
  for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.t-=dt;if(t.t<=0){scene.remove(t.l);t.l.geometry.dispose();tracers.splice(i,1);}}
  G.story.update(dt);
+ G.labo&&G.labo.update(dt);
  cameraUpdate(dt);
  G.audio.update(soundState(dt));
 }
 
-function init(sc,cm,rd){scene=sc;camera=cm;renderer=rd;G.fx.init(scene,renderer);makeMe();}
+function init(sc,cm,rd){scene=sc;camera=cm;renderer=rd;G.fx.init(scene,renderer);G.laboInt&&G.laboInt.attach(renderer,scene);makeMe();}
 /* véhicules posés dans le monde */
 function seedVehicles(){const L=WD().PLACES,park=(id,x,z,a,opt)=>addCar(id,x,z,a,opt);
  park('zig',L.chezzo.x+4,L.chezzo.z+3.2,Math.PI/2,{owned:true,color:'#ff7a45'});
