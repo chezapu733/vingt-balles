@@ -393,7 +393,7 @@ function tree(x,z,s,type,R){const b=B(x,z,'plain'),c=chunk(x,z);trunks.push({x,z
  addBox(x-.3,z-.3,x+.3,z+.3,4);}
 /* mobilier de rue : posé contre les façades et au pied des lampadaires (sans collision) */
 const Rm=rng(9137);
-function meuble(nom,x,z,ry,s){const k=G.assets.kit;if(k)pose(chunk(x,z),'mob',k['m_'+nom],x,.06,z,s||1,ry,col('#ffffff'));}
+function meuble(nom,x,z,ry,s){const k=G.assets.kit;if(k&&!G.rue.reserve(x,z))pose(chunk(x,z),'mob',k['m_'+nom],x,.06,z,s||1,ry,col('#ffffff'));}
 function meubles(ix0,iz0,ix1,iz1){const NOMS=['painted_wooden_bench','metal_trash_can','utility_box_02','planter_box_01','planter_box_01','fire_hydrant'];
  for(const[ax,az,dx,dz,ry]of[[ix0,iz0+.45,1,0,Math.PI],[ix0,iz1-.45,1,0,0],[ix0+.45,iz0,0,1,-Math.PI/2],[ix1-.45,iz0,0,1,Math.PI/2]]){const len=dx?ix1-ix0:iz1-iz0;
   for(let u=5+Rm()*9;u<len-4;u+=13+Rm()*19)meuble(NOMS[Rm()*NOMS.length|0],ax+dx*u,az+dz*u,ry+(Rm()-.5)*.15);}}
@@ -451,7 +451,7 @@ function tour(x0,z0,x1,z1,h,base,nc,nc2){const c=chunk((x0+x1)/2,(z0+z1)/2),b=ci
  if(S()<.4){const p=pts[S()*pts.length|0];neon.box(p[0]-.14,base+.4,p[1]-.14,p[0]+.14,h-.4,p[1]+.14,nc);}
 }
 /* construit « pour rien » : les tirages au sort restent les mêmes, rien n'est posé (la rue de référence prend la place) */
-function muet(){const n=[ladders.length,trunks.length,builds.length,lampPts.length];silence=true;return()=>{ladders.length=n[0];trunks.length=n[1];builds.length=n[2];lampPts.length=n[3];silence=false;};}
+function muet(){const n=[ladders.length,trunks.length,builds.length,lampPts.length,signs.length];silence=true;return()=>{ladders.length=n[0];trunks.length=n[1];builds.length=n[2];lampPts.length=n[3];signs.length=n[4];silence=false;};}
 function building(lot,kind,colorOverride,R){curB={id:builds.length+1,x0:lot.x0,z0:lot.z0,x1:lot.x1,z1:lot.z1,bays:[],mesh:null};builds.push(curB);
  /* devant les commerces et les immeubles : un parvis dallé jusqu'au trottoir (les maisons gardent leur jardin) */
  if(kind==='shop'||kind==='flats'||kind==='tower'){herbeNon.push([lot.x0,lot.z0,lot.x1,lot.z1]);B((lot.x0+lot.x1)/2,(lot.z0+lot.z1)/2,'side').flat(lot.x0,lot.z0,lot.x1,lot.z1,.062,col('#b9bcc4'),4);}
