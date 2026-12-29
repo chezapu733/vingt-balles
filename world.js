@@ -562,7 +562,7 @@ function quais(F){const pts=pointsDeJeu(),touche=(r,m)=>pts.some(p=>p[0]>r.x0-m&
      const cx=b-13,cz=z(8);p.box(cx,0,cz-1.3,cx+7,2.7,cz+1.3,soft(col(F()<.5?'#2f7fd9':'#d9483b'),.25),0,true,{layer:LY.container,fit:1,ao:.75});addBox(cx,cz-1.3,cx+7,cz+1.3,2.7);
      for(const[u,v,s]of[[a+6,9,4.5],[a+11,7,3],[mx+10,prof-6,5]]){p.geo(GEO.cone,mtx(u,s*.2,z(v),s,s*.4,s),col('#c2a878'));addBox(u-s*.25,z(v)-s*.25,u+s*.25,z(v)+s*.25,s*.25);}
      for(let x=mx-3.5;x<mx+4;x+=2.4)meuble('concrete_road_barrier',x,z(3.5),0,1);lampadaire(mx-5,z(2),0);}
-    else{/* un point de mission : on laisse la place libre, sans volume ; le dallage rejoint les trottoirs */sol(a-.6,0,b+.6,prof,.07,'#e6d2a8');for(const u of[a+2,b-2])meuble('planter_box_01',u,z(1),0,1.2);}}}}}
+    else{/* un point de mission : on laisse la place libre, sans volume ; le dallage rejoint les trottoirs */sol(a-.6,0,b+.6,prof,.07,'#b9bcc4');for(const u of[a+2,b-2])meuble('planter_box_01',u,z(1),0,1.2);}}}}}
 
 /* gare routière : abri vitré, banc à lattes et car aux angles arrondis */
 function gare(){const p=B(398,706,'plain'),n=B(398,706,'neon'),metal=col('#2b2f37'),clair=col('#c9ccd1'),bois=col('#8a5a34'),verre=col('#5d7584');
