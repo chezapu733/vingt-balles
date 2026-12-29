@@ -11,8 +11,11 @@ const clic=()=>{G.audio.init();G.audio.play('click');};
 const bouton=(cls,html,run)=>{const b=el('button',cls,html);b.onclick=()=>{clic();run();};return b;};
 const btn=(icone,texte,run,alt)=>bouton('btn'+(alt?' alt':''),(icone?IC().svg(icone):'')+`<span>${esc(texte)}</span>`,run);
 
-/* ---------- le mode histoire est-il terminé ? (une seule réponse pour tout le jeu) ---------- */
-function histoireFinie(){const f=S().flags||{};return!!f.end&&!ST().nextMain();}
+/* ---------- le mode histoire est-il terminé ? (une seule réponse pour tout le jeu) ----------
+   Il y a deux histoires : la campagne (fin choisie dans flags.end, puis épilogue) et la Combine,
+   dont les chapitres jouables se terminent par G.save.combineFinie. Finir l'une des deux suffit. */
+const campagneFinie=()=>!!(S().flags||{}).end&&!ST().nextMain();
+const histoireFinie=()=>campagneFinie()||!!S().combineFinie;
 G.histoireFinie=histoireFinie;
 
 /* ---------- qualité des graphismes ---------- */
@@ -27,8 +30,8 @@ const invitation=(new URLSearchParams(location.search).get('g')||'').toUpperCase
 let invite=invitation.length===4?invitation:'';
 const perso=()=>!!(S().look&&S().name);
 function entree(sel,icone,titre,sous,fin){$(sel).innerHTML=IC().svg(icone)+`<span class="tx"><b>${esc(titre)}</b><small>${esc(sous)}</small></span>`+IC().svg(fin||'right','fin');}
-function titre(){if(!pret)return;const fini=histoireFinie(),ch=ST().chapter(),nom=ST().CHAPTERS[ch];
- entree('#tplay','book','Histoire',!perso()?'Débarque avec 20 € en poche':fini?'Terminée : épilogue et défis':S().story?`Continuer : chapitre ${ch}${nom?', '+nom:''}`:'Continuer','play');
+function titre(){if(!pret)return;const fini=histoireFinie(),campagne=campagneFinie(),ch=ST().chapter(),nom=ST().CHAPTERS[ch];
+ entree('#tplay','book','Histoire',!perso()?'Débarque avec 20 € en poche':campagne?'Terminée : épilogue et défis':S().story?`Continuer : chapitre ${ch}${nom?', '+nom:''}`:'Continuer','play');
  entree('#tfree','city','Jeu libre',fini?'La ville est à toi':'Termine l\'histoire pour débloquer',fini?'right':'lock');
  $('#tfree').classList.toggle('locked',!fini);$('#tfree').setAttribute('aria-disabled',!fini);
  const n=G.net.players.size+1;entree('#tjoin','people','Entre amis',G.net.code&&!G.net.busy?`Partie ${G.net.code} en cours · ${n} joueur${n>1?'s':''}`:'Créer ou rejoindre une partie');

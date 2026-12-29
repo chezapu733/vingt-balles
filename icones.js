@@ -138,8 +138,13 @@ const nameOf=s=>{if(!s)return null;if(D[s])return s;RE.lastIndex=0;const m=RE.ex
 function svg(name,cls){const d=D[name]||D.dot,fill=d[0]==='*';return`<svg class="ic${fill?' plein':''}${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${fill?d.slice(1):d}"/></svg>`;}
 /* icône à partir d'un nom ou d'un émoji */
 const of=(s,cls)=>svg(nameOf(s)||'dot',cls);
-/* phrase : texte échappé, émojis connus remplacés par leur icône, les autres retirés */
-function rich(text){return esc(text).replace(RE,e=>{const n=EMO[base(e)];return n?svg(n,'mot'):'';}).replace(/^\s+|\s+$/g,'');}
+/* l'émoji reste dans le texte, mais caché : le contenu lisible par le code (textContent) ne change pas */
+const rempl=e=>{const n=EMO[base(e)];return`<x-emo>${e}</x-emo>`+(n?svg(n,'mot'):'');};
+/* phrase : texte échappé, émojis connus remplacés par leur icône, les autres masqués */
+function rich(text){return esc(text).replace(RE,rempl).replace(/^\s+|\s+$/g,'');}
+/* pour les écrans écrits ailleurs : remplace les émojis déjà présents dans la page */
+function convert(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),liste=[];let n;while((n=w.nextNode())){RE.lastIndex=0;if(RE.test(n.nodeValue)&&!n.parentNode.closest('x-emo,textarea,svg'))liste.push(n);}
+ for(const t of liste){const x=document.createElement('template');x.innerHTML=esc(t.nodeValue).replace(RE,rempl);t.replaceWith(x.content);}}
 const strip=text=>String(text).replace(RE,'').replace(/\s{2,}/g,' ').trim();
 /* sur un canvas : centrée en (x, y), taille s */
 const cache={};
@@ -147,5 +152,5 @@ function draw(g,name,x,y,s,color,width){const n=nameOf(name)||'dot';let p=cache[
  g.save();g.translate(x-s/2,y-s/2);g.scale(s/24,s/24);g.lineCap='round';g.lineJoin='round';if(fill){g.fillStyle=color;g.fill(p);}else{g.strokeStyle=color;g.lineWidth=width||2.2;g.stroke(p);}g.restore();}
 /* met une icône dans chaque élément marqué data-ic (les enfants existants sont gardés après) */
 function hydrate(root){(root||document).querySelectorAll('[data-ic]').forEach(e=>{e.insertAdjacentHTML('afterbegin',svg(e.dataset.ic));e.removeAttribute('data-ic');});}
-return{svg,of,rich,strip,draw,hydrate,nameOf,has:n=>!!D[n]};
+return{svg,of,rich,convert,strip,draw,hydrate,nameOf,has:n=>!!D[n]};
 })();
