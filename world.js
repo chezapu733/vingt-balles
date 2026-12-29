@@ -425,7 +425,10 @@ function tour(x0,z0,x1,z1,h,base,nc,nc2){const c=chunk((x0+x1)/2,(z0+z1)/2),b=ci
   b.face([ax+nx,y,az+nz],[bx+nx,y,bz+nz],[bx+nx,y+.16,bz+nz],[ax+nx,y+.16,az+nz],[nx*3.33,0,nz*3.33],nc,[[0,0],[1,0],[1,1],[0,1]],0,0,1);}
  if(S()<.4){const p=pts[S()*pts.length|0];neon.box(p[0]-.14,base+.4,p[1]-.14,p[0]+.14,h-.4,p[1]+.14,nc);}
 }
-function building(lot,kind,colorOverride,R){curB={id:builds.length+1,x0:lot.x0,z0:lot.z0,x1:lot.x1,z1:lot.z1,bays:[],mesh:null};builds.push(curB);const h=shape(lot,kind,colorOverride,R);curB=null;return h;}
+function building(lot,kind,colorOverride,R){curB={id:builds.length+1,x0:lot.x0,z0:lot.z0,x1:lot.x1,z1:lot.z1,bays:[],mesh:null};builds.push(curB);
+ /* devant les commerces et les immeubles : un parvis dallé jusqu'au trottoir (les maisons gardent leur jardin) */
+ if(kind==='shop'||kind==='flats'||kind==='tower'){herbeNon.push([lot.x0,lot.z0,lot.x1,lot.z1]);B((lot.x0+lot.x1)/2,(lot.z0+lot.z1)/2,'side').flat(lot.x0,lot.z0,lot.x1,lot.z1,.062,col('#b9bcc4'),4);}
+ const h=shape(lot,kind,colorOverride,R);curB=null;return h;}
 /* ---------- silhouettes : toits encombrés, combles, oriels, balcons, tourelles d'angle.
    Tirage à part (le plan de la ville ne bouge pas) ; rien ne change au sol ni dans les collisions. ---------- */
 const BRIQUES=['#8d5443','#a0624a','#7a4a3c'],ZINC=['#8b949c','#6f7780','#9aa0a4','#7c6a62'];
