@@ -62,6 +62,8 @@ function randomLook(r){r=r||Math.random;const L=G.LOOK,n=a=>Math.floor(r()*a.len
   h:+((old?.94:.95)+r()*.09).toFixed(3),w:+(.97+r()*.07).toFixed(3),bag:r()<.18?1:0,face:old?3:skin>=4?1:skin>=2&&r()<.5?2:0,build:any([0,1,1,1,2]),pat:any([0,0,0,0,0,1,1,2])};}
 const faceOf=l=>l.face!==undefined?l.face:l.skin>=4?1:l.skin===2&&l.hairC===0?2:0;
 const buildOf=l=>l.build!==undefined?l.build:l.w>1.04?2:l.w<.96?0:1;
+/* implantation des cheveux : [angle depuis l'avant, hauteur] (la même que dans tools/personnages.py) */
+const LINE=[[0,.285],[.55,.31],[.95,.37],[1.2,.5],[1.42,.46],[1.62,.47],[1.85,.6],[2.3,.7],[3.1416,.73]];
 const BAGS=['#3d5a45','#8a3b2e','#2c3e66','#22232b','#a8782f'];
 /* couleur de chaque matériau nommé par Blender */
 function palette(l){const L=G.LOOK,c=h=>C(h).clone(),dk=(x,k)=>x.clone().multiplyScalar(k);
@@ -74,7 +76,7 @@ function palette(l){const L=G.LOOK,c=h=>C(h).clone(),dk=(x,k)=>x.clone().multipl
  if(l.outfit==='mask'){pants=c('#181a22');top=c('#23252e');}
  const skin=c(L.skin[l.skin]).multiplyScalar(.94),hair=l.hairC===5?c('#b4b0aa'):c(L.hairC[l.hairC]);
  return{skin,white:c('#d6d6da'),iris:c(['#4a2c17','#2f5a78','#3f5a30','#2a1c14'][skin.r<.2?3:(l.skin+l.hairC+l.top)%4]),black:c('#0b0b0f'),hair,brow:dk(hair,l.hairC===5?.8:.45),
-  stubble:skin.clone().lerp(hair,.6),top,topD:dk(top,.74),shirt,belt:c('#15151b'),pants,shoes,sole,gold:c('#c9a043'),tie:c('#8e1d24'),pink:c('#d9458c'),cap:tissu(L.top[(l.top+3)%L.top.length]),
+  stubble:skin.clone().lerp(hair,.66),top,topD:dk(top,.74),shirt,belt:c('#15151b'),pants,shoes,sole,gold:c('#c9a043'),tie:c('#8e1d24'),pink:c('#d9458c'),cap:tissu(L.top[(l.top+3)%L.top.length]),
   beanie:tissu(L.top[(l.top+5)%L.top.length]),dark:c('#23252e'),copBlue:c('#1d3160'),bag:c(BAGS[(l.top+l.pants)%BAGS.length])};}
 /* [rugosité, métal] par matériau */
 const SURF={skin:[.58,0],top:[.9,0],topD:[.9,0],pants:[.88,0],shoes:[.42,0],sole:[.85,0],belt:[.45,0],gold:[.34,.85],hair:[.5,0],stubble:[.75,0],white:[.22,0],iris:[.12,0],black:[.14,0],dark:[.55,0],bag:[.82,0],tie:[.45,0],shirt:[.82,0]};
@@ -99,8 +101,12 @@ function pieces(l){const D=G.PERSOS,g=l.g==='f'?'f':'m',o=l.outfit,B=D.bodies[g+
 function charGeo(l){const col=palette(l),S_=pieces(l),list=S_.list,hat=l.outfit==='cop'||l.acc===2||l.acc===3,[hr,hc]=S_.head;let nv=0,ni=0;
  for(const e of list)for(const g of part(e[0])){nv+=g.p.length/3;ni+=g.i.length;}
  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),K=new Float32Array(nv*3),SF=new Float32Array(nv*3),PO=new Float32Array(nv*3),UV=new Float32Array(nv*2).fill(-1),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4),I=new (nv>65535?Uint32Array:Uint16Array)(ni);let v=0,o=0;
+ /* le cuir chevelu est teint dans la couleur des cheveux : aucune peau ne perce sous la coiffure, et les coupes rases y sont peintes */
+ const rase=l.hair===4||l.hair===5,scalp=rase?col.stubble:col.hair,surCrane=(x,y,z)=>{const dx=x/hr[0],dy=(y-hc[1])/hr[1],dz=(z-hc[2])/hr[2],d=Math.hypot(dx,dy,dz)||1,a=Math.abs(Math.atan2(dx,dz));
+  if(Math.abs(x)>hr[0]*1.03&&y<hc[1]+hr[1]*.25)return 0;/* les oreilles */
+  let k=1;while(k<LINE.length-1&&a>LINE[k][0])k++;const A=LINE[k-1],B=LINE[k],lim=lerp(A[1],B[1],clamp((a-A[0])/(B[0]-A[0]),0,1))*Math.PI;return clamp((lim-(rase?0:.06)-Math.acos(clamp(dy/d,-1,1)))*9,0,1);};
  const denim=!l.outfit&&(l.pants===1||l.pants===4),top=l.outfit==='work'?5:!l.outfit&&l.cut!==2?[1,3,4][l.pat|0]||1:1;
- for(const[src,fit,,hairy]of list){for(const g of part(src)){const c=col[g.m]||col.dark,m=g.p.length/3,sf=SURF[g.m]||[.8,0];
+ for(const[src,fit,,hairy]of list){for(const g of part(src)){const tete=g.m==='skin'&&!!g.u,c=col[g.m]||col.dark,m=g.p.length/3,sf=SURF[g.m]||[.8,0];
    const tis=g.m==='top'?top:g.m==='pants'?(denim?2:1):g.m==='hair'?6:g.m==='skin'||g.m==='white'||g.m==='iris'||g.m==='black'?0:1;
    const po=g.m==='skin'?col.brow:tis===5?{r:S_.piv.sh[1],g:0,b:0}:null;
    for(let j=0;j<m;j++){const a=(v+j)*3;let x=g.p[j*3]/1e4,y=g.p[j*3+1]/1e4,z=g.p[j*3+2]/1e4;
@@ -111,6 +117,7 @@ function charGeo(l){const col=palette(l),S_=pieces(l),list=S_.list,hat=l.outfit=
     const ao=g.a[j]/255,shade=(1-.08*Math.max(0,-N[a+1]))*ao;
     /* la peau dans l'ombre reste chaude */
     const warm=g.m==='skin'?(1-ao)*.22:0;K[a]=c.r*(shade+warm);K[a+1]=c.g*shade;K[a+2]=c.b*shade;
+    if(tete){const u=surCrane(x,y,z);if(u>0){K[a]+=(scalp.r*ao-K[a])*u;K[a+1]+=(scalp.g*ao-K[a+1])*u;K[a+2]+=(scalp.b*ao-K[a+2])*u;}}
     SF[a]=sf[0];SF[a+1]=sf[1];SF[a+2]=tis;if(po){PO[a]=po.r;PO[a+1]=po.g;PO[a+2]=po.b;}
     if(g.u){UV[(v+j)*2]=g.u[j*2]/65535;UV[(v+j)*2+1]=g.u[j*2+1]/65535;}
     const w=g.w[j*3+2]/255,q=(v+j)*4;SI[q]=g.w[j*3];SI[q+1]=g.w[j*3+1];SW[q]=1-w;SW[q+1]=w;}

@@ -736,7 +736,7 @@ def body_parts(bid,H):
                      [patch(fine([(Y(1.43),s*.11,s*.16),(Y(1.47),s*.07,s*.15)],.012),lbvh,.007,3) for s in(-1,1)])}
     zb=lambda y: Zb(0,y,lbvh)
     hy=yn-.085
-    deco['hood']={'top':ell((0,hy-.025,zb(hy)-.018),(ex(.11),.082,.040),12,7),
+    deco['hood']={'top':loft([ring(0,y,zb(y)-dz,rx,rz,14,2.4) for y,rx,rz,dz in((yn-.205,.018,.006,.000),(yn-.175,ex(.062),.014,.006),(yn-.12,ex(.105),.022,.012),(yn-.065,ex(.11),.028,.014),(yn-.035,ex(.085),.020,.004))]),
         'topD':merge([tube([(ex(-.066),yn-.035,.01),(ex(-.08),yn-.02,-.05),(0,yn-.012,zb(yn-.04)-.012),(ex(.08),yn-.02,-.05),(ex(.066),yn-.035,.01)],[.008,.016,.02,.016,.008],6),
                       tube(line([(ex(-.10),hem+.05),(ex(-.092),hem+.09),(ex(-.052),hem+.16),(ex(.052),hem+.16),(ex(.092),hem+.09),(ex(.10),hem+.05)],lbvh,.004,3),.004,3),
                       band(long,hem+.02,.042,.006)]),
@@ -856,8 +856,8 @@ def hair_styles(sk,fem):
         nr=(base-C).normalized(); tip=base+(nr+Vector((0,.45,0))).normalized()*h
         side=Vector((.017,0,0)); along=Vector((0,0,1)).cross(nr).cross(nr).normalized()*.02
         spikes.append(fix_normals(mk([base-side,base+along,base+side,base-along,tip],[[0,1,4],[1,2,4],[2,3,4],[3,0,4],[0,3,2,1]],bone=1)))
-    out[4]={'stubble':cap_hair(lambda th,ph:.0006,strand=0,edge=.0004),'hair':merge(spikes)}
-    out[5]={'stubble':cap_hair(lambda th,ph:.0012,strand=0,edge=.0004)}
+    out[4]={'hair':merge(spikes)}
+    out[5]={}      # rasé : peint sur le cuir chevelu par le jeu
     pig=[]; bands=[]
     for s in(-1,1):
         x0=s*rx*1.08
@@ -947,7 +947,7 @@ for g in 'mf':
         vis.decimate(1200)
         eyes=eyeballs(H)
         yn,ncz=H.y_neck,H.P['neck'][2]+.006
-        vis=vis.carve(lambda v: min((yn-.045-.28*(v[2]-ncz))-v[1],math.hypot(v[0],v[2]-ncz)-.066))
+        vis=vis.carve(lambda v: min((yn-.026-.28*(v[2]-ncz))-v[1],math.hypot(v[0],v[2]-ncz)-.069))
         grp={'skin':vis}; grp.update(eyes)
         occ=bvh_of([full])
         piv=H.pivots()

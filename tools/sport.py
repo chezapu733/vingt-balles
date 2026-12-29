@@ -151,6 +151,16 @@ def join(objs):
     for p in me.polygons: p.use_smooth=True
     me.set_sharp_from_angle(angle=math.radians(42))
     o=bpy.data.objects.new('j',me); SCN.collection.objects.link(o); return o
+# soubassement : sans lui, on voit la route à travers la voiture (le dessous d'origine a été retiré)
+def slab(x,y0,y1,z0,z1):
+    P=[Vector((gx/S,ymid-gz/S,gy/S+ground)) for gz in(z0,z1) for gy in(y0,y1) for gx in(-x,x)]
+    F=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
+    me=bpy.data.meshes.new('s'); me.from_pydata([tuple(v) for v in P],[],F)
+    bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth=True
+    me.set_sharp_from_angle(angle=math.radians(42))
+    o=bpy.data.objects.new('s',me); SCN.collection.objects.link(o); return o
+merged.setdefault(('body','black'),[]).extend([slab(.80,.20,.46,-1.14,.84),slab(.62,.26,.56,-2.0,1.72)])
 bodyd,t1=export([(k,join(v)) for (s,k),v in merged.items() if s=='body'])
 wheeld,t2=export([(k,join(v)) for (s,k),v in merged.items() if s=='wheel'],True)
 verts=[togame(v) for v in allv]

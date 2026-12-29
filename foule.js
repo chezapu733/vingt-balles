@@ -106,6 +106,8 @@ function act(n,dt,d){const g=GM(),P=g.P,o=OUT;o.tx=o.tz=null;o.sp=0;o.st='idle';
  if(d<30)react(n,dt,d,g);
  const rain=raining(),haste=rain&&!n.brolly?1.45:1;
  if(n.state==='walk'){const b=n.buddy;
+  /* après une fuite, on adopte le trottoir où l'on se trouve plutôt que de retraverser n'importe où */
+  if(n.city){const q=n.rect;if(n.x<q.x0-6||n.x>q.x1+6||n.z<q.z0-6||n.z>q.z1+6){const[i,j]=blockAt(n.x,n.z),r=rectOf(i,j,q.inset);let best=0;for(let k=1;k<4;k++)if(dist(n.x,n.z,...corner(r,k))<dist(n.x,n.z,...corner(r,best)))best=k;n.rect=r;n.leg=best;}}
   if(b&&b.state==='walk'&&g.peds.includes(b)&&dist(n.x,n.z,b.x,b.z)<6){/* reste à sa hauteur */const tx=b.x+Math.cos(b.ang)*.72+Math.sin(b.ang)*.9,tz=b.z-Math.sin(b.ang)*.72+Math.cos(b.ang)*.9,gap=dist(n.x,n.z,b.x+Math.cos(b.ang)*.72,b.z-Math.sin(b.ang)*.72);
    o.tx=tx;o.tz=tz;o.sp=clamp(b.speed*haste+(gap-.25)*.7,.5,2.4);n.leg=b.leg;n.rect=b.rect;n.dir=b.dir;o.st='walk';return o;}
   if(b&&b.state==='pause'&&dist(n.x,n.z,b.x,b.z)<2.2){turnTo(n,b.x,b.z);o.st=Math.sin(g.state.clock*.8)>0?'talk':'idle';return o;}
