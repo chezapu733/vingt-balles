@@ -260,7 +260,7 @@ const sp=new T.Vector3(),vp=new T.Matrix4(),prevVP=new T.Matrix4();let vpOk=fals
 function passe(mat,dest,vider){fsMesh.material=mat;renderer.setRenderTarget(dest);if(vider)renderer.clear();renderer.render(fsScene,fsCam);}
 function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%6)===0)ombrer();
  renderer.info.autoReset=false;renderer.info.reset();
- if(P.ombre)renderer.shadowMap.needsUpdate=true;
+ if(P.ombre)renderer.shadowMap.needsUpdate=G.qualite.niveau==='high'||compte%2===1;/* téléphone : ombres une image sur deux */
  U.uReflK.value=0;U.uRefl.value=null;U.uEauK.value=0;U.uEau.value=null;
  if(rtEau&&eauProche(cam.position)){miroir(sc,cam,-1.1,rtEau,G.render.sansReflet,U.uEauM.value);U.uEau.value=rtEau.texture;U.uEauK.value=1;}
  if(rtRefl&&U.uWet.value>.05){miroir(sc,cam,.06,rtRefl,G.render.sansReflet,U.uReflM.value);U.uRefl.value=rtRefl.texture;U.uReflK.value=1;}
