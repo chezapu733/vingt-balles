@@ -266,10 +266,13 @@ function groundMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true
  ['emissivemap_fragment',`
   vec3 V=normalize(vW-cameraPosition);float fres=.03+.97*pow(1.-clamp(-V.y,0.,1.),4.);
   vec3 lum=texture2D(uLight,vW.xz/1600.).rgb;
-  vec3 doux=lum/(1.+lum*2.1);totalEmissiveRadiance+=((diffuseColor.rgb+.006)*doux*3.+diffuseColor.rgb*vec3(.11,.14,.24))*uNight;
+  vec3 doux=lum/(1.+lum*2.1);totalEmissiveRadiance+=((diffuseColor.rgb+.006)*doux*3.+diffuseColor.rgb*vec3(.2,.25,.42))*uNight;
   /* traînées des néons et des vitrines sur le bitume mouillé */
   if(wet>.02){vec2 dh=normalize(V.xz+1e-4);vec3 st=vec3(0.);for(int i=1;i<5;i++)st+=texture2D(uLight,(vW.xz+dh*float(i)*2.6+(vec2(vn(vW.xz*3.),vn(vW.zx*3.))-.5)*.9)/1600.).rgb*(1.-float(i)*.17);
-   st/=2.3;totalEmissiveRadiance+=st*st*uNight*wet*(.2+fres)*(.3+.7*pud)*(uReflK>.5?.14:.4);}`],
+   st/=2.3;totalEmissiveRadiance+=st*st*uNight*wet*(.2+fres)*(.3+.7*pud)*(uReflK>.5?.14:.9);}`],
+ /* la nuit, le reflet d'ambiance d'un sol mouillé formait une nappe blanche au bout de la rue */
+ ['lights_fragment_end',`#include <lights_fragment_end>
+  reflectedLight.indirectSpecular*=1.-uNight*mix(.5,.94,wet);`],
  ['opaque_fragment',`
   if(wet>.02){float k=clamp(fres*(.34+.55*pud)+pud*.14,0.,.68)*wet;
    if(uReflK>.5){vec2 ru=vR.xy/vR.w+wn.xz*.03+(vec2(vn(vW.xz*7.),vn(vW.zx*7.))-.5)*.012*(1.-pud);
