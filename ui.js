@@ -67,8 +67,8 @@ function sellVehicles(body,types){const ch=ST().chapter();for(const v of G.VEHIC
  row(body,v.brand+' '+v.name,`${Math.round(v.vmax*3.6)} km/h · accélération ${v.acc}${lock?' · débloqué au chapitre '+ST().VEH_CH[v.id]:''}`,[own?{t:'Faire livrer',alt:1,run:()=>deliverVeh(v.id)}:{t:lock?'🔒':euro(v.price),off:lock||S().money<v.price,run:()=>{if(pay(v.price)){S().veh.push(v.id);banner('NOUVEAU VÉHICULE',v.brand+' '+v.name,'good');deliverVeh(v.id);}}}],v.type==='car'?'🚗':v.type==='boat'?'⛵':v.type==='moto'?'🏍️':'🛵');}}
 function deliverVeh(id){const v=G.veh(id),P=GM().P,w=W();if(P.car){toast('Descends d\'abord');return;}
  GM().cars.filter(c=>c.owned&&c.def.id===id).forEach(c=>GM().removeCar(c));let x,z,a=Math.PI/2;
- if(v.type==='boat'){const docks=[[1488,1070],[400,750],[320,1478],[900,1478],[1100,750]];const d=docks.sort((p,q)=>dist(p[0],p[1],P.x,P.z)-dist(q[0],q[1],P.x,P.z))[0];x=d[0];z=d[1];a=z===1070?0:Math.PI/2;ST().setWaypoint(d);toast('⛵ Ton bateau t\'attend au quai (voir carte)');}
- else{const rz=w.ZS.reduce((b,q)=>Math.abs(q-P.z)<Math.abs(b-P.z)?q:b),rx=w.XS.reduce((b,q)=>Math.abs(q-P.x)<Math.abs(b-P.x)?q:b);if(Math.abs(rz-P.z)<Math.abs(rx-P.x)){x=clamp(P.x+3,w.XS[0],w.XS[w.XS.length-1]);z=rz+4.5;}else{x=rx+4.5;z=clamp(P.z+3,w.ZS[0],w.ZS[w.ZS.length-1]);a=0;}ST().setWaypoint([x,z]);toast('🚚 Véhicule livré sur la route la plus proche');}
+ if(v.type==='boat'){const d=G.CARTE.pts.garage.bateaux.slice().sort((p,q)=>dist(p[0],p[1],P.x,P.z)-dist(q[0],q[1],P.x,P.z))[0];x=d[0];z=d[1];ST().setWaypoint(d);toast('⛵ Ton bateau t\'attend sur la Leysse (voir carte)');}
+ else{const p=G.carte.proche(P.x,P.z),o=Math.max(0,p.e.w/2-1);x=p.x+Math.cos(p.ang)*o;z=p.z-Math.sin(p.ang)*o;a=p.ang;ST().setWaypoint([x,z]);toast('🚚 Véhicule livré sur la route la plus proche');}
  const c=GM().addCar(id,x,z,a,{owned:true});c.kind='parked';close();}
 const PANELS={
  epicerie:b=>{eat(b,'Sandwich de Mamie Lou',8,35,'🥪');eat(b,'Yaourt (le douzième)',3,10,'🥛');},
@@ -116,14 +116,14 @@ function app(id){if(id==='net')return G.net.panel();if(id==='map')return bigMap(
    row(b,'Dette envers M. Varga',S().debt?euro(S().debt):'Réglée. Libre.',S().debt?[100,500,S().debt].map((n,i)=>({t:i===2?'Tout':euro(n),alt:i<2,off:S().money<Math.min(n,S().debt),run:()=>{const a=Math.min(n,S().debt);if(pay(a)){S().debt-=a;if(!S().debt){banner('DETTE REMBOURSÉE','Varga devra trouver un autre moyen de te tenir','good');S().rep+=5;}}}})):[],'📉');},
  immo:b=>{note(b,'Achète sur place (voir la carte). Les loyers et recettes tombent toutes les 4 minutes.');for(const h of G.HOMES){const o=S().homes[h.id];row(b,h.name,o?(o.rented?'Loué : '+euro(h.rent):'Tu y habites'):'À vendre : '+euro(h.price),[{t:'GPS',alt:1,run:()=>{const p=PL()[h.place];ST().setWaypoint([p.x,p.z]);close();}},o?{t:o.rented?'Reprendre':'Louer',run:()=>{o.rented=!o.rented;}}:null],'🏠');}
    for(const s of G.SHOPS)row(b,s.name,S().shops[s.id]?'À toi : '+euro(s.income):'À vendre : '+euro(s.price),[{t:'GPS',alt:1,run:()=>{const p=PL()[s.place];ST().setWaypoint([p.x,p.z]);close();}}],'💼');
-   row(b,S().own?S().own.name:'Ton propre commerce',S().own?'Niveau '+S().own.level:'Terrain à vendre près des Docks Neufs',[{t:'GPS',alt:1,run:()=>{const p=PL().lot;ST().setWaypoint([p.x,p.z]);close();}}],'🏗️');},
+   row(b,S().own?S().own.name:'Ton propre commerce',S().own?'Niveau '+S().own.level:'Terrain à vendre du côté de Lémenc',[{t:'GPS',alt:1,run:()=>{const p=PL().lot;ST().setWaypoint([p.x,p.z]);close();}}],'🏗️');},
  gar:b=>{if(!S().veh.length)note(b,'Aucun véhicule à toi. Va à la concession ou à la marina. Le scooter de Zo est devant chez elle.');for(const id of S().veh){const v=G.veh(id);row(b,v.brand+' '+v.name,Math.round(v.vmax*3.6)+' km/h',[{t:'Faire livrer',run:()=>deliverVeh(id)}],v.type==='boat'?'⛵':'🚗');}},
  rec:b=>{const w=GM().state.wanted;row(b,w?'Recherché : '+'★'.repeat(w):'Pas recherché',w?'Éloigne-toi et reste hors de vue des policiers':'Profites-en',[],'🚨');const k=Object.keys(S().record);if(!k.length)note(b,'Casier vierge.');for(const i of k)row(b,i,'× '+S().record[i],[],'📁');},
  set:b=>G.mobile.settings(b),
  biz:b=>G.labo.app(b)
  };
  panel(APPS.find(a=>a[0]===id)[2],b=>{if(document.body.classList.contains('playing'))back(b);R[id](b);},'phone');}
-function bigMap(){panel('Carte',b=>{back(b);note(b,'Touche la carte pour placer un GPS.');const c=el('canvas','bigmap');const s=Math.round(Math.max(190,Math.min(innerWidth*.8,innerHeight-185)));c.width=c.height=800;c.style.width=c.style.height=s+'px';const g=c.getContext('2d');g.drawImage(W().mapImage(),0,0);const k=800/W().SIZE,P=GM().P;
+function bigMap(){panel('Carte',b=>{back(b);note(b,'Touche la carte pour placer un GPS.');const c=el('canvas','bigmap');const s=Math.round(Math.max(190,Math.min(innerWidth*.8,innerHeight-185)));c.width=c.height=800;c.style.width=c.style.height=s+'px';const g=c.getContext('2d');g.drawImage(W().mapImage(),0,0,800,800);const k=800/W().SIZE,P=GM().P;
   for(const id in PL()){const p=PL()[id];g.fillStyle='rgba(14,17,24,.85)';g.beginPath();g.arc(p.x*k,p.z*k,13,0,7);g.fill();IC().draw(g,p.icon,p.x*k,p.z*k,17,'#f6f3ea',2.4);}
   const goal=ST().goal();if(goal){g.strokeStyle='#ffd166';g.lineWidth=4;const r=W().route(P.x,P.z,goal[0],goal[1]);g.beginPath();g.moveTo(P.x*k,P.z*k);r.forEach(n=>g.lineTo(n.x*k,n.z*k));g.stroke();}
   g.fillStyle='#fff';g.strokeStyle='#e8313f';g.lineWidth=4;g.beginPath();g.arc(P.x*k,P.z*k,8,0,7);g.fill();g.stroke();
@@ -215,25 +215,19 @@ function readInput(){const I=GM().input,k=G.mobile.covered()?{}:keys,x=((k.KeyD|
  G.pc.aim();}
 
 /* ---------- HUD ---------- */
-/* minicarte sombre : cône de vue vers le haut, itinéraire bleu, points cardinaux qui tournent sur la couronne */
-function drawMini(){const s=220,h=s/2,g=mctx,P=GM().P,c=GM().cam,map=W().miniImage(),mk=800/W().SIZE,zoom=(P.car?1.05:1.5)*s/220,rm=h-17;
- g.clearRect(0,0,s,s);g.fillStyle='rgba(20,28,36,.92)';g.beginPath();g.arc(h,h,h,0,7);g.fill();g.save();g.beginPath();g.arc(h,h,rm,0,7);g.clip();g.fillStyle='#24445a';g.fillRect(0,0,s,s);g.translate(h,h);g.rotate(c.yaw-Math.PI);g.scale(zoom,zoom);g.translate(-P.x,-P.z);g.drawImage(map,0,0,W().SIZE,W().SIZE);
+function drawMini(){const s=220,g=mctx,P=GM().P,c=GM().cam,map=W().mapImage(),zoom=(P.car?1.05:1.5)*s/220;
+ g.clearRect(0,0,s,s);g.save();g.beginPath();g.arc(s/2,s/2,s/2,0,7);g.clip();g.fillStyle='#1d5f8f';g.fillRect(0,0,s,s);g.translate(s/2,s/2);g.rotate(c.yaw-Math.PI);g.scale(zoom,zoom);g.translate(-P.x,-P.z);g.drawImage(map,0,0,W().SIZE,W().SIZE);
  const gs=GM().state;if(gs.wanted){const Z=gs.zone,on=(gs.clock*2|0)%2;g.fillStyle=gs.mode==='chase'?'rgba(255,45,80,.34)':on?'rgba(60,120,255,.3)':'rgba(255,60,90,.25)';g.beginPath();g.arc(Z.x,Z.z,Z.r,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=3/zoom;g.stroke();}
- const goal=ST().goal();if(goal){routeT-=.1;if(routeT<=0){routeT=1;routePts=W().route(P.x,P.z,goal[0],goal[1]);}if(routePts&&dist(P.x,P.z,goal[0],goal[1])>25){g.strokeStyle='#4cc2f5';g.lineWidth=5/zoom*1.2;g.lineJoin='round';g.beginPath();g.moveTo(P.x,P.z);routePts.forEach((n,i)=>{if(i||dist(n.x,n.z,P.x,P.z)>12)g.lineTo(n.x,n.z);});g.stroke();}}
+ const goal=ST().goal();if(goal){routeT-=.1;if(routeT<=0){routeT=1;routePts=W().route(P.x,P.z,goal[0],goal[1]);}if(routePts&&dist(P.x,P.z,goal[0],goal[1])>25){g.strokeStyle='#ffd166';g.lineWidth=5/zoom*1.4;g.lineJoin='round';g.beginPath();g.moveTo(P.x,P.z);routePts.forEach((n,i)=>{if(i||dist(n.x,n.z,P.x,P.z)>12)g.lineTo(n.x,n.z);});g.stroke();}}
  const dot=(x,z,col,r)=>{g.fillStyle=col;g.beginPath();g.arc(x,z,r/zoom,0,7);g.fill();};
  for(const n of GM().peds){if(n.role==='enemy'&&n.state!=='down')dot(n.x,n.z,'#ff3b5c',5);else if(n.role==='cop')dot(n.x,n.z,'#3b8bff',5);}
  for(const k of GM().cars){if(k.kind==='police')dot(k.x,k.z,(GM().state.clock*3|0)%2?'#3b8bff':'#ff3b5c',7);else if(k.owned&&k!==P.car)dot(k.x,k.z,'#23e6ff',5);else if(k.kind==='mission')dot(k.x,k.z,'#19e38a',7);}
  G.net&&G.net.each(p=>dot(p.x,p.z,'#ff4fa3',6));
- if(goal){const d=dist(P.x,P.z,goal[0],goal[1]),lim=(rm-10)/zoom;let gx=goal[0],gz=goal[1];if(d>lim){gx=P.x+(gx-P.x)/d*lim;gz=P.z+(gz-P.z)/d*lim;}dot(gx,gz,'#ffd166',8);}
+ if(goal){const d=dist(P.x,P.z,goal[0],goal[1]),lim=(s/2-12)/zoom;let gx=goal[0],gz=goal[1];if(d>lim){gx=P.x+(gx-P.x)/d*lim;gz=P.z+(gz-P.z)/d*lim;}dot(gx,gz,'#ffd166',8);}
  g.restore();
- /* cône de vue */
- {const gr=g.createRadialGradient(h,h,0,h,h,rm);gr.addColorStop(0,'rgba(120,205,255,.55)');gr.addColorStop(1,'rgba(120,205,255,0)');g.fillStyle=gr;g.beginPath();g.moveTo(h,h);g.arc(h,h,rm,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fill();}
- /* couronne graduée et points cardinaux */
- {const a=c.yaw-Math.PI;g.strokeStyle='rgba(205,220,232,.55)';g.lineWidth=1.5;g.beginPath();g.arc(h,h,rm,0,7);g.stroke();
-  for(let i=0;i<48;i++){const t=a+i*Math.PI/24,r0=rm+2,r1=rm+(i%4?4:6);g.beginPath();g.moveTo(h+Math.sin(t)*r0,h-Math.cos(t)*r0);g.lineTo(h+Math.sin(t)*r1,h-Math.cos(t)*r1);g.stroke();}
-  g.font='700 16px "Barlow Cond",system-ui';g.textAlign='center';g.textBaseline='middle';
-  ['N','E','S','O'].forEach((l,i)=>{const t=a+i*Math.PI/2,x=h+Math.sin(t)*(h-9),y=h-Math.cos(t)*(h-9);g.fillStyle='#141c24';g.beginPath();g.arc(x,y,8.5,0,7);g.fill();g.fillStyle=i?'#e6edf2':'#ffffff';g.fillText(l,x,y+1);});}
- g.save();g.translate(h,h);g.rotate(c.yaw-P.ang);g.fillStyle='#7fd6ff';g.strokeStyle='#f4fbff';g.lineWidth=2.5;g.beginPath();g.moveTo(0,-13);g.lineTo(10,11);g.lineTo(0,5);g.lineTo(-10,11);g.closePath();g.fill();g.stroke();g.restore();}
+ /* le nord tourne avec la carte */
+ {const a=c.yaw-Math.PI,nx=s/2+Math.sin(a)*(s/2-14),ny=s/2-Math.cos(a)*(s/2-14);g.fillStyle='rgba(14,17,24,.85)';g.beginPath();g.arc(nx,ny,11,0,7);g.fill();g.fillStyle='#f6f3ea';g.font='800 15px "Barlow Cond",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('N',nx,ny+1);}
+ g.save();g.translate(s/2,s/2);g.rotate(c.yaw-P.ang);g.fillStyle='#fff';g.strokeStyle='#0e1118';g.lineWidth=3;g.beginPath();g.moveTo(0,-11);g.lineTo(8,9);g.lineTo(0,4);g.lineTo(-8,9);g.closePath();g.fill();g.stroke();g.restore();}
 const WICON={poings:'fist',batte:'bat',taser:'bolt',pistolet:'pistol',pompe:'blast'};
 const vu={};const poser=(sel,html)=>{if(vu[sel]!==html){vu[sel]=html;$(sel).innerHTML=html;}};
 let argent=null,laboIcones=false;

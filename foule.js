@@ -9,14 +9,21 @@ const raining=()=>W().weather==='pluie';
 /* ---------- combien de monde ---------- */
 function count(){const q=G.save.quality,touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
  const base=q==='low'?14:q==='mid'?(touch?20:26):touch?26:34;
- return Math.round(base*(W().night>.6?.55:1)*(raining()?.7:1));}
+ const P=GM()&&GM().P,centre=P&&G.carte.district(P.x,P.z)==='centre'?1.2:1;
+ return Math.round(centre*base*(W().night>.6?.55:1)*(raining()?.7:1));}
 const viewDist=()=>G.save.quality==='low'?90:130;
 
-/* ---------- pâtés de maisons : chaque passant a sa file sur le trottoir (distance à la chaussée) ---------- */
-function rectOf(i,j,inset){const X=W().XS,Z=W().ZS,H=W().HALF;return{i,j,inset,x0:X[i]+H+inset,x1:X[i+1]-H-inset,z0:Z[j]+H+inset,z1:Z[j+1]-H-inset};}
-function blockAt(x,z){const X=W().XS,Z=W().ZS;let i=0,j=0;while(i<X.length-2&&X[i+1]<x)i++;while(j<Z.length-2&&Z[j+1]<z)j++;return[i,j];}
-const corner=(r,k)=>[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]][k];
-const nextLeg=n=>(n.leg+(n.dir||1)+4)%4;
+/* ---------- les trottoirs : chaque passant longe une rue de a vers b, d'un côté (s), et choisit la suivante (c) ---------- */
+const CA=G.carte,nd=i=>CA.nodes[i];
+const droite=(a,b)=>{const A=nd(a),B=nd(b),dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1;return[-dz/l,dx/l];};
+/* écart à l'axe : sur le trottoir d'une rue, n'importe où dans une allée piétonne */
+function ecart(a,b,r){const e=CA.arete(a,b);return r.s*(e.c<=4?e.w/2+.5+r.p*1.4:r.p*Math.max(0,e.w/2-.5));}
+function choisir(a,b){const o=CA.adjP[b].filter(n=>n!==a);return o.length?one(o):a;}
+/* le bout de la rue en cours, au coin avec la suivante */
+function coin(r){const B=nd(r.b),n1=droite(r.a,r.b),o=ecart(r.a,r.b,r);if(r.c===r.a)return[B.x+n1[0]*o,B.z+n1[1]*o];const n2=droite(r.b,r.c),k=Math.max(.6,1+n1[0]*n2[0]+n1[1]*n2[1]),m=(o+ecart(r.b,r.c,r))/2;return[B.x+(n1[0]+n2[0])/k*m,B.z+(n1[1]+n2[1])/k*m];}
+function rue(a,b){const r={a,b,c:0,s:Math.random()<.5?1:-1,p:Math.random()};r.c=choisir(a,b);return r;}
+function pointSur(r,u){const A=nd(r.a),B=nd(r.b),n=droite(r.a,r.b),o=ecart(r.a,r.b,r);return[A.x+(B.x-A.x)*u+n[0]*o,A.z+(B.z-A.z)*u+n[1]*o];}
+function rattacher(n){const p=CA.proche(n.x,n.z,()=>true);if(!p)return;const A=nd(p.e.a),B=nd(p.e.b),sens=Math.sin(n.ang)*(B.x-A.x)+Math.cos(n.ang)*(B.z-A.z)>0,r=rue(sens?p.e.a:p.e.b,sens?p.e.b:p.e.a),d=droite(r.a,r.b);r.s=(n.x-p.x)*d[0]+(n.z-p.z)*d[1]<0?-1:1;n.rue=r;n.city=true;}
 const dry=(x,z)=>!W().isWater(x,z);
 function free(x,z,r){if(!dry(x,z))return false;const q={x,z};W().collide(q,r,0);return Math.hypot(q.x-x,q.z-z)<.05;}
 
@@ -34,48 +41,41 @@ function umbrella(){if(!CANOPY){CANOPY=new T.ConeGeometry(.6,.22,10,1,true);STIC
 function weatherGear(n){const need=raining()&&n.brolly&&(n.state==='walk'||n.state==='cross'||n.state==='pause'||n.state==='chat');
  if(need&&!n.umb){n.umb=umbrella();n.ch.group.add(n.umb);}
  if(n.umb)n.umb.visible=need;n.ch.umbrella=need;}
-/* les bancs restent là tant que le joueur n'est pas loin */
-const benches=[];
-function sweep(P){for(let i=benches.length-1;i>=0;i--){const b=benches[i];if(dist(b.position.x,b.position.z,P.x,P.z)>150){GM().scene.remove(b);benches.splice(i,1);}}}
-
+/* les bancs sont ceux de la carte : ils restent en place */
+function sweep(){}
 /* ---------- arrivée d'un passant ---------- */
-function habits(n){const old=n.ch.look.face===3;n.dir=Math.random()<.5?1:-1;n.speed=old?R(.8,1.05):R(1.15,1.7);n.brolly=Math.random()<.6;n.bag=Math.random()<.14?'sac':'';}
-/* un banc contre les façades, face à la rue */
-function seatDown(g,i,j){const r=rectOf(i,j,4.05),side=Math.floor(Math.random()*4),a=corner(r,side),b=corner(r,(side+1)%4),u=R(.12,.88),x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u;
- const out=[[0,-1],[1,0],[0,1],[-1,0]][side],ang=Math.atan2(out[0],out[1]),ex=out[1],ez=-out[0];
- if(![-.8,0,.8].every(k=>free(x+ex*k,z+ez*k,.34))||benches.some(b=>dist(b.position.x,b.position.z,x,z)<6))return false;
- const prop=bench();prop.position.set(x,W().ground(x,z,1),z);prop.rotation.y=ang;g.scene.add(prop);benches.push(prop);
- const two=Math.random()<.35,rect=rectOf(i,j,R(1.4,2.6));
- for(const k of two?[-.4,.4]:[R(-.35,.35)]){const n=g.addPed(x+ex*k,z+ez*k,{rect,state:'sit'});habits(n);n.city=true;n.ang=ang;n.t=R(25,80);n.leg=side;n.bag='';if(Math.random()<.3)n.ch.style='phone';else n.mateTalk=two&&Math.random()<.6;}
- return true;}
-function spawn(g,anywhere){const P=g.P;for(let k=0;k<14;k++){const a=Math.random()*6.283,d=anywhere?8+Math.random()*80:26+Math.random()*75,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;
-  if(x<120||x>1360||z<300||z>1320)continue;
+function habits(n){const old=n.ch.look.face===3;n.speed=old?R(.8,1.05):R(1.15,1.7);n.brolly=Math.random()<.6;n.bag=Math.random()<.14?'sac':'';}
+/* assis sur un vrai banc */
+function seatDown(g,x,z){const L=CA.C.bancs;for(let k=0;k<L.length;k++){const b=L[(k*7+(x|0))%L.length],bx=b[0]/10,bz=b[1]/10,a=b[2];if(dist(bx,bz,x,z)>30||g.peds.some(n=>n.state==='sit'&&dist(n.x,n.z,bx,bz)<2))continue;
+  const ex=Math.cos(a),ez=-Math.sin(a),two=Math.random()<.35;
+  for(const u of two?[-.4,.4]:[R(-.35,.35)]){const n=g.addPed(bx+ex*u,bz+ez*u,{state:'sit'});habits(n);n.city=true;n.ang=a;n.t=R(25,80);n.bag='';if(Math.random()<.3)n.ch.style='phone';else n.mateTalk=two&&Math.random()<.6;}
+  return true;}return false;}
+function spawn(g,anywhere){const P=g.P;for(let k=0;k<14;k++){const a=Math.random()*6.283,d=anywhere?8+Math.random()*80:26+Math.random()*75,x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
+  if(x<10||x>1590||z<10||z>1590)continue;
   /* on n'apparaît pas sous les yeux du joueur */
-  if(!anywhere&&d<55&&Math.abs(wrap(Math.atan2(x-P.x,z-P.z)-g.camYaw()))<1.15)continue;
-  const[i,j]=blockAt(x,z),rect=rectOf(i,j,R(1.2,3.2)),leg=Math.floor(Math.random()*4),A=corner(rect,leg),B=corner(rect,(leg+1)%4),u=Math.random();
-  const px=A[0]+(B[0]-A[0])*u,pz=A[1]+(B[1]-A[1])*u;if(!free(px,pz,.3))continue;
+  if(!anywhere&&d<55&&Math.abs(wrap(a-g.camYaw()))<1.15)continue;
+  const q=CA.proche(x,z,()=>true);if(!q||q.d>18)continue;
+  const sens=Math.random()<.5,r=rue(sens?q.e.a:q.e.b,sens?q.e.b:q.e.a),u=sens?q.t:1-q.t;let[px,pz]=pointSur(r,u);if(!free(px,pz,.3)){r.p=0;[px,pz]=pointSur(r,u);if(!free(px,pz,.3))continue;}
   const kind=Math.random(),dry_=!raining(),day=W().night<=.6;
-  if(kind<.14&&dry_&&seatDown(g,i,j))return;
-  const n=g.addPed(px,pz,{rect});habits(n);n.city=true;n.leg=n.dir>0?(leg+1)%4:leg;
-  const l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,dx=(B[0]-A[0])/l,dz=(B[1]-A[1])/l;
-  const mate=(off,sx)=>{const mx=px+dx*off-dz*sx,mz=pz+dz*off+dx*sx;if(!free(mx,mz,.3))return null;const m=g.addPed(mx,mz,{rect});habits(m);m.city=true;m.leg=n.leg;m.dir=n.dir;return m;};
-  if(kind<.24){/* discussion, parfois à trois */const m=mate(1.05,0);if(m){n.state=m.state='chat';n.ang=Math.atan2(dx,dz);m.ang=Math.atan2(-dx,-dz);n.phase=0;m.phase=Math.PI;n.t=m.t=R(15,45);m.buddy=n;
-     if(Math.random()<.25){const q=mate(.52,.85);if(q){q.state='chat';q.ang=Math.atan2(dz,-dx);q.phase=1.6;q.t=n.t;q.buddy=n;}}}}
+  if(kind<.14&&dry_&&seatDown(g,px,pz))return;
+  const n=g.addPed(px,pz,{});habits(n);n.city=true;n.rue=r;
+  const A=nd(r.a),B=nd(r.b),l=Math.hypot(B.x-A.x,B.z-A.z)||1,dx=(B.x-A.x)/l,dz=(B.z-A.z)/l;n.ang=Math.atan2(dx,dz);
+  const mate=(off,sx)=>{const mx=px+dx*off-dz*sx,mz=pz+dz*off+dx*sx;if(!free(mx,mz,.3))return null;const m=g.addPed(mx,mz,{});habits(m);m.city=true;m.rue=Object.assign({},r);m.ang=n.ang;return m;};
+  if(kind<.24){/* discussion, parfois à trois */const m=mate(1.05,0);if(m){n.state=m.state='chat';m.ang=Math.atan2(-dx,-dz);n.phase=0;m.phase=Math.PI;n.t=m.t=R(15,45);m.buddy=n;
+     if(Math.random()<.25){const q2=mate(.52,.85);if(q2){q2.state='chat';q2.ang=Math.atan2(dz,-dx);q2.phase=1.6;q2.t=n.t;q2.buddy=n;}}}}
   else if(kind<.34){/* côte à côte */const m=mate(0,.7);if(m){m.buddy=n;m.speed=n.speed;}}
   else if(kind<.36&&dry_&&day){n.state='pause';n.pose='dance';n.t=R(12,30);}
   else if(kind<.46){n.ch.style='phone';}
   else if(kind<.53){n.ch.style='call';}
   else if(kind<.62){n.state='pause';n.pose=one(['shop','shop','call','phone','hips','cross']);n.t=R(6,22);
-   if(n.pose==='shop'){/* devant une vitrine, tourné vers les façades */const r=rectOf(i,j,1);const e=[n.x-r.x0,r.x1-n.x,n.z-r.z0,r.z1-n.z],m=e.indexOf(Math.min(...e));n.ang=Math.atan2([1,-1,0,0][m],[0,0,1,-1][m]);}}
+   if(n.pose==='shop'){/* devant une vitrine, tourné vers les façades */const o=droite(r.a,r.b);n.ang=Math.atan2(o[0]*r.s,o[1]*r.s);}}
   return;}}
 
-/* ---------- traverser au passage piéton, depuis un coin ---------- */
-function tryCross(n){const r=n.rect,k=n.leg,X=W().XS.length,Z=W().ZS.length;
- const ways=[[k===0||k===3?-1:1,0,[1,0,3,2][k]],[0,k<2?-1:1,[3,2,1,0][k]]];if(Math.random()<.5)ways.reverse();
- for(const[di,dj,nk]of ways){const i=r.i+di,j=r.j+dj;if(i<0||j<0||i>X-2||j>Z-2)continue;const q=rectOf(i,j,r.inset),a=corner(r,k),b=corner(q,nk);
-  if(![0,.25,.5,.75,1].every(u=>dry(lerp(a[0],b[0],u),lerp(a[1],b[1],u))))continue;
-  n.state='cross';n.cross={from:a,to:b,rect:q,leg:nk,go:false,wait:0};return true;}
- return false;}
+/* ---------- traverser : passer sur le trottoir d'en face au coin ---------- */
+function tryCross(n){const r=n.rue,e=CA.arete(r.b,r.c);if(!e||e.c>4||e.l<6)return false;
+ const B=nd(r.b),C=nd(r.c),dx=(C.x-B.x)/e.l,dz=(C.z-B.z)/e.l,d=droite(r.b,r.c),o=e.w/2+1,u=Math.min(3,e.l/2),a=[B.x+dx*u+d[0]*o*r.s,B.z+dz*u+d[1]*o*r.s],b=[B.x+dx*u-d[0]*o*r.s,B.z+dz*u-d[1]*o*r.s];
+ if(![0,.25,.5,.75,1].every(k=>free(lerp(a[0],b[0],k),lerp(a[1],b[1],k),.2))||dist(n.x,n.z,a[0],a[1])>9)return false;
+ const next={a:r.b,b:r.c,c:0,s:-r.s,p:r.p};next.c=choisir(next.a,next.b);n.state='cross';n.cross={from:a,to:b,next,go:false,wait:0};return true;}
 /* une voiture arrive-t-elle sur le passage dans les deux secondes ? */
 function carComing(c){const[ax,az]=c.from,[bx,bz]=c.to,dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1;
  for(const k of GM().cars){const v=Math.abs(k.speed);if(v<2.5||dist(k.x,k.z,ax,az)>45)continue;const fx=Math.sin(k.ang)*k.speed,fz=Math.cos(k.ang)*k.speed;
@@ -101,18 +101,21 @@ function react(n,dt,d,g){const P=g.P,clock=g.state.clock;
 const OUT={tx:null,tz:null,sp:0,st:'idle'};
 function act(n,dt,d){const g=GM(),P=g.P,o=OUT;o.tx=o.tz=null;o.sp=0;o.st='idle';
  const s=n.state;if(s!=='walk'&&s!=='pause'&&s!=='chat'&&s!=='sit'&&s!=='cross')return null;
- if(s==='walk'&&!n.rect)return null;
- if(n.dir===undefined){/* promeneurs des autres quartiers : gardent leur allure */const v=n.speed;habits(n);n.dir=1;n.speed=v;}
+ if(s==='walk'&&!n.rue){rattacher(n);if(!n.rue)return null;}
+ if(n.brolly===undefined){const v=n.speed;habits(n);n.speed=v;}
  if(d<30)react(n,dt,d,g);
  const rain=raining(),haste=rain&&!n.brolly?1.45:1;
  if(n.state==='walk'){const b=n.buddy;
-  /* après une fuite, on adopte le trottoir où l'on se trouve plutôt que de retraverser n'importe où */
-  if(n.city){const q=n.rect;if(n.x<q.x0-6||n.x>q.x1+6||n.z<q.z0-6||n.z>q.z1+6){const[i,j]=blockAt(n.x,n.z),r=rectOf(i,j,q.inset);let best=0;for(let k=1;k<4;k++)if(dist(n.x,n.z,...corner(r,k))<dist(n.x,n.z,...corner(r,best)))best=k;n.rect=r;n.leg=best;}}
+  /* après une fuite, on adopte la rue où l'on se trouve */
+  {const r=n.rue,A=nd(r.a),B=nd(r.b),dx=B.x-A.x,dz=B.z-A.z,t=clamp(((n.x-A.x)*dx+(n.z-A.z)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(n.x-A.x-dx*t,n.z-A.z-dz*t)>14)rattacher(n);}
   if(b&&b.state==='walk'&&g.peds.includes(b)&&dist(n.x,n.z,b.x,b.z)<6){/* reste à sa hauteur */const tx=b.x+Math.cos(b.ang)*.72+Math.sin(b.ang)*.9,tz=b.z-Math.sin(b.ang)*.72+Math.cos(b.ang)*.9,gap=dist(n.x,n.z,b.x+Math.cos(b.ang)*.72,b.z-Math.sin(b.ang)*.72);
-   o.tx=tx;o.tz=tz;o.sp=clamp(b.speed*haste+(gap-.25)*.7,.5,2.4);n.leg=b.leg;n.rect=b.rect;n.dir=b.dir;o.st='walk';return o;}
+   o.tx=tx;o.tz=tz;o.sp=clamp(b.speed*haste+(gap-.25)*.7,.5,2.4);if(b.rue)n.rue=Object.assign({},b.rue);o.st='walk';return o;}
   if(b&&b.state==='pause'&&dist(n.x,n.z,b.x,b.z)<2.2){turnTo(n,b.x,b.z);o.st=Math.sin(g.state.clock*.8)>0?'talk':'idle';return o;}
-  const c=corner(n.rect,n.leg);o.tx=c[0];o.tz=c[1];o.sp=(n.jog||n.speed)*haste;
-  if(dist(n.x,n.z,o.tx,o.tz)<.8){if(!(n.city&&n.rect.i!==undefined&&Math.random()<.34&&tryCross(n)))n.leg=nextLeg(n);}
+  const r=n.rue,c=coin(r);o.tx=c[0];o.tz=c[1];o.sp=(n.jog||n.speed)*haste;
+  const A=nd(r.a),B=nd(r.b),dc=dist(n.x,n.z,o.tx,o.tz),passe=(n.x-o.tx)*(B.x-A.x)+(n.z-o.tz)*(B.z-A.z)>0;
+  /* bloqué contre un mur : on tente l'axe de la rue, puis on fait demi-tour */
+  if((n.tb=(n.tb||0)+dt)>2.5){if(n.ou&&dist(n.x,n.z,n.ou[0],n.ou[1])<.6){if(r.p>0&&!n.coince){r.p=0;n.coince=true;}else{const t=r.a;r.a=r.b;r.b=t;r.c=choisir(r.a,r.b);r.s=-r.s;n.coince=false;}}n.tb=0;n.ou=[n.x,n.z];}
+  if(dc<.9||passe&&dc<5){if(!(CA.adjP[r.b].length>2&&Math.random()<.3&&tryCross(n))){r.a=r.b;r.b=r.c;r.c=choisir(r.a,r.b);}}
   /* contourne les autres et le joueur plutôt que de leur rentrer dedans */
   if(d<45){const fx=Math.sin(n.ang),fz=Math.cos(n.ang);let push=0;
    const avoid=(x,z)=>{const dx=x-n.x,dz=z-n.z,al=dx*fx+dz*fz,si=dx*fz-dz*fx;if(al>0&&al<1.5&&Math.abs(si)<.65)push+=si>0?-1:1;};
@@ -128,14 +131,14 @@ function act(n,dt,d){const g=GM(),P=g.P,o=OUT;o.tx=o.tz=null;o.sp=0;o.st='idle';
   /* bloqué en route : on reprend sa balade */
   if((c.wait+=dt)>30){n.state='walk';n.cross=null;return o;}
   o.tx=c.to[0];o.tz=c.to[1];o.sp=Math.max(n.speed,1.35)*haste*(dist(n.x,n.z,c.from[0],c.from[1])>4?1.1:1);
-  if(dist(n.x,n.z,o.tx,o.tz)<.8){n.rect=c.rect;n.leg=c.leg;n.leg=nextLeg(n);n.cross=null;n.state='walk';}
+  if(dist(n.x,n.z,o.tx,o.tz)<.8){n.rue=c.next;n.cross=null;n.state='walk';}
   o.st='walk';return o;}
  n.t-=dt;
  if(n.state==='sit'){o.st=n.ch.style==='phone'?'sitphone':n.mateTalk?'sittalk':'sit';if(n.t<=0||rain){n.state='walk';}return o;}
  if(n.state==='pause'){o.st=n.pose||'idle';if(n.t<=0||rain&&n.pose==='dance')n.state='walk';return o;}
  /* discussion */
  o.st=Math.sin(g.state.clock*.9+(n.phase||0))>.1?'talk':'idle';if(Math.random()<dt*.05&&!n.ch.busy())n.ch.play(one(['scratch','lookaround','point']));
- if(n.t<=0||rain&&Math.random()<dt*.2){n.state='walk';if(n.buddy)n.buddy.dir=n.dir;}
+ if(n.t<=0||rain&&Math.random()<dt*.2)n.state='walk';
  return o;}
-return{count,viewDist,spawn,act,sweep,weatherGear,blockAt,rectOf};
+return{count,viewDist,spawn,act,sweep,weatherGear,rattacher};
 })();

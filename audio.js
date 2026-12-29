@@ -95,10 +95,8 @@ const ALIAS={hover:'click',tick:'click',select:'pop',confirm:'ring',back:'click'
 const lastPlay={},surfaceVar={};let uiAt=0;
 /* sur quoi marche le héros */
 function surface(){try{const P=G.game.P,w=G.world;if(G.labo&&G.labo.inside)return'bois';if(P.y>2.2)return'beton';
-  const d=(v,l)=>Math.min(...l.map(c=>Math.abs(c-v))),dx=d(P.x,w.XS),dz=d(P.z,w.ZS);
-  if(P.z>726&&P.z<774)return dx<w.HALF+w.SIDE?'metal':'bois';
-  if(Math.min(dx,dz)<w.HALF)return'bitume';if(Math.min(dx,dz)<w.HALF+w.SIDE)return'beton';
-  const di=w.district(P.x,P.z);return di==='forest'?'herbe':di==='beach'?'sable':di==='port'&&P.x>1400?'bois':'beton';}catch(e){return'bitume';}}
+  const C=G.carte,c=C.sol(P.x,P.z);if(c===C.SOL.herbe)return'herbe';if(c===C.SOL.route||c===C.SOL.cour&&w.district(P.x,P.z)!=='centre')return'bitume';if(c===C.SOL.rail)return'metal';
+  return'beton';}catch(e){return'bitume';}}
 /* un son de la bande ; faux s'il n'est pas (encore) disponible */
 function sample(key,name,o){const b=buf('fx'),p=IX&&IX.sprites[key];if(!b||!p)return false;const m=MIX[name]||[.6,.05,.04],t=ctx.currentTime+(o.delay||0);
  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.playbackRate.value=(o.rate||1)*(1+R(-m[2],m[2]));g.gain.value=m[0]*(o.gain===undefined?1:o.gain);
@@ -211,7 +209,7 @@ function layer(name,level,pan,tc){let l=AMB[name];if(!l){if(level<=.004)return;c
 function probe(){const w=G.world,gm=G.game,P=gm.P,yaw=gm.cam.yaw,side=(dx,dz,d)=>(dz*Math.sin(yaw)-dx*Math.cos(yaw))/(d||1);
  const o={sea:0,seaPan:0,canal:0,canalPan:0,crowd:0,crowdPan:0,traffic:0,trafficPan:0};
  for(let i=0;i<12;i++)for(const r of[9,22,40,62]){const dx=Math.cos(i*.5236)*r,dz=Math.sin(i*.5236)*r,x=P.x+dx,z=P.z+dz;if(!w.isWater(x,z))continue;
-  const k=z>726&&z<774?'canal':'sea',q=1/(1+r/30);o[k]+=q;o[k+'Pan']+=side(dx,dz,r)*q;}
+  const k='canal',q=1/(1+r/30);o[k]+=q;o[k+'Pan']+=side(dx,dz,r)*q;}
  for(const n of gm.peds){const dx=n.x-P.x,dz=n.z-P.z,d=Math.hypot(dx,dz);if(d>30||n.state==='down'||n.hidden)continue;const q=1-d/30;o.crowd+=q;o.crowdPan+=side(dx,dz,d)*q;}
  for(const c of gm.cars){if(c===P.car||Math.abs(c.speed)<1)continue;const dx=c.x-P.x,dz=c.z-P.z,d=Math.hypot(dx,dz);if(d>75)continue;const q=1-d/75;o.traffic+=q;o.trafficPan+=side(dx,dz,d)*q;}
  for(const k of['sea','canal','crowd','traffic'])o[k+'Pan']=o[k]?o[k+'Pan']/o[k]:0;
@@ -225,13 +223,13 @@ function ambiances(scene,dt){if(scene==='talk'){/* dialogue : le décor reste, e
  else if(scene==='creator'){L.rue=.3;L.parc=.2;}
  else if(scene==='inside'){L.atelier=.75;if(G.world.weather==='pluie')L.pluie=.12;}
  else if(scene==='play'){const P=G.game.P,w=G.world,di=w.district(P.x,P.z),night=w.night>.6,rain=w.weather==='pluie',o=probe(),car=P.car?.45:1;
-  L.rue=({neon:.5,quartier:.55,mixte:.65,port:.35,indus:.45,forest:.05,beach:.12})[di]*(night?.7:1);
-  L.foule=o.crowd*.55*(night&&di!=='neon'?.5:1)*(rain?.4:1);pan.foule=o.crowdPan;
+  L.rue=({centre:.5,verney:.25,gare:.65,quartier:.45,mixte:.55,forest:.05})[di]*(night?.7:1);
+  L.foule=o.crowd*.55*(night&&di!=='centre'?.5:1)*(rain?.4:1);pan.foule=o.crowdPan;
   L.circulation=o.traffic*.45;pan.circulation=o.trafficPan;
   L.mer=o.sea*.75;pan.mer=o.seaPan;L.canal=o.canal*.8;pan.canal=o.canalPan;
-  L.neon=di==='neon'?(night?.55:.22):0;
-  L.nuit=night&&!rain?(di==='neon'?.2:.6):0;
-  L.parc=!night&&!rain?({forest:.8,beach:.2,quartier:.18}[di]||0):0;
+  L.neon=di==='centre'?(night?.55:.22):0;
+  L.nuit=night&&!rain?(di==='centre'?.2:.6):0;
+  L.parc=!night&&!rain?({forest:.8,verney:.7,quartier:.18}[di]||0):0;
   L.pluie=rain?.6:0;
   for(const n in L)if(n!=='pluie')L[n]*=car;else if(P.car)L[n]*=.8;
   events(dt,{di,night,rain,o});}
@@ -243,8 +241,8 @@ function events(dt,e){const gm=G.game,P=gm.P,w=gm.state.wanted;
  if(e.rain){thunderT-=dt;if(thunderT<=0){thunderT=R(18,45);play(Math.random()<.5?'tonnerre1':'tonnerre2',{pan:R(-.6,.6),gain:R(.5,1)});}}
  evT-=dt;if(evT>0)return;evT=R(5,14);
  if(e.o.sea>.25&&!e.night)play('mouette',{pan:e.o.seaPan+R(-.3,.3),gain:R(.5,1)});
- else if(e.di==='quartier'&&Math.random()<.3)play('chien',{pan:R(-.8,.8),gain:R(.5,1)});
- else if((e.di==='neon'||e.di==='mixte'||e.di==='indus')&&Math.random()<.35)play('horn_far',{pan:R(-.8,.8),gain:R(.4,1),rate:R(.85,1.15)});}
+ else if((e.di==='quartier'||e.di==='forest')&&Math.random()<.3)play('chien',{pan:R(-.8,.8),gain:R(.5,1)});
+ else if((e.di==='centre'||e.di==='mixte'||e.di==='gare')&&Math.random()<.35)play('horn_far',{pan:R(-.8,.8),gain:R(.4,1),rate:R(.85,1.15)});}
 let atelierT=3;
 function atelier(dt){atelierT-=dt;if(atelierT>0)return;atelierT=R(1.6,4.5);play(pick(['clunk','vapeur','bulle']),{pan:R(-.7,.7),gain:R(.6,1)});}
 
@@ -259,7 +257,7 @@ function musicWant(scene){radioOn=false;if(!on()||G.save.music===false)return nu
  if(last.tense)chaseUntil=now()+5000;if(now()<chaseUntil)return'poursuite';
  if(last.engine!=null){radioOn=true;return RADIO[station%3];}
  if(G.story&&G.story.cur)return'mission';
- const night=last.amb&&last.amb.night;let neon=false;try{neon=G.world.district(G.game.P.x,G.game.P.z)==='neon';}catch(e){}
+ const night=last.amb&&last.amb.night;let neon=false;try{neon=G.world.district(G.game.P.x,G.game.P.z)==='centre';}catch(e){}
  return night||neon&&G.world.night>.3?'nuit':'jour';}
 function stopMusic(fade){if(!mus)return;const m=mus;mus=null;musPos[m.name]=(musPos[m.name]||0)+ctx.currentTime-m.t0;
  m.g.gain.cancelScheduledValues(ctx.currentTime);m.g.gain.setValueAtTime(m.g.gain.value,ctx.currentTime);m.g.gain.linearRampToValueAtTime(0,ctx.currentTime+fade);stopSrc(m.src,fade+.05);}

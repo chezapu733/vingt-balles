@@ -47,7 +47,7 @@ const COUV={time:[1,.75,.55],yield:[4,6,9]},MIX={cap:[2,3,3],max:[8,16,32],time:
 /* locaux : porte posée près d'un lieu connu (dx, dz), taille en cases */
 const LOCALS={
  cave:{name:'La cave de Mamie Lou',short:'La cave',w:5,d:4,price:0,near:'epicerie',dx:7,dz:0,floor:'#7a6250',wall:'#94745e'},
- atelier:{name:'L’atelier des Docks',short:'L’atelier',w:7,d:5,price:4000,near:'zip',dx:8,dz:0,floor:'#7c828f',wall:'#4f6b7a',ch:3}
+ atelier:{name:'L’atelier de Lémenc',short:'L’atelier',w:7,d:5,price:4000,near:'zip',dx:8,dz:0,floor:'#7c828f',wall:'#4f6b7a',ch:3}
 };
 
 /* clients : « at » = lieu près duquel on les retrouve, dx/dz = décalage */
@@ -67,7 +67,7 @@ const client=id=>CLIENTS.find(c=>c.id===id);
 const LAUNDRY=[
  {id:'momo',name:'Le salon de Momo',cap:600,fee:.3,ok:()=>S().flags.momo!=='saisir'},
  {id:'nox',name:'La cale de Nox',cap:600,fee:.35,ok:()=>S().flags.momo==='saisir'},
- {id:'kebab',name:'Kebab du canal',cap:1200,fee:.1,ok:()=>!!S().shops.kebab},
+ {id:'kebab',name:'Kebab de la Leysse',cap:1200,fee:.1,ok:()=>!!S().shops.kebab},
  {id:'arcade',name:'Salle d’arcade Pixel',cap:3500,fee:.1,ok:()=>!!S().shops.arcade},
  {id:'club',name:'Club Ultraviolet',cap:12000,fee:.08,ok:()=>!!S().shops.club},
  {id:'concess',name:'Concession Kaizo',cap:30000,fee:.06,ok:()=>!!S().shops.concess},
@@ -108,7 +108,8 @@ function heat(d){const l=L(),a=l.heat;l.heat=clamp(l.heat+d,0,100);if(a<50&&l.he
 /* un endroit libre autour d'un point : ni dans un mur ni dans l'eau */
 const spots={};
 function freeSpot(x,z){const w=W();for(let r=0;r<14;r+=1){for(let k=0;k<(r?12:1);k++){const a=k*.5236,u=x+Math.cos(a)*r,v=z+Math.sin(a)*r;if(w.isWater(u,v))continue;const q={x:u,z:v};w.collide(q,.7,0);if(Math.hypot(q.x-u,q.z-v)<.05)return[u,v];}}return[x,z];}
-function spotAt(key,at,dx,dz){return spots[key]||(spots[key]=freeSpot(PL()[at].x+dx,PL()[at].z+(dz||0)));}
+/* dx longe la façade du lieu, dz va vers la rue */
+function spotAt(key,at,dx,dz){const p=PL()[at],c=Math.cos(p.ang),n=Math.sin(p.ang);return spots[key]||(spots[key]=freeSpot(p.x+c*dx+p.nx*(dz||0),p.z-n*dx+p.nz*(dz||0)));}
 const clientSpot=c=>spotAt('c_'+c.id,c.at,c.dx,c.dz);
 const doorSpot=id=>{const k=LOCALS[id];return spotAt('l_'+id,k.near,k.dx,k.dz);};
 
