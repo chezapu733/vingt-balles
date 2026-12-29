@@ -21,16 +21,7 @@ function addPed(x,z,opt){const o=opt||{},look=o.look||G.chars.random(),ch=G.char
 function removePed(n){const i=peds.indexOf(n);if(i>=0)peds.splice(i,1);n.ch.dispose();}
 
 /* ---------- foule et trafic ---------- */
-function blockRect(x,z){const X=WD().XS,Z=WD().ZS;let i=0,j=0;while(i<X.length-2&&X[i+1]<x)i++;while(j<Z.length-2&&Z[j+1]<z)j++;return{x0:X[i]+WD().HALF+1.8,x1:X[i+1]-WD().HALF-1.8,z0:Z[j]+WD().HALF+1.8,z1:Z[j+1]-WD().HALF-1.8};}
-const corners=r=>[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]];
-function spawnCivil(anywhere){for(let k=0;k<12;k++){const a=Math.random()*6.283,d=anywhere?8+Math.random()*90:55+Math.random()*55,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;
-  if(x<120||x>1360||z<300||z>1320)continue;const r=blockRect(x,z),cs=corners(r),leg=Math.floor(Math.random()*4),A=cs[leg],B=cs[(leg+1)%4],u=Math.random();
-  const px=A[0]+(B[0]-A[0])*u,pz=A[1]+(B[1]-A[1])*u;if(WD().isWater(px,pz))continue;const n=addPed(px,pz,{rect:r});n.leg=(leg+1)%4;
-  const kind=Math.random();
-  if(kind<.14){/* deux personnes qui discutent */const l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,dx=(B[0]-A[0])/l,dz=(B[1]-A[1])/l;if(!wet(px+dx*1.15,pz+dz*1.15)){const m=addPed(px+dx*1.15,pz+dz*1.15,{rect:r});m.leg=n.leg;n.state=m.state='chat';n.ang=Math.atan2(dx,dz);m.ang=Math.atan2(-dx,-dz);n.phase=0;m.phase=Math.PI;n.t=m.t=15+Math.random()*30;}}
-  else if(kind<.2){n.state='pause';n.pose='dance';n.t=12+Math.random()*20;}
-  else if(kind<.36)n.ch.style='phone';
-  return;}}
+const spawnCivil=anywhere=>G.foule.spawn({P,peds,scene,addPed,camYaw:()=>cam.yaw},anywhere);
 /* les passants réagissent à ce qu'ils voient */
 function scare(x,z,range,kind){for(const n of peds){if(n.role!=='civil'||n.state==='down'||n.state==='getup'||dist(n.x,n.z,x,z)>range)continue;const r=Math.random();n.ch.style='';
   if(kind==='gun'){if(r<.68){n.state='flee';n.panic=true;n.t=8;}else{n.state='cower';n.t=6+r*3;}}
@@ -311,7 +302,7 @@ function pedUpdate(n,dt){const w=WD(),d=dist(n.x,n.z,P.x,P.z);
  if(n.ky){n.air=(n.air||0)+n.ky*dt;n.ky-=19*dt;if(n.air<=0){n.air=0;n.ky=0;}}
  /* un personnage masqué par une mission (le porteur de Bernard) le reste */
  if(!n.ch.group.visible&&n.shown!==false)n.hidden=true;
- const place=()=>{n.y=w.ground(n.x,n.z,n.y+.3);n.ch.group.position.set(n.x,n.y+(n.air||0),n.z);n.ch.group.rotation.y=n.ang;n.shown=n.ch.group.visible=!n.hidden&&d<130;};
+ const place=()=>{n.y=w.ground(n.x,n.z,n.y+.3);n.ch.group.position.set(n.x,n.y+(n.air||0),n.z);n.ch.group.rotation.y=n.ang;n.shown=n.ch.group.visible=!n.hidden&&d<G.foule.viewDist();};
  healthBar(n,dt);
  /* qui regarde qui */
  const curious=n.state!=='down'&&n.state!=='flee'&&(n.role==='cop'?state.mode==='chase'&&d<20:n.role==='enemy'?n.state==='chase':n.state!=='chat'&&d<(n.role==='story'?12:6)),rel=curious?wrap(Math.atan2(P.x-n.x,P.z-n.z)-n.ang):9;n.ch.lookAt=Math.abs(rel)<1.9?rel:null;
@@ -323,13 +314,13 @@ function pedUpdate(n,dt){const w=WD(),d=dist(n.x,n.z,P.x,P.z);
  if((n.role==='civil'||n.pid)&&n.state!=='flee'&&d<60)for(const k of cars){if(Math.abs(k.speed)<5||state.clock<(n.dodgeAt||0))continue;const dx=n.x-k.x,dz=n.z-k.z,l=Math.hypot(dx,dz);if(l>7)continue;const f=FWD(k.ang),sg=Math.sign(k.speed),ahead=(dx*f[0]+dz*f[1])*sg,side=dx*f[1]-dz*f[0];if(ahead<0||Math.abs(side)>2.6)continue;n.dodgeAt=state.clock+4;
    if(n.role!=='civil'){const way=side>=0?1:-1;n.kx=f[1]*way*8;n.kz=-f[0]*way*8;n.ky=3.2;n.react=.55;n.ch.play('dodge');n.angry=true;}else if(Math.random()<.6){/* bond sur le côté puis poing levé */const way=side>=0?1:-1;n.kx=f[1]*way*7.5;n.kz=-f[0]*way*7.5;n.ky=3.2;n.react=.55;n.ch.play('dodge');n.state='pause';n.pose='idle';n.t=2.2;n.angry=true;n.ang=Math.atan2(k.x-n.x,k.z-n.z);}else{n.state='flee';n.panic=true;n.t=2.5;}break;}
  if(n.angry&&!(n.react>0)){n.angry=false;n.ch.play('fist');}
- if(n.role==='cop'){if(state.mode==='chase'&&!swimming())n.state='chase';else{n.state='search';if(dist(n.x,n.z,state.zone.x,state.zone.z)>170&&d>90){removePed(n);return;}}}
- if(n.state==='search'){/* les agents ratissent la zone */if(!n.goal||dist(n.x,n.z,n.goal.x,n.goal.z)<1.5||(n.goalT-=dt)<0){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*Math.min(30,state.zone.r);n.goal={x:state.zone.x+Math.cos(a)*r,z:state.zone.z+Math.sin(a)*r};n.goalT=8;}tx=n.goal.x;tz=n.goal.z;sp=2.4;}
+ const F=n.role==='civil'?G.foule.act(n,dt,d):null;if(F){tx=F.tx;tz=F.tz;sp=F.sp;st=F.st;}
+ else if(n.role==='cop'){if(state.mode==='chase'&&!swimming())n.state='chase';else{n.state='search';if(dist(n.x,n.z,state.zone.x,state.zone.z)>170&&d>90){removePed(n);return;}}}
+ if(F){}
+ else if(n.state==='search'){/* les agents ratissent la zone */if(!n.goal||dist(n.x,n.z,n.goal.x,n.goal.z)<1.5||(n.goalT-=dt)<0){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*Math.min(30,state.zone.r);n.goal={x:state.zone.x+Math.cos(a)*r,z:state.zone.z+Math.sin(a)*r};n.goalT=8;}tx=n.goal.x;tz=n.goal.z;sp=2.4;}
  else if(n.state==='walk'&&n.rect){const c=corners(n.rect)[n.leg];tx=c[0];tz=c[1];sp=n.speed;if(dist(n.x,n.z,tx,tz)<.8)n.leg=(n.leg+1)%4;
-  if(!P.car&&d<1.3)sp=0;
-  if(d<60&&Math.random()<dt*.022){/* petite pause */n.state='pause';n.pose=pick(['phone','cross','idle','idle']);n.t=3+Math.random()*5;if(n.pose==='idle')n.ch.play(pick(['lookaround','stretch','scratch','kickstone']));}}
+  if(!P.car&&d<1.3)sp=0;}
  else if(n.state==='pause'){n.t-=dt;st=n.pose||'idle';if(n.t<=0)n.state='walk';}
- else if(n.state==='chat'){n.t-=dt;st=Math.sin(state.clock*.9+n.phase)>0?'talk':'idle';if(Math.random()<dt*.05&&!n.ch.busy())n.ch.play('scratch');if(n.t<=0)n.state='walk';}
  else if(n.state==='cower'){n.t-=dt;st='cower';if(n.t<=0){n.state='flee';n.panic=true;n.t=5;}}
  else if(n.state==='flee'){n.t-=dt;tx=n.x+(n.x-P.x);tz=n.z+(n.z-P.z);sp=5;if(n.t<=0)n.state='walk';}
  else if(n.state==='chase'){if(!n.taunted){n.taunted=true;if(n.role==='enemy')n.ch.play('taunt');}
@@ -354,21 +345,25 @@ function pedUpdate(n,dt){const w=WD(),d=dist(n.x,n.z,P.x,P.z);
  /* un bonjour en passant */
  if(n.role==='civil'&&(n.state==='walk'||n.state==='pause')&&d<3.5&&!n.greeted&&!state.wanted&&!P.car&&P.speed<3&&Math.random()<dt*.35){n.greeted=true;n.ch.play('wavehi');}
  if(n.role==='cop'&&n.state==='search'&&(n.radio=(n.radio||0)-dt)<0){if(n.radio<-2.6)n.radio=5+Math.random()*6;else{st='radio';sp=0;}}
- if(sp>0&&tx!==null){let a=Math.atan2(tx-n.x,tz-n.z);if(n.state==='chase'||n.state==='follow')a=around(n,a);n.ang=a;const r=stepPed(n,n.x+Math.sin(a)*sp*dt,n.z+Math.cos(a)*sp*dt);
+ if(sp>0&&tx!==null){st='idle';let a=Math.atan2(tx-n.x,tz-n.z);if(n.state==='chase'||n.state==='follow')a=around(n,a);n.ang=a;const r=stepPed(n,n.x+Math.sin(a)*sp*dt,n.z+Math.cos(a)*sp*dt);
   if(r===true)st=sp>3.5?'run':'walk';else if(r==='wall'){st=sp>3.5?'run':'walk';if(n.state==='walk'&&Math.random()<.02)n.leg=(n.leg+1)%4;if(n.state==='search')n.goalT-=dt*4;}else{st='idle';if(n.state==='walk')n.leg=(n.leg+1)%4;if(n.state==='search')n.goal=null;}
   if(n.state==='flee'&&n.panic&&st!=='idle')st='panic';}
  if(n.role==='cop'&&state.arrest>.2&&d<3.2){st='aim';n.ang=Math.atan2(P.x-n.x,P.z-n.z);}
  if(n.pend>0){n.pend-=dt;if(n.pend<=0&&!P.car&&dist(n.x,n.z,P.x,P.z)<2&&Math.abs(P.y-n.y)<1.5)blow(n,n.role==='cop'?6:8);}
  if(n.state!=='chase'&&n.windup>0){n.windup=0;hideTell(n);}
- place();if(d<75||st!=='walk')n.ch.anim(dt,st,sp);}
+ G.foule.weatherGear(n);
+ /* ce que tient la main ; au loin, l'animation est calculée moins souvent */
+ if(n.role==='civil'){const tel=st==='phone'||st==='call'||st==='film'||st==='sitphone'||st==='walk'&&(n.ch.style==='phone'||n.ch.style==='call');n.ch.setWeapon(tel?'tel':n.ch.umbrella?'':n.bag||'');}
+ place();n.anT=(n.anT||0)+dt;n.anN=(n.anN||0)+1;if((d<75||st!=='walk')&&(n.anN%(d>60?4:d>32?2:1)===0||n.ch.act||n.role!=='civil')){n.ch.anim(Math.min(n.anT,.1),st,sp);n.anT=0;}}
 
 /* ---------- boucle ---------- */
 let popT=0;
 function populate(dt){popT-=dt;if(popT>0)return;popT=.35;
- const quality=S().quality==='low'?.55:1,wantP=Math.round((WD().night>.6?12:22)*quality),wantC=Math.round((WD().night>.6?8:13)*quality);
+ const quality=S().quality==='low'?.55:1,wantP=G.foule.count(),wantC=Math.round((WD().night>.6?8:13)*quality);
  for(const n of[...peds])if((n.role==='civil')&&dist(n.x,n.z,P.x,P.z)>135)removePed(n);
+ G.foule.sweep(P);
  for(const c of[...cars]){const d=dist(c.x,c.z,P.x,P.z);if(c.kind==='traffic'&&d>240)removeCar(c);else if(c.kind==='parked'&&c.free&&!c.owned&&!c.mission&&d>200)removeCar(c);}
- if(peds.filter(n=>n.role==='civil').length<wantP)spawnCivil();
+ for(let k=wantP-peds.filter(n=>n.role==='civil').length;k>0&&k>wantP-12;k-=4)spawnCivil();
  if(cars.filter(c=>c.kind==='traffic').length<wantC)spawnTraffic();}
 
 /* caméra : suit un mélange du cap et de la trajectoire (la glisse se voit), reste en place pour une marche arrière courte */
@@ -439,6 +434,6 @@ function celebrate(){if(!P.car&&!P.dead&&!swimming())meCh.play('victory');for(co
 /* pendant un dialogue (jeu en pause) les personnages continuent de vivre */
 function talk(dt,who){if(!P.car){meCh.lookAt=null;meCh.anim(dt,who==='moi'?'talk':'idle');}for(const n of peds){if(n.state==='down'||dist(n.x,n.z,P.x,P.z)>14)continue;if(n.role==='story'){n.ang=Math.atan2(P.x-n.x,P.z-n.z);n.ch.group.rotation.y=n.ang;n.ch.lookAt=0;n.ch.anim(dt,who==='moi'?'idle':'talk');}else n.ch.anim(dt,n.state==='chat'?'talk':'idle');}}
 function remoteHit(id,d){const n=peds.find(p=>p.id===id);if(n&&n.state!=='down')knock(n,d);}
-return{dodge,emote,celebrate,talk,scare,crime,raise,policeSees,searchTime,strike,rail,roadPath,remoteHit,state,P,input,cam,init,update,addCar,removeCar,addPed,removePed,enterCar,exitCar,setWanted,hurt,tp,makeMe,attack,target,seedVehicles,seat,spawnCivil,spawnTraffic,
+return{stepPed,dodge,emote,celebrate,talk,scare,crime,raise,policeSees,searchTime,strike,rail,roadPath,remoteHit,state,P,input,cam,init,update,addCar,removeCar,addPed,removePed,enterCar,exitCar,setWanted,hurt,tp,makeMe,attack,target,seedVehicles,seat,spawnCivil,spawnTraffic,
  get cars(){return cars},get peds(){return peds},get me(){return meCh},get camera(){return camera},get scene(){return scene}};
 })();
