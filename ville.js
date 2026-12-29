@@ -146,7 +146,7 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;let nEns=0;
     let pose=false;
     if(st===0&&len>=4.5&&y<4.5&&!lieu&&G.bati.pret){const haute=y>1,libre=haut-y-(haute?0:4.2),ne=Math.round(libre/3.1);
      if(ne>=1&&ne<=5&&(sr||haute&&rue((ax+bx)/2,(az+bz)/2,nx,nz))){pose=true;const ey=haute?libre/(ne*3.1):haut/(4.2+ne*3.1),o=.16;
-      G.bati.facade(ax+nx*o,az+nz*o,bx+nx*o,bz+nz*o,{habillage:true,style:'italien',couleur:color.getHex(),socle:'#c3bcae',etages:ne,toit:'plat',collision:false,appliques:false,stores:.3,sansRdc:haute,ey,base:haute?y-4.2*ey:y,graine:Math.floor(seed*9973+len*31)});}}
+      G.bati.facade(ax+nx*o,az+nz*o,bx+nx*o,bz+nz*o,{habillage:true,style:'italien',couleur:color.getHex(),socle:'#c3bcae',etages:ne,toit:'plat',collision:false,appliques:false,stores:0,sansRdc:haute,ey,base:haute?y-4.2*ey:y,graine:Math.floor(seed*9973+len*31)});}}
     if(sr&&!pose&&st===0&&len>6&&++boutique%9===0&&nEns<90){nEns++;K.sign((ax+bx)/2+nx*.2,3.85,(az+bz)/2+nz*.2,Math.atan2(nx,nz),Math.min(len-1,4.4),ENSEIGNES[boutique%ENSEIGNES.length],COULEURS_E[boutique%COULEURS_E.length]);}};
   if(l.rdc){const g=3.9;for(const a of l.rdc)cotes(a,(ax,az,bx,bz,nx,nz,len)=>pan(ax,az,bx,bz,nx,nz,len,0,g));
    cotes(r,(ax,az,bx,bz,nx,nz,len)=>{pan(ax,az,bx,bz,nx,nz,len,g,h);});plafond(r,g,col('#d9c7a4'),K.LY.plain,true);arcades(l,color);}
