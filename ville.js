@@ -5,7 +5,7 @@
 'use strict';
 G.ville=(()=>{
 const T=THREE,CA=G.carte,SOL=CA.SOL,SIZE=CA.SIZE;
-let K,mont=null,montMat=null;
+let K,mont=null,montMat=null;const bleu=new THREE.Color(.24,.42,.72);
 const hasard=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v);};
 
 /* ---------- outils ---------- */
@@ -196,9 +196,9 @@ function mobilier(){const{col,rng,tree,lampadaire,meuble,garee,addPoly}=K,C=CA.C
 /* ---------- montagnes : le relief réel, ramené à 800-890 m de la caméra avec les mêmes angles ---------- */
 function montagnes(scene){const M=CA.C.mont,AZ=M.h[0].length,D=M.d,R=d=>790+100*Math.sqrt((d-D[0])/(D[D.length-1]-D[0])),p=[],c=[],k=[],idx=[];
  const pt=(a,i)=>{const d=D[i],h=M.h[i][(a+AZ)%AZ]*1.3,an=a/AZ*6.2832,r=R(d);return[Math.sin(an)*r,h*r/d,Math.cos(an)*r,h,d,an];};
- const sun=[-.55,.62,.55],teinte=(h,pente,bruit)=>{const vert=h<150?[.30,.36,.24]:h<750?[.14,.23,.15]:[.20,.26,.19],roc=[.56,.53,.48];let t=clamp((pente-.5)*3.2,0,1);if(h>1150)t=Math.max(t,clamp((h-1150)/300,0,.75));/* teintes lues comme des couleurs d'écran, converties en linéaire */return vert.map((v,j)=>Math.pow(lerp(v,roc[j],t)*(.86+.28*bruit),2.2));};
+ const sun=[-.55,.62,.55],teinte=(h,pente,bruit)=>{const vert=h<150?[.34,.46,.17]:h<750?[.19,.34,.13]:[.27,.38,.19],roc=[.70,.67,.62];let t=clamp((pente-.5)*3.2,0,1);if(h>760)t=Math.max(t,clamp((h-760)/220,0,.9)*(bruit>.3?1:.35));/* teintes lues comme des couleurs d'écran, converties en linéaire */return vert.map((v,j)=>Math.pow(lerp(v,roc[j],t)*(.86+.28*bruit),2.2));};
  for(let i=D.length-1;i>=0;i--){const base=p.length/3;for(let a=0;a<=AZ;a++){const q=pt(a,i),av=pt(a,Math.min(D.length-1,i+1)),ar=pt(a,Math.max(0,i-1)),g=pt(a+1,i),dr=(M.h[Math.min(D.length-1,i+1)][a%AZ]-M.h[Math.max(0,i-1)][a%AZ])/(D[Math.min(D.length-1,i+1)]-D[Math.max(0,i-1)]),
-     dt=(g[3]-q[3])/(q[4]*6.2832/AZ),an=q[5],nx=-dr*Math.sin(an)-dt*Math.cos(an),nz=-dr*Math.cos(an)+dt*Math.sin(an),l=Math.hypot(nx,1,nz),ombre=clamp((nx*sun[0]+sun[1]+nz*sun[2])/l,0,1)*.7+.45,col=teinte(q[3],Math.hypot(dr,dt),hasard(a,i));
+     dt=(g[3]-q[3])/(q[4]*6.2832/AZ),an=q[5],nx=-dr*Math.sin(an)-dt*Math.cos(an),nz=-dr*Math.cos(an)+dt*Math.sin(an),l=Math.hypot(nx,1,nz),ombre=clamp(((nx*sun[0]+sun[1]+nz*sun[2])/l-.25)*1.5,0,1)*.95+.35,col=teinte(q[3],Math.hypot(dr,dt),hasard(a,i));
     p.push(q[0],q[1],q[2]);c.push(col[0]*ombre,col[1]*ombre,col[2]*ombre);k.push(clamp(.04+q[4]/34000,0,.75));
     p.push(q[0],Math.min(q[1],-60),q[2]);c.push(col[0]*.8,col[1]*.8,col[2]*.8);k.push(clamp(.18+q[4]/34000,0,.8));}
   /* du plus lointain au plus proche : le proche recouvre (pas de test de profondeur) */
@@ -206,8 +206,8 @@ function montagnes(scene){const M=CA.C.mont,AZ=M.h[0].length,D=M.d,R=d=>790+100*
   for(let a=0;a<AZ;a++){const n=base+a*2;idx.push(n,n+1,n+2,n+2,n+1,n+3);}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('aK',new T.Float32BufferAttribute(k,1));g.setIndex(idx);
  montMat=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,depthTest:false,depthWrite:false,fog:false,uniforms:{uB:{value:new T.Color('#a9bfd6')},uL:{value:1},uPlus:{value:0}},
-  vertexShader:'attribute float aK;varying vec3 vC;varying float vK;void main(){vC=color;vK=aK;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 uB;uniform float uL,uPlus;varying vec3 vC;varying float vK;void main(){gl_FragColor=vec4(mix(vC*uL,uB,clamp(vK+uPlus,0.,1.)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  vertexShader:'attribute float aK;varying vec3 vC,vP;varying float vK;void main(){vC=color;vK=aK;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 uB;uniform float uL,uPlus;varying vec3 vC,vP;varying float vK;float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}void main(){vec2 q=vec2(atan(vP.x,vP.z)*800.,vP.y);float g=n(q*.22)*.6+n(q*.7)*.4,s=n(vec2(q.x*.35,q.y*.05));float roche=smoothstep(.02,.09,vC.r-.14);vec3 m=vC*mix(.62+.76*g,.6+.8*s,roche);gl_FragColor=vec4(mix(m*uL,uB,clamp(vK+uPlus,0.,1.)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
  mont=new T.Group();const m=new T.Mesh(g,montMat);m.frustumCulled=false;m.renderOrder=-5;mont.add(m);
  /* la Croix du Nivolet, grossie pour qu'on la devine */
  {const[ex,sud,h]=M.croix,d=Math.hypot(ex,sud),r=792,y=h*r/d,x=ex/d*r,z=sud/d*r,an=Math.atan2(ex,sud),mc=new T.MeshBasicMaterial({color:0xf2ead8,depthTest:false,depthWrite:false,fog:false});
@@ -219,7 +219,7 @@ const api={
  apres(scene){montagnes(scene);},
  /* l'eau : la Leysse et ses affluents, sous les ponts compris */
  eau(){const p=[];for(const a of CA.C.riviere)triangles(a.map(CA.metres),(u,v,w)=>p.push(u.x,0,u.y,v.x,0,v.y,w.x,0,w.y));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g;},
- update(cam,nuit,fog){if(!mont)return;const c=cam.position||cam;mont.position.set(c.x,0,c.z);montMat.uniforms.uB.value.copy(fog.color);montMat.uniforms.uL.value=1-.82*nuit;montMat.uniforms.uPlus.value=clamp((450-fog.far)/500,0,.7);},
+ update(cam,nuit,fog){if(!mont)return;const c=cam.position||cam;mont.position.set(c.x,0,c.z);montMat.uniforms.uB.value.copy(fog.color).lerp(bleu,.75*(1-nuit));montMat.uniforms.uL.value=1-.82*nuit;montMat.uniforms.uPlus.value=clamp((450-fog.far)/500,0,.7);},
  facade,
  outils:{ville,quad,obox,cyl,rectPoly,plafond,cotes,triangles,gnd,gface}
 };

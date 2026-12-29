@@ -20,7 +20,7 @@ function poser(K){const B=G.bati,col=K.col;
  const dalle='#efe9dd',trottoir='#dcd9d3',route='#e4e4e8',blanc='#f2f2ee',jaune='#f5bd2a';
  sol(U0,U1,V0,V1,.085,trottoir,1);
  sol(U0,U1,-12.5,-.7,.098,route,0);sol(22.5,32,-.7,V1,.099,route,0);
- sol(U0,22.5,-.7,2.9,.11,dalle,1);sol(32,U1,-.7,3.5,.11,dalle,1);sol(U0,22.5,2.9,13.5,.1,route,0);
+ sol(U0,22.5,-.7,2.9,.11,dalle,9);sol(32,U1,-.7,3.5,.11,dalle,9);sol(U0,22.5,2.9,13.5,.1,route,0);
  sol(U0,22.5,13.5,15.6,.112,trottoir,1);sol(U0,U1,-20,-12.5,.112,trottoir,1);
  for(const[a,b]of[[U0,22.5],[32,U1]]){sol(a,b,-.86,-.62,.118,blanc,4);sol(a,b,-12.66,-12.42,.12,'#d8d4cc',6);}
  sol(U0,22.5,2.9,3.06,.12,'#d8d4cc',6);
@@ -29,11 +29,11 @@ function poser(K){const B=G.bati,col=K.col;
  for(let v=-11.8;v<-1.4;v+=1.15)sol(18.4,21.6,v,v+.55,.105,blanc,4);
  for(let u=-9.6;u<20;u+=3.25)sol(u,u+.13,3.5,8.8,.108,blanc,4);sol(-12,20,8.75,8.88,.108,blanc,4);
  /* ---------- maisons à arcades ---------- */
- const rangee=(a,b,prof,L)=>B.rangee(a[0],a[1],b[0],b[1],prof,L),volets='#7d8a7c',m=(l,couleur,etages,o)=>Object.assign({l,style:'arcades',couleur,couleur2:volets,etages,graine:Math.round(l*13+etages*7+couleur.charCodeAt(2))},o);
- rangee(P(-28,-16.5),P(94,-16.5),13,[m(36,'#e2ac4c',4),m(23,'#e7bd64',4),m(15,'#e09a80',3),m(17,'#ecd6a4',3),m(16,'#dfa34e',3),m(15,'#e8b98a',3)]);
- B.ilot([P(33,3.6),P(52,3.6),P(52,22),P(33,22)],{style:'arcades',etages:3,couleur:'#eab44e',couleur2:volets,graine:19,chaines:false});
- rangee(P(94,3.6),P(52,3.6),13,[m(20,'#ecd6a4',3),m(22,'#e09a80',3)]);
- rangee(P(22,15.6),P(-27,15.6),12,[m(17,'#df8d76',3),m(14,'#e7bd64',3),m(18,'#ecd6a4',3)]);
+ const socle='#bdb6a8',rangee=(a,b,prof,L)=>B.rangee(a[0],a[1],b[0],b[1],prof,L),volets='#7d8a7c',m=(l,couleur,etages,o)=>Object.assign({l,style:'arcades',socle,couleur,couleur2:volets,etages,graine:Math.round(l*13+etages*7+couleur.charCodeAt(2))},o);
+ rangee(P(-28,-16.5),P(94,-16.5),13,[m(36,'#d6a75c',4),m(23,'#ddbc78',4),m(15,'#d4978a',3),m(17,'#e4d4ae',3),m(16,'#cf9a58',3),m(15,'#dcb592',3)]);
+ B.ilot([P(33,3.6),P(52,3.6),P(52,22),P(33,22)],{style:'arcades',etages:3,couleur:'#dfae5a',socle,couleur2:volets,graine:19,chaines:false});
+ rangee(P(94,3.6),P(52,3.6),13,[m(20,'#e4d4ae',3),m(22,'#d4978a',3)]);
+ rangee(P(22,15.6),P(-27,15.6),12,[m(17,'#d28a78',3),m(14,'#ddbc78',3),m(18,'#e4d4ae',3)]);
  /* ---------- arbres, lampadaires ---------- */
  const arbre=(u,v,s)=>{const p=P(u,v);B.objet('platane',p[0],p[1],{y:.1,ry:(u*7)%6,s,c:'#f0ffb8'});K.addBox(p[0]-.3,p[1]-.3,p[0]+.3,p[1]+.3,4);};
  for(const[u,v,s]of[[36,-11.6,1.12],[47,-11.6,1],[60,-11.6,1.08],[73,-11.6,1],[86,-11.6,1.05],[38,1.6,.95],[66,2.2,1],[84,2.2,.95]])arbre(u,v,s);
@@ -55,4 +55,11 @@ function poser(K){const B=G.bati,col=K.col;
   im(toile,new THREE.MeshStandardMaterial({color:'#f4ecd8',roughness:.9,side:THREE.DoubleSide,emissive:'#4a4438'}));const pied=new THREE.CylinderGeometry(.04,.04,2.8,6);pied.translate(0,1.4,0);im(pied,new THREE.MeshStandardMaterial({color:'#3a3f48',roughness:.5,metalness:.6}));}
  /* potelets au carrefour */
  for(let i=0;i<8;i++)for(const u of[22.2,32.3]){const p=P(u,3.9+i*1.5);if(i%2===0){B.objet('potelet',p[0],p[1],{y:.1});K.addBox(p[0]-.07,p[1]-.07,p[0]+.07,p[1]+.07,1);}}}
-return{dans,poser,CAP:YAW,P,uv};})();
+/* les passants de la vue de départ : ils vont et viennent sur les trottoirs, côté arcades et au-delà du carrefour */
+const PASSANTS=[[9,-13.4,1],[9.8,-14.2,1],[14,-14.6,-1],[20,-13.3,-1],[20.6,-14.1,-1],[27,-13.5,1],[36,-15.2,1],[44,-13.4,-1],[52,-14.8,1],[38,1.1,-1],[39,2.1,-1],[55,1.6,1],[68,-13.6,-1],[17,14.6,-1]];
+let gens=[];
+function foule(g){if(Math.hypot(g.P.x-O[0],g.P.z-O[1])>90)return;gens=gens.filter(n=>g.peds.includes(n));if(gens.length)return;
+ const n_=G.qualite.niveau==='low'?6:G.qualite.niveau==='mid'?9:PASSANTS.length;
+ for(const[u,v,sens]of PASSANTS.slice(0,n_)){const p=P(u,v),n=g.addPed(p[0],p[1],{});n.state='defile';n.speed=.9+(u%3)*.18;n.defile=[v,sens,u-14,u+14];n.ang=Math.atan2(F[0]*sens,F[1]*sens);gens.push(n);}}
+function defile(n){const d=n.defile||(n.defile=[uv(n.x,n.z)[1],1,uv(n.x,n.z)[0]-10,uv(n.x,n.z)[0]+10]),u=uv(n.x,n.z)[0];if(d[1]>0&&u>d[3]-1)d[1]=-1;else if(d[1]<0&&u<d[2]+1)d[1]=1;return P(u+d[1]*3,d[0]);}
+return{dans,poser,foule,defile,CAP:YAW,P,uv};})();

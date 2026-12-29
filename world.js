@@ -199,10 +199,15 @@ function groundMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true
   diffuseColor.rgb=t.rgb*vColor*(.8+.42*big);
   float joint=0.,tir=.5;vec2 pente=vec2(0.);
   if(s<.5){ /* enrobé sombre, reprises plus noires, fissures colmatées, traces de roues */
-   diffuseColor.rgb*=.56*(.86+.3*vn(vW.xz*.19+5.));
+   diffuseColor.rgb*=mix(.92,.56,uWet)*(.9+.2*vn(vW.xz*.19+5.));
    vec2 pc=floor(vW.xz/vec2(2.3,3.7)+vec2(vn(vW.xz*.05)*2.));diffuseColor.rgb*=1.-.22*step(.91,h21(pc+2.));
-   float fis=abs(fbm3(vW.xz*.55+vec2(vn(vW.xz*3.)*.25))-.5);joint=(1.-smoothstep(.003,.003+px*.6,fis))*smoothstep(.45,.6,vn(vW.xz*.13+4.));diffuseColor.rgb*=1.-.45*joint;}
-  if((s>.5&&s<1.5)||(s>7.5)){ /* grandes dalles de pierre (trottoir) ou pavés (centre ancien) */
+   float fis=abs(fbm3(vW.xz*.55+vec2(vn(vW.xz*3.)*.25))-.5);joint=(1.-smoothstep(.003,.003+px*.6,fis))*smoothstep(.45,.6,vn(vW.xz*.13+4.));diffuseColor.rgb*=1.-mix(.14,.45,uWet)*joint;}
+  if(s>8.5){ /* dalles claires de la vue de départ, alignées sur la rue */
+   vec2 q=vec2(dot(vW.xz,vec2(.786,-.618)),dot(vW.xz,vec2(.618,.786))+.7),r=dalle(q,vec2(1.2,1.2),0.,pente);tir=r.y;joint=1.-smoothstep(.012,.012+px,r.x);
+   float grain=dot(t.rgb,vec3(.33))/max(dot(textureLod(uGT,vec3(g,lay),7.).rgb,vec3(.33)),.01);
+   diffuseColor.rgb=vec3(.40,.365,.30)*(.9+.2*tir)*(.9+.2*big)*mix(1.,grain,.3);diffuseColor.rgb*=mix(1.,.55,joint*clamp(.014/px,.35,1.));
+   pente*=0.;nr.rg=mix(nr.rg,vec2(.5),.8);}
+  else if((s>.5&&s<1.5)||(s>7.5)){ /* grandes dalles de pierre (trottoir) ou pavés (centre ancien) */
    bool pave=s>7.5;vec2 r=dalle(vW.xz,pave?vec2(.34,.22):vec2(1.22,.92),pave?.5:.37,pente);tir=r.y;
    float jw=pave?.012:.011;joint=1.-smoothstep(jw,jw+px,r.x);
    vec3 moy=textureLod(uGT,vec3(g,lay),7.).rgb;float gris=dot(moy,vec3(.33));
@@ -471,10 +476,10 @@ function update(dt,time,cam,px,pz){
 let mapImg=null;
 function mapImage(){if(mapImg)return mapImg;const S=1600,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.scale(S/SIZE,S/SIZE);
  const tracer=a=>{g.beginPath();for(const r of a){for(let i=0;i<r.length;i+=2)g[i?'lineTo':'moveTo'](r[i],r[i+1]);g.closePath();}},
-  TON=[,'#4a4f6b','#c9d1e6','#6d7590','#8a7f92','#8d8a76','#2f6b45','#54505c','#1d5f8f'];
+  TON=[,'#767a4a','#eef0fa','#b9bccb','#d2cab8','#a9a78a','#5d7a3c','#6a6660','#2f6fb0'];
  g.fillStyle=TON[1];g.fillRect(0,0,SIZE,SIZE);
  for(const lot of CA.tuiles)for(const q of lot){tracer(q.anneaux);g.fillStyle=g.strokeStyle=TON[q.code];g.fill('evenodd');g.lineWidth=.8;g.stroke();}
- for(const b of boxes){if(!b.p)continue;tracer(b.p);g.fillStyle=b.tag==='monument'?'#b08a3e':'rgba(12,14,30,.62)';g.fill('evenodd');}
+ for(const b of boxes){if(!b.p)continue;tracer(b.p);g.fillStyle=b.tag==='monument'?'#b08a3e':'rgba(36,40,16,.5)';g.fill('evenodd');}
  return mapImg=c;}
 return{SIZE,HALF,SIDE,init,update,isWater,eauBateau,district,DNAME,boxes,addBox,addPoly,dedans,near,ground,collide,clear,ladders,nodes,adj,nearestNode,route,PLACES,sol:CA.sol,proche:CA.proche,PT:CA.PT,mapImage,Builder,mtx,col,canvas,
  get night(){return night},get weather(){return weather},setWeather(w){weather=w;weatherT=200;}};

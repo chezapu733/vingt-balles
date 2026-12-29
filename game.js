@@ -327,6 +327,7 @@ function pedUpdate(n,dt){const w=WD(),d=dist(n.x,n.z,P.x,P.z);
  else if(n.state==='search'){/* les agents ratissent la zone */if(!n.goal||dist(n.x,n.z,n.goal.x,n.goal.z)<1.5||(n.goalT-=dt)<0){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*Math.min(30,state.zone.r);n.goal={x:state.zone.x+Math.cos(a)*r,z:state.zone.z+Math.sin(a)*r};n.goalT=8;}tx=n.goal.x;tz=n.goal.z;sp=2.4;}
  else if(n.state==='pause'){n.t-=dt;st=n.pose||'idle';if(n.t<=0)n.state='walk';}
  else if(n.state==='cower'){n.t-=dt;st='cower';if(n.t<=0){n.state='flee';n.panic=true;n.t=5;}}
+ else if(n.state==='defile'){const q=G.rue.defile(n);tx=q[0];tz=q[1];sp=n.speed;}
  else if(n.state==='flee'){n.t-=dt;tx=n.x+(n.x-P.x);tz=n.z+(n.z-P.z);sp=5;if(n.t<=0)n.state='walk';}
  else if(n.state==='chase'){if(!n.taunted){n.taunted=true;if(n.role==='enemy')n.ch.play('taunt');}
   const armed=n.gun&&(n.role==='enemy'||state.wanted>=4),fights=n.role==='enemy'||armed,see=w.clear(n.x,n.z,P.x,P.z,1.4);
@@ -368,6 +369,7 @@ function populate(dt){popT-=dt;if(popT>0)return;popT=.35;
  for(const n of[...peds])if((n.role==='civil')&&dist(n.x,n.z,P.x,P.z)>135)removePed(n);
  G.foule.sweep(P);
  for(const c of[...cars]){const d=dist(c.x,c.z,P.x,P.z);if(c.kind==='traffic'&&d>240)removeCar(c);else if(c.kind==='parked'&&c.free&&!c.owned&&!c.mission&&d>200)removeCar(c);}
+ G.rue.foule({P,peds,addPed});
  for(let k=wantP-peds.filter(n=>n.role==='civil').length;k>0&&k>wantP-12;k-=4)spawnCivil();
  if(cars.filter(c=>c.kind==='traffic').length<wantC)spawnTraffic();}
 

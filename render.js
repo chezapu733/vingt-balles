@@ -32,7 +32,7 @@ vec3 skyDir(vec3 d){vec2 uv=vec2(atan(d.z,d.x)*.1591549+.5+uSkyRot,clamp(asin(cl
  vec3 c=mix(texture2D(uSkyA,uv).rgb,texture2D(uSkyB,uv).rgb,uSkyK)*uSkyTint;
  if(uDore>0.){float h=max(d.y,0.);
   /* plein midi : bleu franc, horizon pâle, quelques nuages, éblouissement en haut à droite de la rue de départ */
-  vec3 g=mix(vec3(.66,.80,.96),vec3(.30,.52,.90),smoothstep(0.,.2,h));g=mix(g,vec3(.12,.30,.72),smoothstep(.16,.8,h));
+  vec3 g=mix(vec3(.55,.74,.97),vec3(.19,.42,.88),smoothstep(0.,.2,h));g=mix(g,vec3(.07,.22,.66),smoothstep(.16,.8,h));
   vec2 q=d.xz/(h+.14);float n=skyF(q*1.3+vec2(7.3,2.1)),cl=smoothstep(.56,.8,n)*smoothstep(.04,.22,h);
   g=mix(g,mix(vec3(.82,.87,.96),vec3(1.12,1.1,1.06),smoothstep(.62,.9,n)),cl*.8);
   float s=max(dot(d,vec3(.883,.39,-.254)),0.);g+=vec3(1.05,.98,.85)*(pow(s,14.)*.3+pow(s,220.)*1.6)+vec3(.2,.17,.1)*pow(max(dot(d,uSoleil),0.),8.);
@@ -223,7 +223,7 @@ const final=fsMat({brumeK:{value:0},sol:{value:new T.Vector3()},brumeF:{value:ne
   if(aok>0.){float o=(texture2D(tAO,v+pao).r+texture2D(tAO,v-pao).r+texture2D(tAO,v+vec2(pao.x,-pao.y)).r+texture2D(tAO,v+vec2(-pao.x,pao.y)).r)*.25;c*=mix(1.,o,aok);}
   /* perspective aérienne : voile froid au loin, doré du côté du soleil, plus dense près du sol */
   if(brumeK>0.){float z=texture2D(tD,v).x;if(z<.99999){vec3 w=monde(v),r=w-oeil;float d=length(r);vec3 u=r/max(d,1e-3);
-    float s=max(dot(u,sol),0.),dens=brumeK*(.35+.65*exp(-max(0.,w.y)/34.)),a=1.-exp(-max(0.,d-28.)*dens);
+    float s=max(dot(u,sol),0.),dens=brumeK*(.35+.65*exp(-max(0.,w.y)/34.)),a=1.-exp(-max(0.,d-60.)*dens);
     vec3 bc=mix(brumeC,brumeF,pow(s,3.));c=mix(c,bc,min(a,.9));c+=brumeF*pow(s,8.)*a*.22;}}
   c+=texture2D(b,v).rgb*halo;
   if(rk>0.)c+=texture2D(tR,v).rgb*rk;

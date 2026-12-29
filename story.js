@@ -504,7 +504,7 @@ function goal(){const P=GM().P;if(waypoint)return waypoint;
   if(s.t==='escape'||s.t==='heat')return null;if(s.at)return pos(s.at);return null;}
  const m=nextMain(),n=m&&giverNpc[m.giver];return n?[n.x,n.z]:null;}
 function setWaypoint(p){waypoint=p;}
-function updateBeacon(){if(!beacon){beacon=new T.Group();const c=new T.Mesh(new T.CylinderGeometry(1.1,1.1,60,16,1,true),new T.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide,fog:false}));c.position.y=30;beacon.add(c);
+function updateBeacon(){if(!beacon){beacon=new T.Group();const c=new T.Mesh(new T.CylinderGeometry(1.1,1.1,60,16,1,true),new T.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.11,depthWrite:false,side:T.DoubleSide,fog:false}));c.position.y=30;beacon.add(c);
   arrow=new T.Mesh(new T.OctahedronGeometry(.45),new T.MeshBasicMaterial({color:0xffd166,fog:false}));beacon.add(arrow);GM().scene.add(beacon);}
  const P=GM().P;if(waypoint&&dist(P.x,P.z,waypoint[0],waypoint[1])<6)waypoint=null;const g=goal();beacon.visible=!!g;if(!g)return;const d=dist(P.x,P.z,g[0],g[1]);beacon.position.set(g[0],0,g[1]);beacon.children[0].visible=d>8;arrow.position.y=3+Math.sin(GM().state.clock*4)*.25;arrow.rotation.y+=.05;}
 

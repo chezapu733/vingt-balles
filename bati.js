@@ -106,7 +106,7 @@ function matieres(){
      float fr=pow(1.-clamp(dot(-V,Nw),0.,1.),4.),F=(boutique>.5?.05:.24+.2*bh(cell+3.))+.7*fr;
      lueur=lueur*(1.-F*.7)+ref*F;c=vec3(.004,.006,.009);rugo=.55;}
    else if(m<6.5){c=vec3(.13,.16,.2)*(.82+.36*large)*(.9+.2*grain);rugo=.42;metal=.55;}
-   else if(m<7.5){float r=floor(vW.y/.15),a=fract(u/.24+mod(r,2.)*.5),px=fwidth(vW.y)/.15;c=vec3(.052,.062,.09)*(.7+.65*bh(vec2(floor(u/.24+mod(r,2.)*.5),r)))*(.85+.3*large);
+   else if(m<7.5){float r=floor(vW.y/.15),a=fract(u/.24+mod(r,2.)*.5),px=fwidth(vW.y)/.15;c=vec3(.11,.12,.14)*(.7+.65*bh(vec2(floor(u/.24+mod(r,2.)*.5),r)))*(.85+.3*large);
      c*=1.-.45*clamp(1.-px,0.,1.)*max(1.-smoothstep(0.,.22,fract(vW.y/.15)),1.-smoothstep(0.,.08,a));rugo=.5;metal=.15;}
    else if(m<8.5){c=vec3(.011,.012,.014);rugo=.42;metal=.4;}
    else if(m<9.5){c=tint2*(.9+.2*grain)*(vI2.w>.5?mix(1.,1.9,step(.5,fract(u*2.2))):1.);rugo=.9;}
@@ -162,7 +162,7 @@ function facade(ax,az,bx,bz,o){o=o||{};const style=o.style||'italien',len=Math.h
   poser(nom,m,coul||c,coul2||c2,k===0?k0:-99,k===nb-1?k1:-99,(seed+k*.0731+y*.0137)%1,st===undefined?pierre:st,x+tx*bw/2,z+tz*bw/2);};
  const rdc=o.rdc||RDC[style],haut=HR+ne*H;let ens=R()*16|0;
  for(let k=0;k<nb;k++){
-  const nom=typeof rdc==='function'?rdc(k,nb):rdc[R()*rdc.length|0];mettre(nom,k,0,1);
+  const nom=typeof rdc==='function'?rdc(k,nb):rdc[R()*rdc.length|0];mettre(nom,k,0,1,0,o.socle?col(o.socle):c);
   if(k%2===0&&(nom==='rdc_boutique'||nom==='rdc_porte_vitree'||nom==='arcade'))lueurs.push([ax+tx*(k+.5)*bw+nx*1.4,az+tz*(k+.5)*bw+nz*1.4]);
   if((nom==='rdc_boutique'||nom==='rdc_porte_vitree')&&o.enseignes!==false){const m0=k;const u=m0*bw,x=ax+tx*u,z=az+tz*u,m=new T.Matrix4().set(tx*sx,0,nx,x, 0,1,0,0, tz*sx,0,nz,z, 0,0,0,1);
    poser('enseigne',m,c,c2,-99,-99,((ens+k)%16+.5)/16,0,x+tx*bw/2,z+tz*bw/2);}
