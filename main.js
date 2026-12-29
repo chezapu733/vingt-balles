@@ -34,8 +34,8 @@ function boot(){renderer=new T.WebGLRenderer({antialias:!G.qualite.profil.post,p
  $('#loading').remove();$('#title').classList.remove('off');requestAnimationFrame(loop);
  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});}
 function begin(){G.audio.init();G.mobile.volumes();G.mobile.keep();G.ui.askTilt();if(G.ui.isTouch)G.ui.fullscreen();$('#title').classList.add('off');}
-function create(then){G.ui.close();mode='creator';G.game.tp(392.5,700);G.game.P.ang=0;orbit=0;G.ui.creator(()=>{play(true);then&&then();});}
-async function play(first){G.ui.close();mode='play';started=true;document.body.classList.add('playing');G.game.state.running=true;G.game.makeMe();G.ui.equip(G.save.weapon);G.game.cam.yaw=G.game.P.ang=Math.PI;
+function create(then){G.ui.close();mode='creator';G.game.tp(G.CARTE.pts.depart[0]-2,G.CARTE.pts.depart[1]);G.game.P.ang=0;orbit=0;G.ui.creator(()=>{play(true);then&&then();});}
+async function play(first){G.ui.close();mode='play';started=true;document.body.classList.add('playing');G.game.state.running=true;G.game.makeMe();G.ui.equip(G.save.weapon);G.game.cam.yaw=G.game.P.ang=0;
  for(let i=0;i<12;i++)G.game.spawnCivil(true);for(let i=0;i<7;i++)G.game.spawnTraffic(true);
  if(first){G.audio.play('ring');await G.ui.dialog([{who:'zo',text:'Allô ? T\'es descendu du bus ? Ici tu débarques avec ce que t\'as dans les poches.'},{who:'moi',text:'Vingt balles. Et Varga à mes trousses.'},{who:'zo',text:'Parfait. Viens chez moi : suis la balise dorée, elle est sur ta carte. Et pique un truc à manger en route. Non, je rigole.'}]);
   G.mobile.startTutorial(0);}
@@ -49,7 +49,7 @@ function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
    const side=.62*Math.min(1.4,wide/1.6);camera.lookAt(P.x-Math.cos(a)*-side,P.y+1,P.z+Math.sin(a)*-side);gm.state.time=15;}
   /* écran titre : lent travelling au-dessus du canal, à la tombée de la nuit, tours allumées en face */
   else{const x=985+Math.sin(orbit*.05)*45;camera.position.set(x,20,766);camera.lookAt(x-210,9,742);}}
- G.world.update(held?0:dt,mode==='title'?20.2:gm.state.time,camera,mode==='title'?850:P.x,mode==='title'?745:P.z);}
+ G.world.update(held?0:dt,mode==='title'?20.2:gm.state.time,camera,mode==='title'?987:P.x,mode==='title'?850:P.z);}
 G.debug={step,get mode(){return mode},render:()=>G.render.frame(scene,camera),get renderer(){return renderer},get scene(){return scene},get camera(){return camera}};
 addEventListener('load',()=>setTimeout(()=>charger().catch(e=>{const l=$('#loading');if(l)l.textContent='Erreur au démarrage : '+e.message;console.error(e);}),30));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(started)G.audio.init();}else if(started)G.persist();});

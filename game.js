@@ -3,9 +3,9 @@
 G.game=(()=>{
 const T=THREE,WD=()=>G.world,S=()=>G.save,ui=()=>G.ui;
 const state={running:false,paused:false,time:9,wanted:0,unseen:0,arrest:0,clock:0,points:0,mode:'',zone:{x:0,z:0,r:60},detect:0,lostSight:0,starAt:-99,shotAt:-99,respond:0,hitstop:0};
-const P={x:392,y:0,z:696,ang:Math.PI,vy:0,mode:'foot',car:null,speed:0,hp:100,cool:0,punch:0,climb:null,dead:false,hurtT:99};
+const P={x:G.CARTE.pts.depart[0],y:0,z:G.CARTE.pts.depart[1],ang:0,vy:0,mode:'foot',car:null,speed:0,hp:100,cool:0,punch:0,climb:null,dead:false,hurtT:99};
 const input={mx:0,my:0,gas:0,brake:0,left:0,right:0,steer:0,jump:false,attack:false,held:{}};
-const cam={yaw:Math.PI,pitch:.32,drag:9,dist:5.6};
+const cam={yaw:0,pitch:.32,drag:9,dist:5.6};
 let scene,camera,renderer,meCh,cars=[],peds=[],tracers=[],fx=[];
 const FWD=a=>[Math.sin(a),Math.cos(a)];
 
@@ -26,16 +26,23 @@ const spawnCivil=anywhere=>G.foule.spawn({P,peds,scene,addPed,camYaw:()=>cam.yaw
 function scare(x,z,range,kind){for(const n of peds){if(n.role!=='civil'||n.state==='down'||n.state==='getup'||dist(n.x,n.z,x,z)>range)continue;const r=Math.random();n.ch.style='';
   if(kind==='gun'){if(r<.68){n.state='flee';n.panic=true;n.t=8;}else{n.state='cower';n.t=6+r*3;}}
   else{if(n.state==='flee'||n.state==='cower')continue;n.ang=Math.atan2(x-n.x,z-n.z);if(r<.35){n.state='pause';n.pose='film';n.t=5+r*8;}else if(r<.55){n.state='pause';n.pose='cross';n.t=5;}else if(r<.68){n.state='pause';n.pose='cheer';n.t=4;}else{n.state='flee';n.panic=false;n.t=4;}}}}
-function laneTarget(a,b){const A=WD().nodes[a],B=WD().nodes[b];let dx=B.x-A.x,dz=B.z-A.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;/* voie de droite */return{x:B.x-dz*3.6-dx*9,z:B.z+dx*3.6-dz*9,sx:A.x-dz*3.6,sz:A.z+dx*3.6};}
+/* voie de droite : d'autant plus loin de l'axe que la rue est large */
+function laneTarget(a,b){const A=WD().nodes[a],B=WD().nodes[b],e=G.carte.arete(a,b);let dx=B.x-A.x,dz=B.z-A.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const o=e.sens?.3:clamp(e.w*.25,1,2.8),r=Math.min(3,l*.3);return{x:B.x-dz*o-dx*r,z:B.z+dx*o-dz*r,sx:A.x-dz*o,sz:A.z+dx*o,dx,dz,l};}
 const TRAFFIC=['puce','cargo','ampere','bison','puce','ampere','fauve','zig','tanto'];
-function spawnTraffic(anywhere){const nodes=WD().nodes;for(let k=0;k<20;k++){const i=Math.floor(Math.random()*nodes.length),n=nodes[i],d=dist(n.x,n.z,P.x,P.z);
-  if(anywhere?d>220||d<20:d<90||d>210)continue;const j=pick(WD().adj[i]),L=laneTarget(i,j),u=Math.random()*.8,x=lerp(L.sx,L.x,u),z=lerp(L.sz,L.z,u);
+const suite=(a,b)=>{const t=G.carte.adjT[b],o=t.filter(n=>n!==a);return o.length?pick(o):t.length?t[0]:a;};
+function spawnTraffic(anywhere){const nodes=WD().nodes,L_=G.carte.trafic;for(let k=0;k<30;k++){const i=pick(L_),n=nodes[i],d=dist(n.x,n.z,P.x,P.z);
+  if(anywhere?d>220||d<20:d<90||d>210)continue;const j=pick(G.carte.adjT[i]),L=laneTarget(i,j),u=Math.random()*.8,x=lerp(L.sx,L.x,u),z=lerp(L.sz,L.z,u);
   if(cars.some(c=>dist(c.x,c.z,x,z)<12))continue;const taxi=Math.random()<.12,id=taxi?'ampere':pick(TRAFFIC);
-  const c=addCar(id,x,z,Math.atan2(L.x-L.sx,L.z-L.sz),{kind:'traffic',color:taxi?'#ffb000':pick(['#e9e9ee','#2f6bff','#e8313f','#19b37a','#8b5cf6','#23c4d8','#20222c','#ff8a3d']),def:taxi?{taxi:true}:{}});
-  const ch=G.chars.make(G.chars.random());seat(c,ch);c.driver=ch;if(c.def.type!=='car')ch.anim(1,'ride');c.from=i;c.to=j;return;}}
-function driveTraffic(c,dt){let L=laneTarget(c.from,c.to);if(dist(c.x,c.z,L.x,L.z)<4){const opts=WD().adj[c.to].filter(n=>n!==c.from);const nx=opts.length?pick(opts):c.from;c.from=c.to;c.to=nx;c.turning=true;L=laneTarget(c.from,c.to);}
- const want=Math.atan2(L.x-c.x,L.z-c.z),d=wrap(want-c.ang);c.ang+=clamp(d,-2.4*dt,2.4*dt);
- let target=Math.abs(d)>.5?4.5:11;const[fx_,fz]=FWD(c.ang);
+  const c=addCar(id,x,z,Math.atan2(L.dx,L.dz),{kind:'traffic',color:taxi?'#ffb000':pick(['#e9e9ee','#2f6bff','#e8313f','#19b37a','#8b5cf6','#23c4d8','#20222c','#ff8a3d']),def:taxi?{taxi:true}:{}});
+  const ch=G.chars.make(G.chars.random());seat(c,ch);c.driver=ch;if(c.def.type!=='car')ch.anim(1,'ride');c.from=i;c.to=j;c.next=suite(i,j);return;}}
+/* suit la ligne de sa voie en visant quelques mètres devant */
+function driveTraffic(c,dt){let L=laneTarget(c.from,c.to),u=(c.x-L.sx)*L.dx+(c.z-L.sz)*L.dz,reste=(L.x-c.x)*L.dx+(L.z-c.z)*L.dz;
+ if(c.next===undefined)c.next=suite(c.from,c.to);
+ if(reste<2.5){c.from=c.to;c.to=c.next;c.next=suite(c.from,c.to);c.turning=true;L=laneTarget(c.from,c.to);u=(c.x-L.sx)*L.dx+(c.z-L.sz)*L.dz;reste=(L.x-c.x)*L.dx+(L.z-c.z)*L.dz;}
+ const vise=clamp(u,0,L.l)+Math.max(3.5,c.speed*.55);let tx=L.sx+L.dx*vise,tz=L.sz+L.dz*vise,virage=0;
+ if(c.next!==c.from){const M=laneTarget(c.to,c.next);virage=Math.abs(wrap(Math.atan2(M.dx,M.dz)-Math.atan2(L.dx,L.dz)));if(vise>L.l){const k=Math.min(vise-L.l,M.l);tx=M.sx+M.dx*k;tz=M.sz+M.dz*k;}}
+ const want=Math.atan2(tx-c.x,tz-c.z),d=wrap(want-c.ang);c.ang=wrap(c.ang+clamp(d,-3.4*dt,3.4*dt));
+ let target=Math.abs(d)>.5?3.5:virage>.6&&reste<12?5:G.carte.arete(c.from,c.to).w>7?11:8;const[fx_,fz]=FWD(c.ang);
  const ahead=(x,z,r)=>{const dx=x-c.x,dz=z-c.z,al=dx*fx_+dz*fz,side=Math.abs(dx*fz-dz*fx_);return al>0&&al<r&&side<2;};
  if(!P.car&&ahead(P.x,P.z,9))target=0;for(const o of cars)if(o!==c&&ahead(o.x,o.z,8+c.speed*.4)){target=Math.min(target,Math.max(0,(dist(o.x,o.z,c.x,c.z)-6)*1.2));break;}
  for(const n of peds)if(n.state!=='down'&&ahead(n.x,n.z,6)){target=0;break;}
@@ -65,7 +72,7 @@ function crime(points,label,needWitness){if(label)G.crime(label);if(needWitness&
 /* alerte imposée par une mission */
 function raise(n){state.wanted=n;state.points=THRESH[n];state.starAt=state.clock;state.mode='search';state.detect=0;state.unseen=0;state.respond=2;state.onSite=false;state.waiting=0;zoneAt(P.x,P.z);G.audio.play('lose');}
 function setWanted(n){if(n)return raise(n);state.block=null;state.copT=0;state.wanted=0;state.points=0;state.mode='';state.unseen=0;state.detect=0;state.arrest=0;cars.filter(c=>c.kind==='police').forEach(c=>{c.kind='traffic';removeCar(c);});peds.filter(n=>n.role==='cop').forEach(removePed);}
-function spawnCop(){const nodes=WD().nodes,Z=state.zone;let best=null;for(let k=0;k<60&&!best;k++){const n=pick(nodes),dz=dist(n.x,n.z,Z.x,Z.z);if(dz>Z.r+10&&dz<Z.r+75&&dist(n.x,n.z,P.x,P.z)>70)best=n;}if(!best)best=nodes[WD().nearestNode(Z.x+Z.r+90,Z.z+60)];
+function spawnCop(){const nodes=WD().nodes,Z=state.zone;let best=null;for(let k=0;k<200&&!best;k++){const n=nodes[pick(G.carte.trafic)],dz=dist(n.x,n.z,Z.x,Z.z);if(dz>Z.r+10&&dz<Z.r+75&&dist(n.x,n.z,P.x,P.z)>70)best=n;}if(!best)best=nodes[WD().nearestNode(Z.x+Z.r+90,Z.z+60)];
  /* à partir de 4 étoiles, une arrivée sur deux est un fourgon d'intervention */
  state.spawned=(state.spawned||0)+1;const c=makeCopCar(state.wanted>=4&&state.spawned%2===0,best.x,best.z);c.ang=Math.atan2(Z.x-c.x,Z.z-c.z);return c;}
 function makeCopCar(van,x,z){const c=addCar(van?'cargo':'ampere',x,z,0,{kind:'police',color:van?'#1d2b55':'#f2f3f8',def:{police:true,vmax:van?36:40}});c.path=[];c.repath=0;c.goal=null;c.crew=van?3:2;return c;}
@@ -75,9 +82,9 @@ const footCops=()=>peds.filter(n=>n.role==='cop'&&n.state!=='down');
 function addCop(x,z,car){const n=addPed(x,z,{role:'cop',state:state.mode==='chase'?'chase':'search',look:Object.assign(G.chars.random(),{outfit:'cop',acc:0,hair:5}),speed:5.4+Math.random()*.4,hp:state.wanted>=4?110:90,gun:state.wanted>=4});n.car=car;n.cool=.8+Math.random();return n;}
 /* suit un point en restant sur l'axe de la rue (jamais dans les murs) */
 function rail(c,tx,tz,speed,dt){const dx=tx-c.x,dz=tz-c.z,d=Math.hypot(dx,dz);if(d<.01)return 0;const m=Math.min(d,speed*dt);c.x+=dx/d*m;c.z+=dz/d*m;c.ang=wrap(c.ang+clamp(wrap(Math.atan2(dx,dz)-c.ang),-8*dt,8*dt));return d-m;}
-function roadPoint(x,z){if(z<290){/* routes des collines */const c=[[660,clamp(z,130,300)],[250,clamp(z,130,300)],[clamp(x,250,660),130]];return c.sort((a,b)=>dist(a[0],a[1],x,z)-dist(b[0],b[1],x,z))[0];}const w=WD(),near=(a,v)=>a.reduce((b,q)=>Math.abs(q-v)<Math.abs(b-v)?q:b),rx=near(w.XS,x),rz=near(w.ZS,z);return Math.abs(rz-z)<Math.abs(rx-x)?[clamp(x,w.XS[0],w.XS[w.XS.length-1]),rz]:[rx,clamp(z,w.ZS[0],w.ZS[w.ZS.length-1])];}
-function roadPath(c,tx,tz){const[gx,gz]=roadPoint(tx,tz),path=WD().route(c.x,c.z,gx,gz),m=path.length;
- if(m>2){const a=path[m-3],b=path[m-2],e=path[m-1];if((Math.abs(a.x-b.x)<1&&Math.abs(e.x-a.x)<1&&(e.z-a.z)*(e.z-b.z)<=0)||(Math.abs(a.z-b.z)<1&&Math.abs(e.z-a.z)<1&&(e.x-a.x)*(e.x-b.x)<=0))path.splice(m-2,1);}while(path.length>1&&Math.hypot(path[1].x-c.x,path[1].z-c.z)<=Math.hypot(path[1].x-path[0].x,path[1].z-path[0].z)+1&&(Math.abs(c.x-path[1].x)<1||Math.abs(c.z-path[1].z)<1))path.shift();return path;}
+function roadPoint(x,z){const p=WD().proche(x,z);return[p.x,p.z];}
+function roadPath(c,tx,tz){const[gx,gz]=roadPoint(tx,tz),path=WD().route(c.x,c.z,gx,gz);
+ while(path.length>1&&Math.hypot(path[1].x-c.x,path[1].z-c.z)<=Math.hypot(path[1].x-path[0].x,path[1].z-path[0].z)+.5)path.shift();return path;}
 function dropCop(c){const room=FOOT_MAX[state.wanted]*(S().quality==='low'?.7:1)-footCops().length;let k=Math.min(c.crew||2,Math.ceil(room));if(k<=0)return;const[a,b]=FWD(c.ang);
  for(const[side,back]of[[1,0],[-1,0],[1,-1.6],[-1,-1.6]]){if(k<=0)break;const x=c.x+b*2*side+a*back,z=c.z-a*2*side+b*back;if(wet(x,z))continue;const q={x,z};WD().collide(q,.35,0);if(wet(q.x,q.z))continue;c.dropped=true;addCop(q.x,q.z,c);k--;}}
 /* équipage sorti : la voiture reste garée ; si le joueur file, ils remontent, et une voiture vide finit par laisser la place à des renforts */
@@ -86,13 +93,13 @@ function copCarUpdate(c,dt){const d=dist(c.x,c.z,P.x,P.z),mine=peds.filter(n=>n.
  c.spent=0;if(P.car&&Math.abs(P.speed)>6&&d>35&&mine.every(n=>dist(n.x,n.z,P.x,P.z)>25)){mine.forEach(removePed);c.dropped=false;c.repath=0;}}
 /* barrage : deux voitures en travers, avec un passage au milieu */
 function roadblock(){if(state.wanted<4||!P.car||P.car.def.type==='boat'||P.car.def.type==='kart'||Math.abs(P.speed)<9||state.block||state.clock<(state.blockT||0))return;
- const w=WD(),f=FWD(P.car.ang),alongX=Math.abs(f[0])>Math.abs(f[1]),main=alongX?f[0]:f[1];if(Math.abs(main)<.92)return;
- const lines=alongX?w.ZS:w.XS,cross=alongX?w.XS:w.ZS,side=alongX?P.z:P.x,pos=alongX?P.x:P.z,line=lines.find(q=>Math.abs(q-side)<w.HALF+1);if(line===undefined)return;
- const dir=Math.sign(main);let at=pos+dir*95;const q=cross.find(v=>Math.abs(v-at)<w.HALF+8);if(q!==undefined)at=q+dir*(w.HALF+10);if(at<cross[0]+12||at>cross[cross.length-1]-12)return;
- const pt=(o,al)=>alongX?[al,line+o]:[line+o,al];for(const o of[-6,6]){const[x,z]=pt(o,at);if(wet(x,z))return;}
- for(const k of[...cars])if(k.kind==='traffic'&&dist(k.x,k.z,...pt(0,at))<14)removeCar(k);
- const list=[];for(const o of[-5,5]){const[x,z]=pt(o,at);const c=makeCopCar(false,x,z);c.ang=alongX?0:Math.PI/2;c.block=true;c.dropped=true;list.push(c);addCop(...pt(o<0?-w.HALF-1.5:w.HALF+1.5,at+dir*3),c);}
- state.block={x:pt(0,at)[0],z:pt(0,at)[1],dx:alongX?dir:0,dz:alongX?0:dir,cars:list};ui().toast('🚧 Barrage droit devant !','bad');G.audio.play('lose');}
+ const w=WD(),f=FWD(P.car.ang),r=w.proche(P.x+f[0]*95,P.z+f[1]*95,e=>e.c<=3);if(!r||r.d>22)return;
+ const ux=Math.sin(r.ang),uz=Math.cos(r.ang),al=ux*f[0]+uz*f[1];if(Math.abs(al)<.82||dist(r.x,r.z,P.x,P.z)<60)return;
+ const dir=Math.sign(al),dx=ux*dir,dz=uz*dir,demi=r.e.w/2,pt=(o,a)=>[r.x-dz*o+dx*a,r.z+dx*o+dz*a];
+ for(const o of[-demi,demi]){const[x,z]=pt(o,0);if(wet(x,z))return;}
+ for(const k of[...cars])if(k.kind==='traffic'&&dist(k.x,k.z,r.x,r.z)<14)removeCar(k);
+ const list=[];for(const o of[-1,1]){const[x,z]=pt(o*(demi+.3),0);const c=makeCopCar(false,x,z);c.ang=Math.atan2(-dz,dx);c.block=true;c.dropped=true;list.push(c);addCop(...pt(o*(demi+1.2),3),c);}
+ state.block={x:r.x,z:r.z,dx,dz,cars:list};ui().toast('🚧 Barrage droit devant !','bad');G.audio.play('lose');}
 function blockUpdate(){const b=state.block;if(!b)return;const d=dist(b.x,b.z,P.x,P.z),past=(P.x-b.x)*b.dx+(P.z-b.z)*b.dz;
  if(d>160||past>55||state.wanted<3||(!P.car&&d>70)){for(const c of b.cars)if(cars.includes(c)&&c.kind==='police'){peds.filter(n=>n.car===c).forEach(removePed);removeCar(c);}state.block=null;state.blockT=state.clock+18;}}
 function drivePolice(c,dt){const d=dist(c.x,c.z,P.x,P.z),chase=state.mode==='chase',Z=state.zone;
@@ -209,7 +216,7 @@ function onFoot(dt){const w=WD();
  const grounded=P.y<=floor+.02&&P.vy<=0;
  if(input.jump&&!P.dead){input.jump=false;
   /* escalade d'un rebord face au joueur */
-  const f=FWD(P.ang),ax=P.x+f[0]*.75,az=P.z+f[1]*.75;let ledge=null;for(const b of w.near(ax,az,1))if(ax>b.x0&&ax<b.x1&&az>b.z0&&az<b.z1&&b.h>P.y+1.15&&b.h<P.y+3.6&&(!ledge||b.h>ledge.h))ledge=b;
+  const f=FWD(P.ang),ax=P.x+f[0]*.75,az=P.z+f[1]*.75;let ledge=null;for(const b of w.near(ax,az,1))if(w.dedans(b,ax,az)&&b.h>P.y+1.15&&b.h<P.y+3.6&&(!ledge||b.h>ledge.h))ledge=b;
   if(ledge&&!swim){P.climb={phase:'up',x:P.x,z:P.z,top:ledge.h,tx:P.x+f[0]*1.1,tz:P.z+f[1]*1.1,t:0};G.audio.play('jump');return;}
   if(grounded&&!swim){P.vy=6.6;G.audio.play('jump');}}
  if(swim){P.y+=(-2.25-P.y)*Math.min(1,dt*8);P.vy=0;}
@@ -318,8 +325,6 @@ function pedUpdate(n,dt){const w=WD(),d=dist(n.x,n.z,P.x,P.z);
  else if(n.role==='cop'){if(state.mode==='chase'&&!swimming())n.state='chase';else{n.state='search';if(dist(n.x,n.z,state.zone.x,state.zone.z)>170&&d>90){removePed(n);return;}}}
  if(F){}
  else if(n.state==='search'){/* les agents ratissent la zone */if(!n.goal||dist(n.x,n.z,n.goal.x,n.goal.z)<1.5||(n.goalT-=dt)<0){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*Math.min(30,state.zone.r);n.goal={x:state.zone.x+Math.cos(a)*r,z:state.zone.z+Math.sin(a)*r};n.goalT=8;}tx=n.goal.x;tz=n.goal.z;sp=2.4;}
- else if(n.state==='walk'&&n.rect){const c=corners(n.rect)[n.leg];tx=c[0];tz=c[1];sp=n.speed;if(dist(n.x,n.z,tx,tz)<.8)n.leg=(n.leg+1)%4;
-  if(!P.car&&d<1.3)sp=0;}
  else if(n.state==='pause'){n.t-=dt;st=n.pose||'idle';if(n.t<=0)n.state='walk';}
  else if(n.state==='cower'){n.t-=dt;st='cower';if(n.t<=0){n.state='flee';n.panic=true;n.t=5;}}
  else if(n.state==='flee'){n.t-=dt;tx=n.x+(n.x-P.x);tz=n.z+(n.z-P.z);sp=5;if(n.t<=0)n.state='walk';}
@@ -381,7 +386,7 @@ function cameraUpdate(dt){const c=P.car;cam.drag+=dt;
  if(!c&&P.y<-1)ty=-.3;
  cam.side=lerp(cam.side||0,side,smooth(4,dt));
  const f=FWD(cam.yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
- let use=d;for(let s=.4;s<=d;s+=.3){const x=tx-f[0]*cp*s,z=tz-f[1]*cp*s,y=ty+sp*s;let hit=false;for(const b of WD().near(x,z,.3))if(x>b.x0-.25&&x<b.x1+.25&&z>b.z0-.25&&z<b.z1+.25&&y<b.h+.3&&b.h>1.4){hit=true;break;}if(hit){use=Math.max(.3,s-.35);break;}}
+ let use=d;for(let s=.4;s<=d;s+=.3){const x=tx-f[0]*cp*s,z=tz-f[1]*cp*s,y=ty+sp*s;let hit=false;for(const b of WD().near(x,z,.3))if(y<b.h+.3&&b.h>1.4&&WD().dedans(b,x,z,.25)){hit=true;break;}if(hit){use=Math.max(.3,s-.35);break;}}
  cam.cur=cam.cur===undefined?use:use<cam.cur?use:lerp(cam.cur,use,Math.min(1,dt*4));const u=cam.cur;
  /* secousses douces (pas de bruit image par image) : chocs, et léger tremblement à très grande vitesse */
  cam.t=(cam.t||0)+dt;const sh=ui().shakeAmt(),am=sh*sh*.9+Math.max(0,k-.55)*.07,t=cam.t,
@@ -425,9 +430,8 @@ function update(dt){
 function init(sc,cm,rd){scene=sc;camera=cm;renderer=rd;G.fx.init(scene,renderer);G.laboInt&&G.laboInt.attach(renderer,scene);makeMe();}
 /* véhicules posés dans le monde */
 function seedVehicles(){const L=WD().PLACES,park=(id,x,z,a,opt)=>addCar(id,x,z,a,opt);
- park('zig',L.chezzo.x+4,L.chezzo.z+3.2,Math.PI/2,{owned:true,color:'#ff7a45'});
- park('puce',L.gare.x-18,663.5,Math.PI/2);park('tanto',L.qg.x+6,L.qg.z+3.5,Math.PI/2);
- park('tetard',1486,1012,0,{def:{},color:'#e8313f'});park('tetard',1486,1256,0,{color:'#2f6bff'});park('eclair',1487,1130,0);park('tetard',400,750,Math.PI/2,{color:'#19b37a'});park('tetard',320,1478,Math.PI/2,{color:'#ffb000'});park('tetard',900,1478,Math.PI/2,{color:'#8b5cf6'});}
+ const g=WD().PT.garage;park('zig',g.zig[0],g.zig[1],Math.PI/2,{owned:true,color:'#ff7a45'});park('puce',g.puce[0],g.puce[1],Math.PI/2);park('tanto',g.tanto[0],g.tanto[1],Math.PI/2);
+ g.bateaux.forEach(([x,z],i)=>park(i===2?'eclair':'tetard',x,z,Math.PI/2,{color:['#e8313f','#2f6bff','#ffb000','#19b37a','#8b5cf6'][i%5]}));}
 
 function emote(name){if(P.car){ui().toast('Descends d\'abord du véhicule');return;}if(swimming()||P.climb||P.dead)return;P.emote=name;cam.yaw=wrap(P.ang+Math.PI);cam.drag=0;}
 function celebrate(){if(!P.car&&!P.dead&&!swimming())meCh.play('victory');for(const n of peds)if(n.role==='story'&&dist(n.x,n.z,P.x,P.z)<12)n.ch.play('victory');}

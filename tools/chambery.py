@@ -675,6 +675,21 @@ _, _la, _lo = min(_rebord)
 CROIX = [round((_lo - LON) * KX), round((LAT - _la) * KZ), round(altitude(_la, _lo) - alt0)]
 GRANIER = sommet(45.4660, 5.9280, 1500)
 
+# ---------- repères des monuments ----------
+def repere(cle, style, pres=None):
+    cand = [q for q, h, s, nom in batis if cle in nom and (style is None or s == style)]
+    if not cand:
+        return None
+    q = max(cand, key=lambda g: g.area) if not pres else min(cand, key=lambda g: g.distance(Point(pres)))
+    c = q.representative_point()
+    return [round(c.x, 1), round(c.y, 1)]
+
+
+monu = {'elephants': list(ELEPHANTS), 'cathedrale': repere('Cathédrale', 4), 'chapelle': repere('Sainte-Chapelle', 5, (623, 989)),
+        'halles': repere('Les Halles', 6), 'theatre': repere('Théâtre Charles Dullin', 7), 'gare': repere('Gare ferroviaire', 8),
+        'curial': repere('Carré Curial', 9), 'saintleger': [round(v, 1) for v in rue(905, 975)],
+        'verney': [500, 500]}
+
 # ---------- écriture ----------
 util = sorted({e[0] for e in aretes} | {e[1] for e in aretes})
 rang = {n: k for k, n in enumerate(util)}
@@ -686,6 +701,8 @@ carte = {
     'e': [[rang[a], rang[b], c, arr(w), s] for a, b, c, w, s, nom in aretes],
     'b': [],
     'sols': sols,
+    'riviere': [anneaux(r) for q in polys(set_precision(eau, .1)) for r in polys(q.simplify(.45))],
+    'monu': monu,
     'rails': [dm(l.simplify(.6).coords) for l in rails if l.length > 4],
     'arbres': [[arr(x), arr(z)] for x, z in arbres],
     'lampes': [[arr(x), arr(z), round(a, 2)] for x, z, a in lampes],
