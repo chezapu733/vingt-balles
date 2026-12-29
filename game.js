@@ -213,7 +213,7 @@ function onFoot(dt){const w=WD();
   if(ledge&&!swim){P.climb={phase:'up',x:P.x,z:P.z,top:ledge.h,tx:P.x+f[0]*1.1,tz:P.z+f[1]*1.1,t:0};G.audio.play('jump');return;}
   if(grounded&&!swim){P.vy=6.6;G.audio.play('jump');}}
  if(swim){P.y+=(-2.25-P.y)*Math.min(1,dt*8);P.vy=0;}
- else{P.vy-=19*dt;P.y+=P.vy*dt;if(P.y<=floor){if(floor<-1){if(P.vy<-3)G.audio.play('splash');}else if(P.vy<-5)meCh.play('land');if(P.vy<-17&&floor>=-1)hurt((-P.vy-17)*5);P.y=floor;P.vy=0;}}
+ else{P.vy-=19*dt;P.y+=P.vy*dt;if(P.y<=floor){if(floor<-1){if(P.vy<-3)G.audio.play('splash');}else if(P.vy<-5){meCh.play('land');G.audio.play('land');}if(P.vy<-17&&floor>=-1)hurt((-P.vy-17)*5);P.y=floor;P.vy=0;}}
  P.speed=sp;
  let st=swim?'swim':!grounded&&Math.abs(P.y-floor)>.25?'jump':sp>4.5?'run':sp>.2?'walk':'idle',arg=sp;
  if(P.punch>0&&!G.weapon(S().weapon).melee)st='aim';

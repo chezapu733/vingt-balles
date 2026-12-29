@@ -10,7 +10,7 @@ const playing=()=>document.body.classList.contains('playing')&&!ui().creating;
 let actx=null,out=null;
 for(const k of['AudioContext','webkitAudioContext']){const C=window[k];if(!C)continue;
  window[k]=class extends C{constructor(...a){super(...a);try{const dest=this.destination;out=this.createGain();out.gain.value=S().volMaster??1;out.connect(dest);Object.defineProperty(this,'destination',{get:()=>out,configurable:true});actx=this;}catch(e){}}};}
-function volumes(){if(out)out.gain.value=S().volMaster??1;const a=G.audio;if(a.setVolume)a.setVolume(S().volSfx??1,S().volMusic??1);}
+function volumes(){if(out)out.gain.value=S().volMaster??1;const a=G.audio;if(a.setVolume)a.setVolume(S().volSfx??1,S().volMusic??1,S().volAmb??1);}
 
 /* ---------- vibrations (réglables, y compris celles du combat) ---------- */
 const nativeVib=navigator.vibrate?navigator.vibrate.bind(navigator):null;
@@ -24,7 +24,7 @@ function apply(){document.body.classList.toggle('lefty',!!S().lefty);document.do
 const portrait=matchMedia('(orientation:portrait) and (pointer:coarse)');
 let stopped=false;
 /* quelque chose recouvre le jeu : panneau, téléphone, question, mini-jeu, choix du volant, téléphone à la verticale, appli en arrière-plan */
-const covered=()=>ui().panelOpen||shown('#ask')||shown('#mg')||shown('#wheel')||(portrait.matches&&!!$('#rotate'))||document.hidden;
+const covered=()=>ui().panelOpen||shown('#pause')||shown('#lobby')||shown('#credits')||shown('#ask')||shown('#mg')||shown('#wheel')||(portrait.matches&&!!$('#rotate'))||document.hidden;
 const solo=()=>!G.net.active()||!G.net.players.size;
 function pauseState(){const on=covered()&&solo();if(on!==stopped){stopped=on;document.body.classList.toggle('paused',on);if(G.audio.setPaused)G.audio.setPaused(on);if(on)ui().releaseAll();}
  /* sans setPaused : on coupe au moins le moteur et la sirène */
@@ -51,13 +51,13 @@ function tryExit(){if(!GM().P.car)return;if(tooFast()){ui().toast('Ralentis avan
 let wheelTimer=0;
 function range(label,min,max,step,value,on,fmt){const r=make('label','slide',`<span>${label}</span>`),i=make('input'),v=make('em');i.type='range';i.min=min;i.max=max;i.step=step;i.value=value;
  const txt=()=>v.textContent=fmt?fmt(+i.value):Math.round(i.value*100)+' %';i.oninput=()=>{on(+i.value);txt();G.persist();};txt();r.append(i,v);return r;}
-function btn(t,run,alt){const b=make('button','btn'+(alt?' alt':''),t);b.onclick=()=>{G.audio.play('click');run();};return b;}
+function btn(t,run,alt){const b=make('button','btn'+(alt?' alt':''),G.icons.rich(t));b.onclick=()=>{G.audio.play('click');run();};return b;}
 function closeWheel(){clearInterval(wheelTimer);const w=$('#wheel');if(w)w.remove();G.persist();}
 function arrows(){S().steer='arrows';closeWheel();ui().toast('◀ ▶ Flèches à droite, pédales à gauche');}
 function wheel(){ui().releaseAll();let w=$('#wheel');if(w)w.remove();w=make('div');w.id='wheel';const box=make('div','wbox');w.appendChild(box);document.body.appendChild(w);
  box.appendChild(make('h2','','Comment tu veux conduire ?'));const row=make('div','wchoice');box.appendChild(row);
- const tilt=make('button','wcard best','<i class="phone-turn">📱</i><b>Incliner</b><span>Ton téléphone devient le volant</span><em>Conseillé</em>');
- const arr=make('button','wcard','<i>◀ ▶</i><b>Flèches</b><span>Deux boutons à droite</span>');row.append(tilt,arr);
+ const tilt=make('button','wcard best',`<i class="phone-turn">${G.icons.svg('phone')}</i><b>Incliner</b><span>Ton téléphone devient le volant</span><em>Conseillé</em>`);
+ const arr=make('button','wcard',`<i>${G.icons.svg('left')}${G.icons.svg('right')}</i><b>Flèches</b><span>Deux boutons à droite</span>`);row.append(tilt,arr);
  box.appendChild(make('p','note','Pédales à gauche dans les deux cas. Tu pourras changer dans les réglages.'));
  arr.onclick=()=>{G.audio.play('click');arrows();};
  tilt.onclick=()=>{G.audio.play('click');S().steer='tilt';ui().askTilt(true);calibrate(box);};}
@@ -92,7 +92,7 @@ function endCard(){if(!tut)return;unmark();tut.card.remove();if(tut.s.way)G.stor
 function step(i){if(!tut)return;unmark();if(tut.s.way)G.story.setWaypoint(null);if(i>=STEPS.length)return finish();tut.i=i;tut.s={};S().tutoStep=i;G.persist();}
 function finish(skipped){endCard();S().tuto=1;delete S().tutoStep;G.persist();if(!skipped){G.audio.play('win');ui().banner('C\'EST BON, TU SAIS TOUT','La balise dorée mène chez Zo','good');}}
 function tutorialTick(){if(!tut||shown('#dlg')||shown('#wheel'))return;const P=GM().P,st=STEPS[tut.i],c=tut.card;
- const v=st.run(tut.s,P);c.querySelector('small').textContent=`Apprendre ${tut.i+1}/${STEPS.length}`;const t=st.t(P);if(c.querySelector('p').textContent!==t)c.querySelector('p').textContent=t;
+ const v=st.run(tut.s,P);c.querySelector('small').textContent=`Apprendre ${tut.i+1}/${STEPS.length}`;const t=st.t(P);if(c.querySelector('p').textContent!==t)c.querySelector('p').innerHTML=G.icons.rich(t);
  c.querySelector('.bar i').style.width=Math.min(100,v*100)+'%';if(st.hl){const e=$(st.hl);if(e)e.classList.add('tut-hl');}
  if(v>=1&&!tut.s.done){tut.s.done=1;G.audio.play('pop');vibrate(20);const me=tut,i=tut.i;setTimeout(()=>{if(tut===me&&tut.i===i)step(i+1);},400);}}
 
@@ -107,24 +107,26 @@ function settings(b){const R=ui().row,head=t=>b.appendChild(make('h3','sec',t)),
  const toggle=(label,sub,on,a,z,run)=>R(b,label,sub,[{t:on?a:z,alt:!on,run}]);
  head('Son');
  b.appendChild(range('Volume général',0,1,.05,s.volMaster??1,v=>{s.volMaster=v;volumes();}));
- if(G.audio.setVolume){b.appendChild(range('Bruitages',0,1,.05,s.volSfx??1,v=>{s.volSfx=v;volumes();}));b.appendChild(range('Musique',0,1,.05,s.volMusic??1,v=>{s.volMusic=v;volumes();}));}
+ if(G.audio.setVolume){b.appendChild(range('Bruitages',0,1,.05,s.volSfx??1,v=>{s.volSfx=v;volumes();}));b.appendChild(range('Musique',0,1,.05,s.volMusic??1,v=>{s.volMusic=v;volumes();}));b.appendChild(range('Ambiance',0,1,.05,s.volAmb??1,v=>{s.volAmb=v;volumes();}));}
  toggle('Sons','Moteurs, coups, sirènes',s.sound!==false,'Activés','Coupés',()=>s.sound=s.sound===false);
  toggle('Musique','Ambiance',s.music!==false,'Activée','Coupée',()=>s.music=s.music===false);
- head('Commandes');
- R(b,'Direction en voiture','Incliner le téléphone, ou flèches',[{t:s.steer==='arrows'?'Flèches':'Inclinaison',run:()=>{s.steer=s.steer==='arrows'?'tilt':'arrows';ui().askTilt(true);}},s.steer==='arrows'?null:{t:'Calibrer',alt:1,run:()=>setTimeout(recalibrate,0)}]);
- b.appendChild(range('Sensibilité du volant',.5,2,.1,s.steerSens||1,v=>s.steerSens=v));
- b.appendChild(range('Sensibilité de la caméra',.4,2,.1,s.camSens||1,v=>s.camSens=v));
+ const tactile=ui().isTouch;head('Commandes');
+ if(tactile){R(b,'Direction en voiture','Incliner le téléphone, ou flèches',[{t:s.steer==='arrows'?'Flèches':'Inclinaison',run:()=>{s.steer=s.steer==='arrows'?'tilt':'arrows';ui().askTilt(true);}},s.steer==='arrows'?null:{t:'Calibrer',alt:1,run:()=>setTimeout(recalibrate,0)}]);
+  b.appendChild(range('Sensibilité du volant',.5,2,.1,s.steerSens||1,v=>s.steerSens=v));}
+ else{R(b,'Clavier et souris','Clique sur le jeu : la souris tourne la caméra. Échap : pause.',[],'keyboard');toggle('Aide des touches','En bas à gauche de l\'écran',s.aide!==false,'Affichée','Cachée',()=>s.aide=s.aide===false);}
+ b.appendChild(range(tactile?'Sensibilité de la caméra':'Sensibilité de la souris',.4,2,.1,s.camSens||1,v=>s.camSens=v));
  toggle('Caméra verticale inversée','',!!s.invertY,'Oui','Non',()=>s.invertY=!s.invertY);
- toggle('Mode gaucher','Commandes en miroir',!!s.lefty,'Oui','Non',()=>{s.lefty=!s.lefty;apply();});
- if(nativeVib)toggle('Vibrations','',s.vibration!==false,'Activées','Coupées',()=>{s.vibration=s.vibration===false;vibrate(40);});
+ if(tactile){toggle('Mode gaucher','Commandes en miroir',!!s.lefty,'Oui','Non',()=>{s.lefty=!s.lefty;apply();});
+  if(nativeVib)toggle('Vibrations','',s.vibration!==false,'Activées','Coupées',()=>{s.vibration=s.vibration===false;vibrate(40);});}
  head('Affichage');
  R(b,'Taille du texte','',[{t:['Normale','Grande','Très grande'][s.textSize||0],run:()=>{s.textSize=((s.textSize||0)+1)%3;apply();}}]);
- const q=s.quality==='low'?0:s.quality==='mid'?1:2;
- R(b,'Qualité des graphismes','Fluide : pour les téléphones plus anciens',[{t:['Fluide','Équilibrée','Belle'][q],run:()=>{s.quality=['low','mid','high'][(q+1)%3];G.applyQuality();}}]);
+ {const r=R(b,'Graphismes','Auto s\'adapte à l\'appareil',[]),c=make('div','choix'),q=G.menu.qualite();
+  for(const[v,t]of[['auto','Auto'],['fluide','Fluide'],['beau','Beau']]){const x=make('button',q===v?'sel':'',t);x.dataset.q=v;x.setAttribute('aria-pressed',q===v);x.onclick=()=>{G.audio.play('click');G.menu.choisirQualite(v);for(const y of c.children){y.classList.toggle('sel',y===x);y.setAttribute('aria-pressed',y===x);}};c.appendChild(x);}r.appendChild(c);}
  const d=document.documentElement;if(d.requestFullscreen||d.webkitRequestFullscreen)R(b,'Plein écran','',[{t:'Activer',run:ui().fullscreen}]);
  else if(!navigator.standalone&&ui().isTouch)ui().note(b,'Pour jouer en plein écran sur iPhone : bouton Partager, puis « Sur l\'écran d\'accueil ». Exporte d\'abord ta partie ci-dessous.');
  head('Ma partie');
  R(b,'Sauvegarde','La copier, la garder, la reprendre ailleurs',[{t:'Exporter',run:()=>setTimeout(exportPanel,0)},{t:'Importer',alt:1,run:()=>setTimeout(importPanel,0)}]);
+ if(playing())R(b,'Menu principal','Ta partie est enregistrée',[{t:'Quitter',alt:1,run:()=>setTimeout(G.menu.quitter,0)}]);
  if(playing())R(b,'Tutoriel','Les 5 gestes de base',[{t:'Revoir',alt:1,run:()=>{ui().close();startTutorial(0);}}]);
  R(b,'Recommencer','Efface ta partie',[{t:'Effacer',alt:1,run:()=>ui().ask('Effacer toute la partie ?','',true).then(y=>{if(y)G.resetSave();})}]);}
 
@@ -150,16 +152,16 @@ function importPanel(){ui().panel('📂 Importer une partie',b=>{const t=area(''
 const pad={on:false,x:0,y:0,gas:0,brake:0};let prev=[],running=false,focus=null,last=0;
 const dead=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82;
 /* l'écran du dessus, pour naviguer à la manette */
-const layer=()=>['#ask','#wheel','#mg','#panel','#dlg','#title','#creator'].find(shown);
-function mark(e){if(focus)focus.classList.remove('padfocus');focus=e;if(e){e.classList.add('padfocus');e.scrollIntoView({block:'nearest'});}}
+const layer=()=>['#ask','#wheel','#mg','#panel','#lobby','#credits','#pause','#dlg','#title','#creator'].find(shown);
+function mark(e){if(focus)focus.classList.remove('padfocus');focus=e;if(e){G.audio.play('hover');e.classList.add('padfocus');e.scrollIntoView({block:'nearest'});}}
 function move(root,dir){const list=[...$(root).querySelectorAll('button,input[type=range]')].filter(e=>!e.disabled&&e.offsetParent!==null);if(!list.length)return;
  let i=list.indexOf(focus);i=i<0?0:(i+dir+list.length)%list.length;mark(list[i]);}
 function press(n){const root=layer(),P=GM().P;
- if(n===9){if(root==='#panel')ui().close();else if(!root&&playing())ui().phone();else if(root==='#title')$('#tplay').click();else if(root==='#creator')$('#cgo').click();return;}
+ if(n===9){if(['#panel','#pause','#lobby','#credits'].includes(root))G.menu.escape();else if(!root&&playing())G.menu.pause();else if(root==='#title')$('#tplay').click();else if(root==='#creator')$('#cgo').click();return;}
  if(root){
   if(n>=12){if(focus&&focus.type==='range'&&n>=14){n===15?focus.stepUp():focus.stepDown();focus.dispatchEvent(new Event('input'));}else move(root,n===12||n===14?-1:1);}
   else if(n===0){if(root==='#mg'){const c=$('#mgc');if(c.onpointerdown)c.onpointerdown({clientX:0,clientY:0});}else if(focus&&focus.isConnected&&$(root).contains(focus))focus.click();else if(root==='#dlg')$('#dlg').click();else move(root,1);}
-  else if(n===1){if(root==='#panel')ui().close();else if(root==='#mg')$('#mgx').click();else if(root==='#ask')$('#askNo').click();}
+  else if(n===1){if(['#panel','#pause','#lobby','#credits'].includes(root))G.menu.escape();else if(root==='#mg')$('#mgx').click();else if(root==='#ask')$('#askNo').click();}
   return;}
  if(!playing())return;
  if(n===0&&!P.car)GM().input.jump=true;else if(n===2)GM().input.attack=true;else if(n===1&&P.car)tryExit();else if(n===1)GM().input.dodge=true;else if(n===3)ui().act();else if(n===8)ui().app('map');else if(n===4)ui().nextWeapon();else if(n===5&&P.car)G.audio.play('horn');}
@@ -170,7 +172,7 @@ function poll(now){const g=[...(navigator.getGamepads?navigator.getGamepads():[]
  g.buttons.forEach((b,i)=>{if(b.pressed&&!prev[i]){pad.on=true;press(i);}prev[i]=b.pressed;});if(pad.x||pad.y)pad.on=true;
  if(!layer()&&playing()){const rx=dead(g.axes[2]||0),ry=dead(g.axes[3]||0);if(rx||ry){const c=GM().cam,k=S().camSens||1;c.yaw=wrap(c.yaw-rx*dt*2.8*k);c.pitch=clamp(c.pitch+ry*dt*1.6*k*(S().invertY?-1:1),-.15,1.15);c.drag=0;}mark(null);}}
 addEventListener('gamepadconnected',()=>{if(!running){running=true;prev=[];requestAnimationFrame(poll);}if(G.ui&&playing())ui().toast('🎮 Manette connectée','good');});
-addEventListener('gamepaddisconnected',()=>{if(playing())ui().phone();});
+addEventListener('gamepaddisconnected',()=>{if(playing())G.menu.pause();});
 
 return{init:apply,tick,holds:pauseState,idle,settings,volumes,vibrate,tryExit,tooFast,startTutorial,keep,wheel,pad,covered,get stopped(){return stopped},get tutorial(){return tut&&tut.i}};
 })();
