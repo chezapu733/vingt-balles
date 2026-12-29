@@ -8,6 +8,18 @@ const P=(u,v)=>[O[0]+F[0]*u+R[0]*v,O[1]+F[1]*u+R[1]*v];
 const uv=(x,z)=>[(x-O[0])*F[0]+(z-O[1])*F[1],(x-O[0])*R[0]+(z-O[1])*R[1]];
 const U0=-30,U1=96,V0=-30,V1=30;
 const dans=(x,z,m)=>{const[u,v]=uv(x,z);m=m||0;return u>U0-m&&u<U1+m&&v>V0-m&&v<V1+m;};
+/* découpe une maison de la carte (contour puis cours, en x,z à plat) : null si elle est hors de la zone,
+   sinon les morceaux qui dépassent (avant, après, à gauche, à droite) */
+function coupe(a,k,lim,sens){const out=[],n=a.length/2,val=i=>(uv(a[i*2],a[i*2+1])[k]-lim)*sens;
+ for(let i=0;i<n;i++){const j=(i+1)%n,p=val(i),q=val(j);if(p>=0)out.push(a[i*2],a[i*2+1]);if((p<0)!==(q<0)){const t=p/(p-q);out.push(a[i*2]+(a[j*2]-a[i*2])*t,a[i*2+1]+(a[j*2+1]-a[i*2+1])*t);}}
+ return out.length>=6?out:null;}
+function decoupe(r){let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;const a=r[0];for(let i=0;i<a.length;i+=2){const[u,v]=uv(a[i],a[i+1]);u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);}
+ if(u1<=U0||u0>=U1||v1<=V0||v0>=V1)return null;
+ const morceaux=[[[0,U0,-1]],[[0,U1,1]],[[0,U0,1],[0,U1,-1],[1,V0,-1]],[[0,U0,1],[0,U1,-1],[1,V1,1]]],res=[];
+ for(const plans of morceaux){const anneaux=[];for(let i=0;i<r.length;i++){let c=r[i];for(const[k,l,s]of plans){c=c&&coupe(c,k,l,s);}
+   if(c){let A=0;for(let j=0;j<c.length;j+=2){const m=(j+2)%c.length;A+=c[j]*c[m+1]-c[m]*c[j+1];}if(Math.abs(A)>(i?4:30))anneaux.push(c);else if(!i)break;}else if(!i)break;}
+  if(anneaux.length)res.push(anneaux);}
+ return res;}
 /* le joueur commence ici */
 G.CARTE.pts.depart[0]=O[0];G.CARTE.pts.depart[1]=O[1];
 /* cap d'un objet dont l'axe x (ou z) doit suivre une direction */
@@ -30,10 +42,15 @@ function poser(K){const B=G.bati,col=K.col;
  for(let u=-9.6;u<20;u+=3.25)sol(u,u+.13,3.5,8.8,.108,blanc,4);sol(-12,20,8.75,8.88,.108,blanc,4);
  /* ---------- maisons à arcades ---------- */
  const socle='#bdb6a8',rangee=(a,b,prof,L)=>B.rangee(a[0],a[1],b[0],b[1],prof,L),volets='#7d8a7c',m=(l,couleur,etages,o)=>Object.assign({l,style:'arcades',socle,couleur,couleur2:volets,etages,graine:Math.round(l*13+etages*7+couleur.charCodeAt(2))},o);
- rangee(P(-28,-16.5),P(94,-16.5),13,[m(36,'#d6a75c',4),m(23,'#ddbc78',4),m(15,'#d4978a',3),m(17,'#e4d4ae',3),m(16,'#cf9a58',3),m(15,'#dcb592',3)]);
- B.ilot([P(33,3.6),P(52,3.6),P(52,22),P(33,22)],{style:'arcades',etages:3,couleur:'#dfae5a',socle,couleur2:volets,graine:19,chaines:false});
- rangee(P(94,3.6),P(52,3.6),13,[m(20,'#e4d4ae',3),m(22,'#d4978a',3)]);
- rangee(P(22,15.6),P(-27,15.6),12,[m(17,'#d28a78',3),m(14,'#ddbc78',3),m(18,'#e4d4ae',3)]);
+ /* les passages entre les maisons sont les vraies ruelles de la carte */
+ rangee(P(-28,-16.5),P(-15.5,-16.5),13,[m(13,'#cf9a58',3)]);
+ rangee(P(-7.5,-16.5),P(47,-16.5),13,[m(24,'#d6a75c',4),m(16,'#ddbc78',4),m(15,'#d4978a',3)]);
+ rangee(P(55,-16.5),P(94,-16.5),13,[m(17,'#e4d4ae',3),m(12,'#cf9a58',3),m(10,'#dcb592',3)]);
+ B.ilot([P(33,3.6),P(52,3.6),P(52,16),P(33,16)],{style:'arcades',etages:3,couleur:'#dfae5a',socle,couleur2:volets,graine:19,chaines:false});
+ rangee(P(59,3.6),P(52,3.6),12,[m(7,'#d4978a',3)]);
+ rangee(P(94,3.6),P(66,3.6),13,[m(14,'#e4d4ae',3),m(14,'#d4978a',3)]);
+ rangee(P(22,15.6),P(-5,15.6),12,[m(17,'#d28a78',3),m(10,'#ddbc78',3)]);
+ rangee(P(-13,15.6),P(-27,15.6),12,[m(14,'#e4d4ae',3)]);
  /* ---------- arbres, lampadaires ---------- */
  const arbre=(u,v,s)=>{const p=P(u,v);B.objet('platane',p[0],p[1],{y:.1,ry:(u*7)%6,s,c:'#f0ffb8'});K.addBox(p[0]-.3,p[1]-.3,p[0]+.3,p[1]+.3,4);};
  for(const[u,v,s]of[[36,-11.6,1.12],[47,-11.6,1],[60,-11.6,1.08],[73,-11.6,1],[86,-11.6,1.05],[38,1.6,.95],[66,2.2,1],[84,2.2,.95]])arbre(u,v,s);
@@ -48,7 +65,7 @@ function poser(K){const B=G.bati,col=K.col;
  const chaise=(u,v,ry)=>{const p=P(u,v);B.objet('chaise',p[0],p[1],{y:.11,ry});},table=(u,v)=>{const p=P(u,v);B.objet('table',p[0],p[1],{y:.11});for(const[a,b]of[[-.65,.1],[.6,-.3],[.2,.65]])if(hasard()<.85){const q=P(u+a,v+b);chaise(u+a,v+b,Math.atan2(p[0]-q[0],p[1]-q[1]));}K.addBox(p[0]-.35,p[1]-.35,p[0]+.35,p[1]+.35,.8);};
  for(let u=24;u<64;u+=2.3){table(u,-14.3+(hasard()-.5)*.5);if(u%4.6<2.3)table(u+1,-15.6);}
  const toiles=['#e9b73c','#1f7f74','#b23a2c','#1f7f74','#e9b73c','#8c2a24'];
- for(let k=0;k<14;k++){const u=14+k*3,p=P(u,-16.45);if(k%3!==2)B.objet('store',p[0],p[1],{y:.05,ry:axeZ(R),c:'#d8c6a0',c2:toiles[(k/2|0)%6]});}
+ for(let k=0;k<11;k++){const u=14+k*3,p=P(u,-16.45);if(k%3!==2)B.objet('store',p[0],p[1],{y:.05,ry:axeZ(R),c:'#d8c6a0',c2:toiles[(k/2|0)%6]});}
  const parasols=[];
  for(const[u,v]of[[29.8,8.5],[29.8,13.4],[30.2,18.5],[58,-14.8],[30,-14.4]]){parasols.push(P(u,v));if(u>29&&v>0){const q=P(u,v);B.objet('table',q[0],q[1],{y:.11});for(const s of[-.8,.8])chaise(u,v+s,axeZ(s>0?[-R[0],-R[1]]:R));K.addBox(q[0]-.4,q[1]-.4,q[0]+.4,q[1]+.4,.8);}}
  {const toile=new THREE.ConeGeometry(1.75,.6,8,1,true);toile.translate(0,2.55,0);const mat=new THREE.Vector3(),im=(g,m)=>{const i=new THREE.InstancedMesh(g,G.render.suivre(m),parasols.length),M=new THREE.Matrix4();parasols.forEach((p,k)=>i.setMatrixAt(k,M.makeTranslation(p[0],.1,p[1])));i.castShadow=true;i.computeBoundingSphere();K.scene.add(i);};
@@ -62,4 +79,4 @@ function foule(g){if(Math.hypot(g.P.x-O[0],g.P.z-O[1])>90)return;gens=gens.filte
  const n_=G.qualite.niveau==='low'?6:G.qualite.niveau==='mid'?9:PASSANTS.length;
  for(const[u,v,sens]of PASSANTS.slice(0,n_)){const p=P(u,v),n=g.addPed(p[0],p[1],{});n.state='defile';n.speed=.9+(u%3)*.18;n.defile=[v,sens,u-14,u+14];n.ang=Math.atan2(F[0]*sens,F[1]*sens);gens.push(n);}}
 function defile(n){const d=n.defile||(n.defile=[uv(n.x,n.z)[1],1,uv(n.x,n.z)[0]-10,uv(n.x,n.z)[0]+10]),u=uv(n.x,n.z)[0];if(d[1]>0&&u>d[3]-1)d[1]=-1;else if(d[1]<0&&u<d[2]+1)d[1]=1;return P(u+d[1]*3,d[0]);}
-return{dans,poser,foule,defile,CAP:YAW,P,uv};})();
+return{dans,decoupe,poser,foule,defile,CAP:YAW,P,uv};})();

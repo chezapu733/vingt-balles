@@ -142,7 +142,8 @@ function matieres(){
 
 /* ---------- poses ---------- */
 const teintes=new Map();const col=h=>{let c=teintes.get(h);if(!c){c=new T.Color(h);teintes.set(h,c);}return c;};
-function poser(nom,m,c,c2,kL,kR,seed,style,cx,cz){(poses[nom]||(poses[nom]=[])).push({m,c,c2,i:[kL,kR,seed,style],x:cx,z:cz});}
+function poser(nom,m,c,c2,kL,kR,seed,style,cx,cz){(poses[nom]||(poses[nom]=[])).push({m,c,c2,i:[kL,kR,seed,style],x:cx,z:cz,hab});}
+let hab=0;/* 1 : habillage posé devant une maison de la carte, visible moins loin */
 const BLANC=()=>col('#ffffff');
 function objet(nom,x,z,o){o=o||{};const s=o.s||1,m=new T.Matrix4().compose(new T.Vector3(x,o.y===undefined?.1:o.y,z),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),o.ry||0),new T.Vector3(s,s,s));
  poser(nom,m,o.c?col(o.c):BLANC(),o.c2?col(o.c2):BLANC(),-99,-99,o.graine===undefined?Math.abs(Math.sin(x*12.9+z*78.2))%1:o.graine,o.style||0,x,z);}
@@ -151,20 +152,20 @@ const PEINTURES={italien:['#4c6b5a','#6a7f8c','#7a3b34','#3f4f66','#8a8f7a','#2f
 const TOILES=['#1f5a3c','#8c2a24','#b0582a','#1d3a63','#6d1f2e','#c8b890'];
 const RDC={italien:['rdc_boutique','rdc_boutique','rdc_porte_vitree','rdc_porte','rdc_fenetre'],pierre:['rdc_boutique','rdc_boutique','rdc_porte_vitree','rdc_boutique','rdc_porte','rdc_rideau'],arcades:['arcade']};
 
-function facade(ax,az,bx,bz,o){o=o||{};const style=o.style||'italien',len=Math.hypot(bx-ax,bz-az);if(len<1)return{haut:0};
+function facade(ax,az,bx,bz,o){o=o||{};hab=o.habillage?1:0;const base=o.base||0,ey=o.ey||1;const style=o.style||'italien',len=Math.hypot(bx-ax,bz-az);if(len<1)return{haut:0};
  const R=rng(o.graine===undefined?Math.floor(Math.abs(ax*73.1+az*19.7+bx*7.3+bz))+1:o.graine+1);
  const tx=(bx-ax)/len,tz=(bz-az)/len,nx=-tz,nz=tx,nb=Math.max(1,Math.round(len/W)),bw=len/nb,sx=bw/W,ne=o.etages===undefined?3:o.etages;
  const toit=o.toit||(style==='pierre'?'mansarde':'ardoise'),pierre=style==='pierre'?1:0,seed=R();
  const c=col(o.couleur||PALETTE[style][R()*PALETTE[style].length|0]),c2=col(o.couleur2||PEINTURES[style][R()*PEINTURES[style].length|0]),toile=col(o.toile||TOILES[R()*TOILES.length|0]),rayee=R()<.25?1:0;
  const k0=o.angle0===undefined?-99:o.angle0/sx,k1=o.angle1===undefined?-99:o.angle1/sx;
  const mettre=(nom,k,y,sy,d,coul,coul2,st)=>{const u=k*bw,x=ax+tx*u+nx*(d||0),z=az+tz*u+nz*(d||0);
-  const m=new T.Matrix4().set(tx*sx,0,nx,x, 0,sy||1,0,y, tz*sx,0,nz,z, 0,0,0,1);
+  const m=new T.Matrix4().set(tx*sx,0,nx,x, 0,(sy||1)*ey,0,base+y*ey, tz*sx,0,nz,z, 0,0,0,1);
   poser(nom,m,coul||c,coul2||c2,k===0?k0:-99,k===nb-1?k1:-99,(seed+k*.0731+y*.0137)%1,st===undefined?pierre:st,x+tx*bw/2,z+tz*bw/2);};
  const rdc=o.rdc||RDC[style],haut=HR+ne*H;let ens=R()*16|0;
  for(let k=0;k<nb;k++){
-  const nom=typeof rdc==='function'?rdc(k,nb):rdc[R()*rdc.length|0];mettre(nom,k,0,1,0,o.socle?col(o.socle):c);
+  const nom=o.sansRdc?'':typeof rdc==='function'?rdc(k,nb):rdc[R()*rdc.length|0];if(nom)mettre(nom,k,0,1,0,o.socle?col(o.socle):c);
   if(k%2===0&&(nom==='rdc_boutique'||nom==='rdc_porte_vitree'||nom==='arcade'))lueurs.push([ax+tx*(k+.5)*bw+nx*1.4,az+tz*(k+.5)*bw+nz*1.4]);
-  if((nom==='rdc_boutique'||nom==='rdc_porte_vitree')&&o.enseignes!==false){const m0=k;const u=m0*bw,x=ax+tx*u,z=az+tz*u,m=new T.Matrix4().set(tx*sx,0,nx,x, 0,1,0,0, tz*sx,0,nz,z, 0,0,0,1);
+  if((nom==='rdc_boutique'||nom==='rdc_porte_vitree')&&o.enseignes!==false){const m0=k;const u=m0*bw,x=ax+tx*u,z=az+tz*u,m=new T.Matrix4().set(tx*sx,0,nx,x, 0,ey,0,base, tz*sx,0,nz,z, 0,0,0,1);
    poser('enseigne',m,c,c2,-99,-99,((ens+k)%16+.5)/16,0,x+tx*bw/2,z+tz*bw/2);}
   if((nom==='rdc_boutique'||nom==='rdc_porte_vitree')&&R()<(o.stores===undefined?.45:o.stores))mettre('store',k,0,1,0,c,toile,rayee);
   if(nom==='arcade'&&k===0)mettre('chaine_g',0,0,HR/H,.02);
@@ -183,7 +184,7 @@ function facade(ax,az,bx,bz,o){o=o||{};const style=o.style||'italien',len=Math.h
   const droit=Math.abs(tx)<.01||Math.abs(tz)<.01,arc=style==='arcades',d0=arc?-4:-1.2,d1=arc?-3:0;
   if(droit)boite(d0,d1,0,len,haut);else for(let i=0;i<n;i++)boite(d0,d1,len*i/n,len*(i+1)/n,haut);
   if(arc)for(let k=0;k<=nb;k++)boite(-.55,0,k*bw-(k?.3:0),k*bw+(k<nb?.3:0),HR);}
- return{haut,toit:toit==='mansarde'?haut+.5+TOITS.mansarde.h:toit==='ardoise'?haut+.34+TOITS.ardoise.h:haut+.5};}
+ hab=0;return{haut,toit:toit==='mansarde'?haut+.5+TOITS.mansarde.h:toit==='ardoise'?haut+.34+TOITS.ardoise.h:haut+.5};}
 
 /* toits fermés : une dalle par îlot, fondues en un seul maillage à la fin */
 const dalles=[],lueurs=[];
@@ -213,12 +214,12 @@ function rangee(ax,az,bx,bz,prof,maisons){const len=Math.hypot(bx-ax,bz-az),tx=(
  maisons.forEach((o,i)=>{const l=i===maisons.length-1?len-u:Math.min(o.l||12,len-u);if(l<3)return;const u1=u+l,
   P=(w,d)=>[ax+tx*w+nx*d,az+tz*w+nz*d],pts=[P(u,0),P(u1,0),P(u1,-prof),P(u,-prof)],premier=i===0,dernier=i===maisons.length-1,
   /* le long du mur : 1 = façade sur rue ; 2 = pignon de bout de rangée ; 0 = mitoyen ou arrière */
-  faces=(a,b)=>{const mx=(a[0]+b[0])/2-ax,mz=(a[1]+b[1])/2-az,w=mx*tx+mz*tz,d=mx*nx+mz*nz;return Math.abs(d)<.1?1:(premier&&Math.abs(w)<.1)||(dernier&&Math.abs(w-len)<.1)?2:0;};
+  faces=(a,b)=>{const mx=(a[0]+b[0])/2-ax,mz=(a[1]+b[1])/2-az,w=mx*tx+mz*tz,d=mx*nx+mz*nz;return Math.abs(d)<.1?1:Math.abs(d+prof)<.1?2:(premier&&Math.abs(w)<.1)||(dernier&&Math.abs(w-len)<.1)?2:0;};
   ilot(pts,Object.assign({faces,chaines:false},o));u=u1;});}
 
 /* ---------- mise en place et niveaux de détail ---------- */
 let scene=null;
-const DETAIL={low:[16,190],mid:[24,270],high:[48,460]};
+const DETAIL={low:[16,190],mid:[24,270],high:[48,460]},HABIT={low:38,mid:60,high:150};
 const PETITS={table:70,chaise:60,potelet:90,applique:60,cheminee:240,chaine_g:200,chaine_d:200,enseigne:110,store:220,feu:160,barriere:160};
 function finir(sc){scene=sc;if(!geos)return;matieres();
  for(const nom in poses){const liste=poses[nom],g=geos[nom];if(!g){console.warn('module inconnu : '+nom);continue;}
@@ -240,11 +241,11 @@ function maj(cam,force){if(!scene||!cam||!cam.getWorldDirection)return;const p=c
  const[pres,loin]=DETAIL[niv]||DETAIL.mid,f=Math.hypot(fwd.x,fwd.z)||1,fx=fwd.x/f,fz=fwd.z/f,
   demi=Math.atan(Math.tan((cam.fov||60)*Math.PI/360)*(cam.aspect||1.8))+.22,cd=Math.cos(Math.min(demi,1.5)),sd=Math.sin(Math.min(demi,1.5));
  for(const M of meshes){const lim=Math.min(loin,PETITS[M.nom]?PETITS[M.nom]*(niv==='high'?1:niv==='mid'?.7:.5):loin),im=M.im,E=im.instanceMatrix.array,C=im.instanceColor.array,T2=M.t2.array,I=M.inf.array;let n=0;
-  for(const q of M.liste){const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>lim||(M.lod===0?d>=pres:d<pres))continue;
+  for(const q of M.liste){const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>lim||q.hab&&d>HABIT[niv]||(M.lod===0?d>=pres:d<pres))continue;
    /* hors du champ (avec la place des ombres tout près) */
    if(d>22){const av=dx*fx+dz*fz,cote=Math.abs(dz*fx-dx*fz);if(cote*cd-av*sd>7)continue;}
    q.m.toArray(E,n*16);q.c.toArray(C,n*3);q.c2.toArray(T2,n*3);I.set(q.i,n*4);n++;}
-  im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;M.t2.needsUpdate=true;M.inf.needsUpdate=true;}}
+  im.count=n;im.visible=n>0;for(const[at,t]of[[im.instanceMatrix,16],[im.instanceColor,3],[M.t2,3],[M.inf,4]]){at.clearUpdateRanges();at.addUpdateRange(0,Math.max(1,n)*t);}im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;M.t2.needsUpdate=true;M.inf.needsUpdate=true;}}
 return{lire,facade,ilot,rangee,objet,lueurs,finir,maj,MAT,HAUTEUR_ETAGE:H,HAUTEUR_RDC:HR,get pret(){return!!geos;},
  get stats(){const s={instances:0,triangles:0,appels:0};for(const M of meshes)if(M.im.count){s.appels++;s.instances+=M.im.count;s.triangles+=M.im.count*M.im.geometry.index.count/3;}return s;}};
 })();
