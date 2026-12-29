@@ -83,7 +83,10 @@ function facade(K,s){const{LY,walls,soft,col}=K,b=ville(s.ax,s.az),pts=[[s.ax,s.
  if(st===3){mur(s.y0,h,c,LY.indus,6,h,.75);return;}
  if(st===6){mur(s.y0,Math.min(4,h),col('#e8e0d0'),s.rue?K.devanture:LY.lobby,4,4,.8);mur(Math.max(4,s.y0),h,col('#c8d4d8'),LY.glass,2.4,2.6,.9);if(s.rue)bandeau(s,3.8,4.15,.6,col('#3f5a52'));bandeau(s,h-.35,h+.1,.4,col('#3f5a52'));return;}
  if(st===13){mur(s.y0,h,col('#8fb4d8'),LY.tverre,3.1,3.4,.9);for(let y=3.6;y<h;y+=10.2)bandeau(s,y,y+.3,.15,col('#d8dde4'));bandeau(s,h-.4,h+1,.2,col('#8b5cf6'));return;}
- if(st===4||st===5||st===11){const haut=st===4?5.2:4.2;mur(s.y0,h,c,LY.stone,st===4?4.4:3.4,haut,.72);bandeau(s,h-.45,h,.35,col('#d8d0bd'));if(s.y0<1)bandeau(s,0,.9,.18,soft(c,.3));return;}
+ if(st===4){/* église : pierre pleine et hautes baies */mur(s.y0,h,c,LY.plain,4,4,.72);bandeau(s,h-.45,h,.35,col('#d8d0bd'));if(s.y0<1)bandeau(s,0,.9,.18,soft(c,.3));
+  const haut=Math.min(h-2.5,11);if(s.rue||s.l>5)for(let u=2.4;u<s.l-1.4;u+=4.6){const x=s.ax+(s.bx-s.ax)*u/s.l+s.nx*.08,z=s.az+(s.bz-s.az)*u/s.l+s.nz*.08,a=Math.atan2(s.nx,s.nz);
+   if(haut-3>s.y0){obox(x,z,a,1.3,.12,3,haut,col('#2c3a58'));obox(x,z,a,.8,.12,haut,haut+.7,col('#2c3a58'));obox(x+s.nx*.06,z+s.nz*.06,a,.09,.1,3,haut+.5,col('#c9bfa8'));obox(x+s.nx*.06,z+s.nz*.06,a,1.7,.22,2.75,3,col('#d8d0bd'));}}return;}
+ if(st===5||st===11){const haut=4.2;mur(s.y0,h,c,LY.stone,3.4,haut,.72);bandeau(s,h-.45,h,.35,col('#d8d0bd'));if(s.y0<1)bandeau(s,0,.9,.18,soft(c,.3));return;}
  const gh=Math.min(st===2?2.8:3.6,h);
  if(s.y0<gh){
   if(st===0||st===1){if(s.rue&&s.l>3)mur(s.y0,gh,soft(c,.45),K.devanture,4.2,gh,.78);else mur(s.y0,gh,soft(c,.25),st?LY.brick:LY.stone,3.2,gh,.7);}
@@ -104,7 +107,7 @@ function rentrer(r,d){const n=r.length/2,o=[];for(let i=0;i<n;i++){const p=(i+n-
  return o;}
 const TUILES=['#8a4a38','#9c5a40','#6f4436','#585c66','#4a4e58','#666a72'];
 function toit(anneaux,h,style,seed,plat){const{col,LY}=K,ardoise=col(style===4||style===5||style===11?'#4a505c':TUILES[seed*53%TUILES.length|0]),grave=col(['#9a9a98','#b0aaa0','#8b8d92'][seed*31%3|0]);
- if(!plat&&anneaux.length===1&&[0,1,2,4,5,12,9].includes(style)&&h<22&&(style!==1||seed<.55)){
+ if(!plat&&anneaux.length===1&&[0,1,2,4,5,12,9].includes(style)&&(h<22||style===4)&&(style!==1||seed<.55)){
   let d=style===4?5:style===2?2.6:2.2,i=null;for(let k=0;k<3&&!i;k++,d*=.6)i=rentrer(anneaux[0],d);
   if(i){d/=.6;const haut=h+Math.min(d*(style===4||style===5?1.25:.8),6),r=anneaux[0],n=r.length/2;
    for(let a=0;a<n;a++){const b=(a+1)%n,ax=r[a*2],az=r[a*2+1],bx=r[b*2],bz=r[b*2+1],l=Math.hypot(bx-ax,bz-az)||1,nx=(bz-az)/l,nz=-(bx-ax)/l,ox=nx*.3,oz=nz*.3,pente=(haut-h)/(d+.3),m=Math.hypot(1,pente);
@@ -190,11 +193,11 @@ function mobilier(){const{col,rng,tree,lampadaire,meuble,garee,addPoly}=K,C=CA.C
 /* ---------- montagnes : le relief réel, ramené à 800-890 m de la caméra avec les mêmes angles ---------- */
 function montagnes(scene){const M=CA.C.mont,AZ=M.h[0].length,D=M.d,R=d=>790+100*Math.sqrt((d-D[0])/(D[D.length-1]-D[0])),p=[],c=[],k=[],idx=[];
  const pt=(a,i)=>{const d=D[i],h=M.h[i][(a+AZ)%AZ],an=a/AZ*6.2832,r=R(d);return[Math.sin(an)*r,h*r/d,Math.cos(an)*r,h,d,an];};
- const sun=[-.55,.62,.55],teinte=(h,pente,bruit)=>{const vert=h<150?[.30,.36,.24]:h<750?[.14,.23,.15]:[.20,.26,.19],roc=[.56,.53,.48];let t=clamp((pente-.62)*2.6,0,1);if(h>1150)t=Math.max(t,clamp((h-1150)/300,0,.75));return vert.map((v,j)=>lerp(v,roc[j],t)*(.86+.28*bruit));};
+ const sun=[-.55,.62,.55],teinte=(h,pente,bruit)=>{const vert=h<150?[.30,.36,.24]:h<750?[.14,.23,.15]:[.20,.26,.19],roc=[.56,.53,.48];let t=clamp((pente-.62)*2.6,0,1);if(h>1150)t=Math.max(t,clamp((h-1150)/300,0,.75));/* teintes lues comme des couleurs d'écran, converties en linéaire */return vert.map((v,j)=>Math.pow(lerp(v,roc[j],t)*(.86+.28*bruit),2.2));};
  for(let i=D.length-1;i>=0;i--){const base=p.length/3;for(let a=0;a<=AZ;a++){const q=pt(a,i),av=pt(a,Math.min(D.length-1,i+1)),ar=pt(a,Math.max(0,i-1)),g=pt(a+1,i),dr=(M.h[Math.min(D.length-1,i+1)][a%AZ]-M.h[Math.max(0,i-1)][a%AZ])/(D[Math.min(D.length-1,i+1)]-D[Math.max(0,i-1)]),
      dt=(g[3]-q[3])/(q[4]*6.2832/AZ),an=q[5],nx=-dr*Math.sin(an)-dt*Math.cos(an),nz=-dr*Math.cos(an)+dt*Math.sin(an),l=Math.hypot(nx,1,nz),ombre=clamp((nx*sun[0]+sun[1]+nz*sun[2])/l,0,1)*.7+.45,col=teinte(q[3],Math.hypot(dr,dt),hasard(a,i));
-    p.push(q[0],q[1],q[2]);c.push(col[0]*ombre,col[1]*ombre,col[2]*ombre);k.push(clamp(.12+q[4]/24000,0,.8));
-    p.push(q[0],Math.min(q[1],-60),q[2]);c.push(col[0]*.8,col[1]*.8,col[2]*.8);k.push(clamp(.3+q[4]/24000,0,.85));}
+    p.push(q[0],q[1],q[2]);c.push(col[0]*ombre,col[1]*ombre,col[2]*ombre);k.push(clamp(.04+q[4]/34000,0,.75));
+    p.push(q[0],Math.min(q[1],-60),q[2]);c.push(col[0]*.8,col[1]*.8,col[2]*.8);k.push(clamp(.18+q[4]/34000,0,.8));}
   /* du plus lointain au plus proche : le proche recouvre (pas de test de profondeur) */
   if(i<D.length-1){const loin=base-(AZ+1)*2;for(let a=0;a<AZ;a++){const n=base+a*2,f=loin+a*2;idx.push(f,n,f+2,f+2,n,n+2);}}
   for(let a=0;a<AZ;a++){const n=base+a*2;idx.push(n,n+1,n+2,n+2,n+1,n+3);}}
