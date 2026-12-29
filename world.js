@@ -404,6 +404,8 @@ function init(sc,rd){scene=sc;renderer=rd;
  mats.palme=G.render.suivre(new T.MeshStandardMaterial({color:'#4f7a2c',vertexColors:true,side:T.DoubleSide,roughness:.6}),.8);
  for(const k of['veg','loin','palme'])G.relief.feuillage(mats[k],k);
  G.relief.init(Object.values(PLACES));
+ const K={T,B,chunk,scene,addBox,addPoly,col,garee,lampadaire,rect:(x,z,a,w,d)=>{const s=Math.sin(a),c=Math.cos(a),r=[];for(const[u,v]of[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]])r.push(x+c*u+s*v,z-s*u+c*v);return[r];}};
+ G.rue.poser(K);
  const ville=G.ville.build({T,B,chunk,cityOf,cbox,walls,devanture,col,soft,tree,meuble,lampadaire,lampeSimple,panneaux,sign,garee,addBox,addPoly,GEO,mtx,LY,rng,builds,boxes,PLACES,herbeRects,herbeNon,greffe,
   city:(b)=>{curB=b;},get niveau(){return G.qualite.niveau;}});
  G.bati.finir(scene);

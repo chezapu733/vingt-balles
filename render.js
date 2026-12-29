@@ -30,12 +30,12 @@ float skyN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sky
 float skyF(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=skyN(p)*a;p=p*2.13+vec2(3.1,1.7);a*=.5;}return s;}
 vec3 skyDir(vec3 d){vec2 uv=vec2(atan(d.z,d.x)*.1591549+.5+uSkyRot,clamp(asin(clamp(d.y,0.,1.))*.63662,.006,.994));
  vec3 c=mix(texture2D(uSkyA,uv).rgb,texture2D(uSkyB,uv).rgb,uSkyK)*uSkyTint;
- if(uDore>0.){float h=max(d.y,0.);vec2 sh=normalize(uSoleil.xz+1e-4),dh=normalize(d.xz+1e-4);float az=dot(dh,sh)*.5+.5,az3=az*az*az;
-  vec3 hor=mix(vec3(.50,.50,.55),vec3(1.12,.80,.50),az3),g=mix(hor,mix(vec3(.40,.46,.60),vec3(.62,.60,.62),az3),smoothstep(0.,.22,h));
-  g=mix(g,vec3(.17,.27,.48),smoothstep(.18,.85,h));
-  vec2 q=d.xz/(h+.16);float n=skyF(q*1.05+vec2(7.3,2.1)),cl=smoothstep(.47,.74,n)*smoothstep(.015,.16,h),ep=smoothstep(.55,.85,n);
-  vec3 cc=mix(mix(vec3(.62,.58,.60),vec3(1.35,.93,.58),az*az),mix(vec3(.34,.35,.43),vec3(.72,.55,.47),az),ep*.8);
-  g=mix(g,cc,cl*.85);float s=max(dot(d,uSoleil),0.);g+=vec3(1.0,.62,.28)*(pow(s,7.)*.42+pow(s,40.)*.5);
+ if(uDore>0.){float h=max(d.y,0.);
+  /* plein midi : bleu franc, horizon pâle, quelques nuages, éblouissement en haut à droite de la rue de départ */
+  vec3 g=mix(vec3(.66,.80,.96),vec3(.30,.52,.90),smoothstep(0.,.2,h));g=mix(g,vec3(.12,.30,.72),smoothstep(.16,.8,h));
+  vec2 q=d.xz/(h+.14);float n=skyF(q*1.3+vec2(7.3,2.1)),cl=smoothstep(.56,.8,n)*smoothstep(.04,.22,h);
+  g=mix(g,mix(vec3(.82,.87,.96),vec3(1.12,1.1,1.06),smoothstep(.62,.9,n)),cl*.8);
+  float s=max(dot(d,vec3(.883,.39,-.254)),0.);g+=vec3(1.05,.98,.85)*(pow(s,14.)*.3+pow(s,220.)*1.6)+vec3(.2,.17,.1)*pow(max(dot(d,uSoleil),0.),8.);
   c=mix(c,g,uDore);}
  return mix(uHor,c,smoothstep(-.01,.05+.09*(1.-uDore),d.y));}
 `;
@@ -43,7 +43,7 @@ vec3 skyDir(vec3 d){vec2 uv=vec2(atan(d.z,d.x)*.1591549+.5+uSkyRot,clamp(asin(cl
 let renderer,scene,camera,sun,hemi,sky,pmrem,envs={},envNom='',tex={},sunAz=0,sunAzS=0,brume=0,soirK=0;
 const mats=[];
 /* couleurs par moment : soleil, force, ciel, sol, force, ambiance, exposition, brume */
-const M={jour:['#ffc98e',4.2,'#a9bade','#8f7e74',1.15,.86,.92,'#c3a58c'],soir:['#ffa45c',3.1,'#a9bce4','#96735a',1.2,1.0,.9,'#a89488'],
+const M={jour:['#fff0d6',3.5,'#b9d0f8','#c2b49c',1.35,1.02,.93,'#b6cbe6'],soir:['#ffa45c',3.1,'#a9bce4','#96735a',1.2,1.0,.9,'#a89488'],
  nuit:['#8ea6e8',.55,'#5a6aa8','#4a3840',1.6,.7,1.2,'#1b1d34'],gris:['#dfe6ee',.9,'#c3ccd8','#8a857e',1.45,.85,.9,'#7f8995']};
 
 /* azimut du soleil dans le panorama de jour : la colonne la plus lumineuse */
@@ -159,17 +159,17 @@ function ambiance(dt,time,cam,px,pz,meteo,night){
  U.uSkyTint.value.setScalar(meteo==='pluie'?1-.35*(1-night*.6):1);
  /* soleil : se lève à l'est, se couche à l'ouest, passe au sud ; la lune la nuit */
  const ang=(time-6)/13*Math.PI,d=U.uSunD.value;
- if(Math.sin(ang)>0&&night<.6)d.set(.2+Math.cos(ang)*.7,clamp(Math.sin(ang)*.46,.2,.46),-.8);else d.set(-.35,.75,.3);d.normalize();
+ if(Math.sin(ang)>0&&night<.6)d.set(.2+Math.cos(ang)*.9,clamp(Math.sin(ang)*.75,.25,.74),.65);else d.set(-.35,.75,.3);d.normalize();
  /* on tourne le panorama pour que son soleil soit à la bonne place */
  U.uDore.value=clamp((W.jour+W.soir*.55)*(1-gris),0,1);
- U.uMouille.value=meteo==='pluie'?1:.82;
+ U.uMouille.value=meteo==='pluie'?1:0;
  U.uSkyRot.value=a==='nuit'?0:(a==='soir'?sunAzS:sunAz)-(Math.atan2(d.z,d.x)/(2*Math.PI)+.5);
  melange(W,0,sun.color);sun.intensity=nombre(W,1)*(meteo==='brume'?.6:1);
  U.uSunC.value.copy(sun.color).multiplyScalar(couvert?.1:1);
  melange(W,2,hemi.color);melange(W,3,hemi.groundColor);hemi.intensity=nombre(W,4);
  expo=nombre(W,6);renderer.toneMappingExposure=expo;
  melange(W,7,scene.fog.color);if(meteo==='pluie')scene.fog.color.multiplyScalar(.85);U.uHor.value.copy(scene.fog.color);
- const P=G.qualite.profil,k=P.brouillard;scene.fog.near=meteo==='brume'?25:meteo==='pluie'?60:(P.post?190:60)*k;scene.fog.far=meteo==='brume'?230:meteo==='pluie'?430:780*k;
+ const P=G.qualite.profil,k=P.brouillard;scene.fog.near=meteo==='brume'?25:meteo==='pluie'?60:(P.post?230:90)*k;scene.fog.far=meteo==='brume'?230:meteo==='pluie'?430:780*k;
  /* ambiance HDR */
  const nom=night>.55?'nuit':gris>.5?'gris':soir>.55?'soir':'jour';if(envs[nom]&&envNom!==nom){envNom=nom;scene.environment=envs[nom];}
  const ei=nombre(W,5);for(const o of mats)o.m.envMapIntensity=ei*o.k;
@@ -233,16 +233,16 @@ const final=fsMat({brumeK:{value:0},sol:{value:new T.Vector3()},brumeF:{value:ne
   c*=expo/.6;
   c=mat3(.59719,.07600,.02840, .35458,.90834,.13383, .04823,.01566,.83777)*c;c=fit(c);
   c=clamp(mat3(1.60475,-.10208,-.00327, -.53108,1.10813,-.07276, -.07367,-.00605,1.07602)*c,0.,1.);
-  /* étalonnage cinéma : lumières dorées, ombres ardoise, noirs légèrement levés, contraste franc */
+  /* étalonnage : plein jour franc, lumières à peine chaudes, ombres à peine bleues */
   float l=dot(c,vec3(.2126,.7152,.0722));
-  c=mix(vec3(l),c,1.02+nuit*.1);
-  c*=mix(vec3(.94,.975,1.06),vec3(1.075,1.0,.885),smoothstep(.015,.5,l));
+  c=mix(vec3(l),c,1.1+nuit*.05);
+  c*=mix(vec3(.97,.99,1.035),vec3(1.035,1.005,.955),smoothstep(.015,.5,l));
   c+=vec3(.0006,.0012,.0032)*(1.-smoothstep(0.,.25,l))*(1.+nuit);
   c=clamp(c,0.,1.);
   c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
-  c=mix(c,c*c*(3.-2.*c),.3);
+  c=mix(c,c*c*(3.-2.*c),.2);
   c=c*.982+vec3(.012,.012,.014);
-  c*=1.-dot(q,q)*.5;
+  c*=1.-dot(q,q)*.24;
   c+=(h(v*913.+fract(temps))-.5)/255.;
   gl_FragColor=vec4(c,1.);}`);
 
@@ -308,7 +308,7 @@ function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%6)===0)omb
  F.tD.value=D;prevVP.copy(vp);vpOk=true;
  /* brume : réglage d'après le temps qu'il fait */
  F.brumeK.value=0;if(D){F.invVP.value.copy(vp).invert();F.oeil.value.copy(cam.position);F.sol.value.copy(U.uSunD.value);
-  const n=U.uNight.value;F.brumeK.value=(brume?.012:.0026)*(1-n*.8)*k_brume;F.brumeF.value.setRGB(1.15,.74,.43).lerp(cb.set('#2a2440'),n);F.brumeC.value.setRGB(.44,.43,.48).lerp(cb.set('#14182c'),n).lerp(cb.set('#8a929d'),gris*(1-n));F.brumeF.value.lerp(F.brumeC.value,gris);}
+  const n=U.uNight.value;F.brumeK.value=(brume?.012:.0009)*(1-n*.8)*k_brume;F.brumeF.value.setRGB(.82,.86,.94).lerp(cb.set('#2a2440'),n);F.brumeC.value.setRGB(.46,.62,.86).lerp(cb.set('#14182c'),n).lerp(cb.set('#8a929d'),gris*(1-n));F.brumeF.value.lerp(F.brumeC.value,gris);}
  F.t.value=rtMain.texture;F.b.value=rtBloom[0].texture;final.uniforms.expo.value=expo;final.uniforms.halo.value=lerp(.2,.42,U.uNight.value);final.uniforms.ratio.value=W0/H0;
  passe(final,null,true);renderer.autoClear=auto;}
 

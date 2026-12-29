@@ -3,9 +3,9 @@
 G.game=(()=>{
 const T=THREE,WD=()=>G.world,S=()=>G.save,ui=()=>G.ui;
 const state={running:false,paused:false,time:9,wanted:0,unseen:0,arrest:0,clock:0,points:0,mode:'',zone:{x:0,z:0,r:60},detect:0,lostSight:0,starAt:-99,shotAt:-99,respond:0,hitstop:0};
-const P={x:G.CARTE.pts.depart[0],y:0,z:G.CARTE.pts.depart[1],ang:0,vy:0,mode:'foot',car:null,speed:0,hp:100,cool:0,punch:0,climb:null,dead:false,hurtT:99};
+const P={x:G.CARTE.pts.depart[0],y:0,z:G.CARTE.pts.depart[1],ang:2.237,vy:0,mode:'foot',car:null,speed:0,hp:100,cool:0,punch:0,climb:null,dead:false,hurtT:99};
 const input={mx:0,my:0,gas:0,brake:0,left:0,right:0,steer:0,jump:false,attack:false,held:{}};
-const cam={yaw:0,pitch:.185,drag:9,dist:6.5};
+const cam={yaw:2.237,pitch:.121,drag:9,dist:8.25};
 let scene,camera,renderer,meCh,cars=[],peds=[],tracers=[],fx=[];
 const FWD=a=>[Math.sin(a),Math.cos(a)];
 
@@ -392,7 +392,7 @@ function cameraUpdate(dt){const c=P.car;cam.drag+=dt;
  cam.t=(cam.t||0)+dt;const sh=ui().shakeAmt(),am=sh*sh*.9+Math.max(0,k-.55)*.07,t=cam.t,
   jx=(Math.sin(t*113)+Math.sin(t*71+1.7))*.5*am,jy=(Math.sin(t*97+4)+Math.sin(t*59))*.5*am;
  const lift=Math.max(0,3-u)*1.15;camera.position.set(tx-f[0]*cp*u-f[1]*jx,lift+Math.max(ty+sp*u,.4-(P.y<-1?.8:0))+jy,tz-f[1]*cp*u+f[0]*jx);
- camera.lookAt(tx+f[0]*1.2-f[1]*cam.side,ty+(c?-.15:.24),tz+f[1]*1.2+f[0]*cam.side);
+ camera.lookAt(tx+f[0]*1.2-f[1]*cam.side,ty+(c?-.15:.9),tz+f[1]*1.2+f[0]*cam.side);
  const fov=c?60+22*Math.pow(k,1.1):50;cam.fov=lerp(cam.fov||camera.fov,fov,smooth(3.5,dt));if(Math.abs(camera.fov-cam.fov)>.1){camera.fov=cam.fov;camera.updateProjectionMatrix();}
  G.fx.speedLines(camera,c?clamp((Math.abs(c.speed)-24)/28,0,1):0,dt);G.fx.update(dt,camera);}
 

@@ -1,0 +1,58 @@
+/* La vue de départ : la rue de Boigne vers le nord-est, montagnes dans l'axe, composée d'après l'image de référence.
+   Repère local : u = mètres devant le joueur au départ, v = mètres à sa droite.
+   Dans cette zone, la carte ne pose ni maisons ni mobilier : tout est composé ici avec le kit (bati.js). */
+'use strict';
+G.rue=(()=>{
+const CAP=Math.atan2(150,118),F=[Math.sin(CAP),-Math.cos(CAP)],R=[Math.cos(CAP),Math.sin(CAP)],O=[799.4,964.6],YAW=Math.atan2(F[0],F[1]);
+const P=(u,v)=>[O[0]+F[0]*u+R[0]*v,O[1]+F[1]*u+R[1]*v];
+const uv=(x,z)=>[(x-O[0])*F[0]+(z-O[1])*F[1],(x-O[0])*R[0]+(z-O[1])*R[1]];
+const U0=-30,U1=96,V0=-30,V1=30;
+const dans=(x,z,m)=>{const[u,v]=uv(x,z);m=m||0;return u>U0-m&&u<U1+m&&v>V0-m&&v<V1+m;};
+/* le joueur commence ici */
+G.CARTE.pts.depart[0]=O[0];G.CARTE.pts.depart[1]=O[1];
+/* cap d'un objet dont l'axe x (ou z) doit suivre une direction */
+const axeX=d=>Math.atan2(-d[1],d[0]),axeZ=d=>Math.atan2(d[0],d[1]);
+function poser(K){const B=G.bati,col=K.col;
+ /* ---------- sol ---------- */
+ const sol=(u0,u1,v0,v1,y,c,surf)=>{const pas=24,n=Math.max(1,Math.ceil((u1-u0)/pas)),cc=col(c);
+  for(let i=0;i<n;i++){const a=u0+(u1-u0)*i/n,b=u0+(u1-u0)*(i+1)/n,q=[P(a,v0),P(a,v1),P(b,v1),P(b,v0)],m=P((a+b)/2,(v0+v1)/2);K.B(m[0],m[1],'ground');const g=K.chunk(m[0],m[1]).b.gnd;
+   for(const k of[0,1,2,0,2,3]){g.p.push(q[k][0],y,q[k][1]);g.n.push(0,1,0);g.c.push(cc.r,cc.g,cc.b);g.u.push(0,0);g.s.push(surf);}}};
+ const dalle='#efe9dd',trottoir='#dcd9d3',route='#e4e4e8',blanc='#f2f2ee',jaune='#f5bd2a';
+ sol(U0,U1,V0,V1,.085,trottoir,1);
+ sol(U0,U1,-12.5,-.7,.098,route,0);sol(22.5,32,-.7,V1,.099,route,0);
+ sol(U0,22.5,-.7,2.9,.11,dalle,1);sol(32,U1,-.7,3.5,.11,dalle,1);sol(U0,22.5,2.9,13.5,.1,route,0);
+ sol(U0,22.5,13.5,15.6,.112,trottoir,1);sol(U0,U1,-20,-12.5,.112,trottoir,1);
+ for(const[a,b]of[[U0,22.5],[32,U1]]){sol(a,b,-.86,-.62,.118,blanc,4);sol(a,b,-12.66,-12.42,.12,'#d8d4cc',6);}
+ sol(U0,22.5,2.9,3.06,.12,'#d8d4cc',6);
+ for(let u=U0+2;u<U1-3;u+=6)if(u<17||u>24)sol(u,u+2.4,-6.72,-6.54,.104,jaune,4);
+ for(let u=25;u<U1-3;u+=5)sol(u,u+1.8,-3.75,-3.62,.104,blanc,4);
+ for(let v=-11.8;v<-1.4;v+=1.15)sol(18.4,21.6,v,v+.55,.105,blanc,4);
+ for(let u=-9.6;u<20;u+=3.25)sol(u,u+.13,3.5,8.8,.108,blanc,4);sol(-12,20,8.75,8.88,.108,blanc,4);
+ /* ---------- maisons à arcades ---------- */
+ const rangee=(a,b,prof,L)=>B.rangee(a[0],a[1],b[0],b[1],prof,L),volets='#7d8a7c',m=(l,couleur,etages,o)=>Object.assign({l,style:'arcades',couleur,couleur2:volets,etages,graine:Math.round(l*13+etages*7+couleur.charCodeAt(2))},o);
+ rangee(P(-28,-16.5),P(94,-16.5),13,[m(36,'#e2ac4c',4),m(23,'#e7bd64',4),m(15,'#e09a80',3),m(17,'#ecd6a4',3),m(16,'#dfa34e',3),m(15,'#e8b98a',3)]);
+ B.ilot([P(33,3.6),P(52,3.6),P(52,22),P(33,22)],{style:'arcades',etages:3,couleur:'#eab44e',couleur2:volets,graine:19,chaines:false});
+ rangee(P(94,3.6),P(52,3.6),13,[m(20,'#ecd6a4',3),m(22,'#e09a80',3)]);
+ rangee(P(22,15.6),P(-27,15.6),12,[m(17,'#df8d76',3),m(14,'#e7bd64',3),m(18,'#ecd6a4',3)]);
+ /* ---------- arbres, lampadaires ---------- */
+ const arbre=(u,v,s)=>{const p=P(u,v);B.objet('platane',p[0],p[1],{y:.1,ry:(u*7)%6,s,c:'#f0ffb8'});K.addBox(p[0]-.3,p[1]-.3,p[0]+.3,p[1]+.3,4);};
+ for(const[u,v,s]of[[36,-11.6,1.12],[47,-11.6,1],[60,-11.6,1.08],[73,-11.6,1],[86,-11.6,1.05],[38,1.6,.95],[66,2.2,1],[84,2.2,.95]])arbre(u,v,s);
+ for(const[u,v]of[[-6,-11.9],[25,-11.9],[55,-11.9],[82,-11.9],[24,14.2],[55,2.6],[78,2.6],[-9,14.6]]){const p=P(u,v);K.lampadaire(p[0],p[1],axeZ(v<0?R:[-R[0],-R[1]]));}
+ /* ---------- barrières et voitures ---------- */
+ const barre=(u,v,d,s)=>{const p=P(u,v);B.objet('barriere',p[0],p[1],{y:.1,ry:axeX(d||F),s:s||1});K.addPoly(K.rect(p[0],p[1],axeZ(d||F),.5,2*(s||1)),.9,'garee');};
+ barre(-1.3,3.5);barre(14.2,3.4,F,.8);barre(16.3,3.4,F,.8);barre(18.4,3.4,F,.8);
+ const gauche=Math.atan2(-R[0],-R[1]),droite=Math.atan2(R[0],R[1]),hasard=rng(515);
+ for(const[u,v,id,c,a]of[[.4,6.6,'raijin','#eef0f2',.1],[3.9,6.3,'fauve','#14161a',-.05],[8.2,6.2,'bison','#b81e22',.04],[12,6.4,'ampere','#eef0f2',-.03],[15.4,6.2,'ampere','#b3262b',.02]]){const p=P(u,v);K.garee(p[0],p[1],gauche+a,hasard,id,c);}
+ for(const[u,id,c]of[[-5,'puce','#2f5f8f'],[2,'ampere','#c8ccd2'],[11,'puce','#23262d']]){const p=P(u,11.4);K.garee(p[0],p[1],droite,hasard,id,c);}
+ /* ---------- terrasses : parasols, tables, stores de couleur ---------- */
+ const chaise=(u,v,ry)=>{const p=P(u,v);B.objet('chaise',p[0],p[1],{y:.11,ry});},table=(u,v)=>{const p=P(u,v);B.objet('table',p[0],p[1],{y:.11});for(const[a,b]of[[-.65,.1],[.6,-.3],[.2,.65]])if(hasard()<.85){const q=P(u+a,v+b);chaise(u+a,v+b,Math.atan2(p[0]-q[0],p[1]-q[1]));}K.addBox(p[0]-.35,p[1]-.35,p[0]+.35,p[1]+.35,.8);};
+ for(let u=24;u<64;u+=2.3){table(u,-14.3+(hasard()-.5)*.5);if(u%4.6<2.3)table(u+1,-15.6);}
+ const toiles=['#e9b73c','#1f7f74','#b23a2c','#1f7f74','#e9b73c','#8c2a24'];
+ for(let k=0;k<14;k++){const u=14+k*3,p=P(u,-16.45);if(k%3!==2)B.objet('store',p[0],p[1],{y:.05,ry:axeZ(R),c:'#d8c6a0',c2:toiles[(k/2|0)%6]});}
+ const parasols=[];
+ for(const[u,v]of[[29.8,8.5],[29.8,13.4],[30.2,18.5],[58,-14.8],[30,-14.4]]){parasols.push(P(u,v));if(u>29&&v>0){const q=P(u,v);B.objet('table',q[0],q[1],{y:.11});for(const s of[-.8,.8])chaise(u,v+s,axeZ(s>0?[-R[0],-R[1]]:R));K.addBox(q[0]-.4,q[1]-.4,q[0]+.4,q[1]+.4,.8);}}
+ {const toile=new THREE.ConeGeometry(1.75,.6,8,1,true);toile.translate(0,2.55,0);const mat=new THREE.Vector3(),im=(g,m)=>{const i=new THREE.InstancedMesh(g,G.render.suivre(m),parasols.length),M=new THREE.Matrix4();parasols.forEach((p,k)=>i.setMatrixAt(k,M.makeTranslation(p[0],.1,p[1])));i.castShadow=true;i.computeBoundingSphere();K.scene.add(i);};
+  im(toile,new THREE.MeshStandardMaterial({color:'#f4ecd8',roughness:.9,side:THREE.DoubleSide,emissive:'#4a4438'}));const pied=new THREE.CylinderGeometry(.04,.04,2.8,6);pied.translate(0,1.4,0);im(pied,new THREE.MeshStandardMaterial({color:'#3a3f48',roughness:.5,metalness:.6}));}
+ /* potelets au carrefour */
+ for(let i=0;i<8;i++)for(const u of[22.2,32.3]){const p=P(u,3.9+i*1.5);if(i%2===0){B.objet('potelet',p[0],p[1],{y:.1});K.addBox(p[0]-.07,p[1]-.07,p[0]+.07,p[1]+.07,1);}}}
+return{dans,poser,CAP:YAW,P,uv};})();

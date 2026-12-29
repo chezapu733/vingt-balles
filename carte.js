@@ -71,7 +71,7 @@ function bord(anneaux,x,z){let bx=0,bz=0,bd=1e18;for(const r of anneaux)for(let 
 
 /* ---------- quartiers ---------- */
 function district(x,z){if(x>520&&x<1240&&z>640&&z<1160)return'centre';if(z>1290||(x>950&&x<1230&&z<520))return'forest';if(x<640&&z<660)return'verney';if(x>640&&x<950&&z<520)return'gare';return x<640?'quartier':'mixte';}
-const DNAME={centre:'Centre ancien',forest:'Les coteaux',verney:'Le Verney',gare:'Quartier de la gare',quartier:'Faubourg Maché',mixte:'Les quais',beach:'Les coteaux',port:'Les quais',indus:'Les quais',neon:'Centre ancien'};
+const DNAME={centre:'Chambéry',forest:'Les coteaux',verney:'Le Verney',gare:'Quartier de la gare',quartier:'Faubourg Maché',mixte:'Les quais',beach:'Les coteaux',port:'Les quais',indus:'Les quais',neon:'Centre ancien'};
 
 /* rues autour d'un point, carrossables */
 const PT=C.pts;

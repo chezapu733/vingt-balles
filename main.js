@@ -21,7 +21,7 @@ function boot(){renderer=new T.WebGLRenderer({antialias:!G.qualite.profil.post,p
  G.world.init(scene,renderer);pret=true;G.game.init(scene,camera,renderer);G.ui.init(renderer);G.mobile.init();G.game.seedVehicles();G.story.init();
  for(const id of G.save.veh){/* les véhicules achetés se redemandent au garage */}
  G.ui.equip(G.save.weapon);
- const s=G.save,P=s.pos;if(P&&!G.world.isWater(P.x,P.z)){G.game.tp(P.x,P.z);}G.game.state.time=s.look?s.time||9:17.6;/* nouvelle partie : en fin de journée */
+ const s=G.save,P=s.pos;if(P&&!G.world.isWater(P.x,P.z)){G.game.tp(P.x,P.z);}G.game.state.time=s.look?s.time||9:13;/* nouvelle partie : en plein jour */
  $('#tplay').textContent=s.look&&s.name?'Continuer':'Jouer';$('#tnew').classList.toggle('off',!(s.look&&s.name));
  $('#tplay').onclick=()=>{begin();if(!(G.save.look&&G.save.name))create();else play();};
  $('#tnew').onclick=()=>G.ui.ask('Effacer ta partie et recommencer ?','',true).then(y=>{if(y)G.resetSave();});
@@ -35,7 +35,7 @@ function boot(){renderer=new T.WebGLRenderer({antialias:!G.qualite.profil.post,p
  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});}
 function begin(){G.audio.init();G.mobile.volumes();G.mobile.keep();G.ui.askTilt();if(G.ui.isTouch)G.ui.fullscreen();$('#title').classList.add('off');}
 function create(then){G.ui.close();mode='creator';G.game.tp(G.CARTE.pts.depart[0]-2,G.CARTE.pts.depart[1]);G.game.P.ang=0;orbit=0;G.ui.creator(()=>{play(true);then&&then();});}
-async function play(first){G.ui.close();mode='play';started=true;document.body.classList.add('playing');G.game.state.running=true;G.game.makeMe();G.ui.equip(G.save.weapon);G.game.cam.yaw=G.game.P.ang=0;
+async function play(first){G.ui.close();mode='play';started=true;document.body.classList.add('playing');G.game.state.running=true;G.game.makeMe();G.ui.equip(G.save.weapon);G.game.cam.yaw=G.game.P.ang=2.237;
  for(let i=0;i<12;i++)G.game.spawnCivil(true);for(let i=0;i<7;i++)G.game.spawnTraffic(true);
  if(first){G.audio.play('ring');await G.ui.dialog([{who:'zo',text:'Allô ? T\'es descendu du bus ? Ici tu débarques avec ce que t\'as dans les poches.'},{who:'moi',text:'Vingt balles. Et Varga à mes trousses.'},{who:'zo',text:'Parfait. Viens chez moi : suis la balise dorée, elle est sur ta carte. Et pique un truc à manger en route. Non, je rigole.'}]);
   G.mobile.startTutorial(0);}
