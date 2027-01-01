@@ -160,14 +160,16 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;let nEns=0;
      G.world.ladders.push({x,z,top:h,tx,tz,ang:Math.atan2(-nx,-nz)});echelles++;plat=true;break;}}
   toit(r,h,st,seed,plat||st===3||st===8||st===13);});}
 /* rue de Boigne : piliers et arcs sous les étages, on marche dessous */
-function arcades(l,color){const pierre=K.col('#d9c9a6'),P=l.piliers.map(([x,z,a])=>[x/10,z/10,a]);
+function arcades(l,color){const pierre=K.col(G.bati.pret?'#a9a59c':'#d9c9a6'),P=l.piliers.map(([x,z,a])=>[x/10,z/10,a]);
  for(let i=0;i<P.length;i++){const[x,z,a]=P[i];obox(x,z,a,.6,.6,0,3,pierre,K.LY.stone);obox(x,z,a,.74,.74,2.75,3,pierre);K.addBox(x-.28,z-.28,x+.28,z+.28,3,'pilier');
   const q=P[i+1];if(!q||Math.abs(q[2]-a)>.02)continue;const dx=q[0]-x,dz=q[1]-z,d=Math.hypot(dx,dz);if(d>5.5||d<1.5)continue;
   const nx=Math.sin(a),nz=Math.cos(a),N=8,pt=u=>[x+dx*u,z+dz*u],fl=u=>2.95+.7*Math.sin(Math.PI*u),
    face=(u,v)=>{const A=pt(u),B=pt(v),ex=nx*.3,ez=nz*.3,Q=[[A[0]+ex,fl(u),A[1]+ez],[B[0]+ex,fl(v),B[1]+ez],[B[0]+ex,3.9,B[1]+ez],[A[0]+ex,3.9,A[1]+ez]];
     /* le sens du tour dépend du sens de la suite de piliers */
     quad((dx*nz-dz*nx)>0?Q:[Q[1],Q[0],Q[3],Q[2]],[nx,0,nz],color);};
-  for(let k=0;k<N;k++)face(k/N,(k+1)/N);}}
+  if(G.bati.pret){ /* la face suit l'arc de la photo ; la rue doit être à droite en allant du premier au second pilier */
+   const A=[x+nx*.31,z+nz*.31],B=[q[0]+nx*.31,q[1]+nz*.31];if((-dz*nx+dx*nz)>0)G.bati.arc(A[0],A[1],B[0],B[1],3.9,'#e3c27d');else G.bati.arc(B[0],B[1],A[0],A[1],3.9,'#e3c27d');}
+  else for(let k=0;k<N;k++)face(k/N,(k+1)/N);}}
 
 /* ---------- les lieux du jeu : porte, enseigne, store ; terrains ---------- */
 function lieux(){const{col,sign,addPoly,PLACES}=K;
