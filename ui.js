@@ -179,7 +179,9 @@ function askTilt(force){const D=window.DeviceOrientationEvent;/* la demande de l
 const tilting=()=>isTouch&&S().steer==='tilt'&&TILT.got&&TILT.state!=='denied';
 function releaseAll(){const i=GM().input;i.mx=i.my=i.gas=i.brake=i.left=i.right=0;i.jump=i.attack=false;i.held={};stick.id=null;$('#knob').style.transform='';document.querySelectorAll('.on-press').forEach(e=>e.classList.remove('on-press'));}
 function hold(sel,down,up){const e=$(sel);let ids=new Set();e.addEventListener('pointerdown',ev=>{ev.preventDefault();ids.add(ev.pointerId);e.setPointerCapture(ev.pointerId);e.classList.add('on-press');down();});
- const end=ev=>{if(!ids.delete(ev.pointerId))return;if(!ids.size){e.classList.remove('on-press');up&&up();}};e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);}
+ const end=ev=>{if(!ids.delete(ev.pointerId))return;if(!ids.size){e.classList.remove('on-press');up&&up();}};e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);
+ /* pas de « clic fantôme » sur ce qui apparaît sous le doigt quand le bouton disparaît (porte d'un local) */
+ e.addEventListener('touchend',ev=>ev.preventDefault(),{passive:false});}
 function bind(){const I=GM().input;
  const zone=$('#stickZone'),base=$('#stick'),knob=$('#knob');
  const move=ev=>{const dx=ev.clientX-stick.x,dy=ev.clientY-stick.y,d=Math.hypot(dx,dy),R=innerHeight>=600?70:55,k=d>R?R/d:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;I.mx=clamp(dx/R,-1,1);I.my=clamp(dy/R,-1,1);};

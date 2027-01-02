@@ -448,3 +448,5 @@ body.lefty:not(.desk) #bExit{right:auto;left:calc(20px + var(--sl))}
  body.lefty:not(.desk) #bL{left:auto;right:calc(118px + var(--sr))}
  body.lefty:not(.desk) #bBrake{right:auto;left:calc(128px + var(--sl))}
 }
+/* dans un local : le gros bouton passe au-dessus d'« Aménager » */
+body.indoor:not(.desk) #bAct{bottom:calc(92px + var(--sb));min-height:72px}
