@@ -87,7 +87,8 @@ function photo(L,W,u0,u1,y0,y1,d,m,c,lum,graine){L.quad(rect(W,u0,u1,y0,y1,d),W.
 /* s : {ax,az,bx,bz,nx,nz,l,y0,h,style,seed,rue,porte,R} */
 function poser(s){const{ax,az,bx,bz,nx,nz,y0,h,rue,porte,R}=s,L=lotDe(ax,az),W=repere(ax,az,bx,bz,nx,nz,G.carte.dy(ax,az)),l=W.l;
  if(l<1.3||h-y0<1.7){nu(L,W,0,l,y0,h,R.tuile,R.enduit);return;}
- const gh=Math.min(R.genre==='maison'?2.9:R.genre==='public'?4:3.55,h),devant=rue&&y0<1&&l>2.4&&!porte;
+ const base=G.carte.dy(ax,az),perche=base-Math.min(G.carte.alt(ax,az),G.carte.alt((ax+bx)/2,(az+bz)/2),G.carte.alt(bx,bz))>.5; /* rue en contrebas : ni porte ni vitrine en l'air */
+ const gh=Math.min(R.genre==='maison'?2.9:R.genre==='public'?4:3.55,h),devant=rue&&y0<1&&l>2.4&&!porte&&!perche;
  const m={ax,az,bx,bz,nx,nz,dy:G.carte.dy(ax,az),l,y0,h,gh,R,rue:devant,nf:0,rdc:[]};
  /* rez-de-chaussée */
  let bas=y0;
@@ -96,7 +97,7 @@ function poser(s){const{ax,az,bx,bz,nx,nz,y0,h,rue,porte,R}=s,L=lotDe(ax,az),W=r
   else{nu(L,W,0,l,y0,top,tu,c);
    if(y0<.3){const nb=Math.max(1,Math.round(l/(devant?3.4:R.bw))),bw=l/nb,portee=(R.graine*7+Math.round(l))%nb;
     for(let k=0;k<nb;k++){const u=(k+.5)*bw,hz=h01(u*3.1+ax,az+k*1.3),cle=R.graine+k*13+Math.round(ax);
-     if(k===portee&&bw>1.3&&l>2.2){const v=M(R.porte),hp=Math.min(gh-.25,v[5]>4?3.2:v[5]*1.15),lp=Math.min(bw-.3,hp*v[4]/v[5]);photo(L,W,u-lp/2,u+lp/2,.04,hp,.02,R.porte,null,3);m.rdc.push({g:'p',u0:u-lp/2,u1:u+lp/2,y1:hp});}
+     if(k===portee&&bw>1.3&&l>2.2&&!perche){const v=M(R.porte),hp=Math.min(gh-.25,v[5]>4?3.2:v[5]*1.15),lp=Math.min(bw-.3,hp*v[4]/v[5]);photo(L,W,u-lp/2,u+lp/2,.04,hp,.02,R.porte,null,3);m.rdc.push({g:'p',u0:u-lp/2,u1:u+lp/2,y1:hp});}
      else if(devant&&hz<R.commerce&&bw>2.1){const arc=R.arches&&ARCHES.length,lst=arc?ARCHES:DROITES,i=lst[(R.graine+k*3)%lst.length],ens=!arc&&gh>3.1;
       const ls=Math.min(bw-.34,4.2),hs=Math.min(gh-(ens?.86:.35),2.9),mi=id('s',i);photo(L,W,u-ls/2,u+ls/2,.05,hs,.02,mi,null,1,cle%97);
       const q={g:'s',u0:u-ls/2,u1:u+ls/2,y1:hs,arc};

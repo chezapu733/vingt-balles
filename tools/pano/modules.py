@@ -64,7 +64,8 @@ FENETRES=[(165,0),(168,0),(157,0),(160,0),(46,0),(52,0),(312,0),(315,0),(242,0),
 FERMES=[128,180,221,250,279,658,706,772,776,386]   # volets clos et rideaux
 BATTANTS=[146,149,74,156,85]                      # un vantail de volet ouvert (reteinté)
 PORTES=[175,316,550,565,664,605,105,549]
-DEVANTURES=[174,226,281,297,309,494,598,600,665,713,95,96,97]
+DEVANTURES=[226,281,297,309,494,598,600,713,95,96]   # écartés : passant ou voiture devant (174, 665, 97)
+RECADRE={713:.28,281:.3,309:.4}   # part de la largeur coupée à gauche (passant, cycliste reflété, zone floutée)
 
 # ---------- enduits : rapport à la couleur moyenne, raccordables ----------
 def libres(k,zr):
@@ -177,10 +178,11 @@ def main():
         a=np.asarray(elem(i),np.float32)
         ajoute('p%d'%j,Image.fromarray(np.clip(255*(a/255)**.8,0,255).astype(np.uint8)),*dims(i))
     for j,i in enumerate(DEVANTURES):
-        im=elem(i)
+        im=elem(i);l,h=dims(i);g=RECADRE.get(i,0)
+        if g: im=im.crop((int(im.width*g),0,im.width,im.height));l*=1-g
         # les vitrines à l'ombre : on ouvre les noirs, le verre reste sombre
         a=np.asarray(im,np.float32);im=Image.fromarray(np.clip(255*(a/255)**.68*1.08,0,255).astype(np.uint8))
-        ajoute('s%d'%j,im,*dims(i),arche=1 if i in(95,96,97) else 0)
+        ajoute('s%d'%j,im,l,h,arche=1 if i in(95,96,97) else 0)
     # enduits : lisse, vieux, gratté ; puis pierres de taille
     e0=enduit([(17,(0,.06,1,1)),(20,(0,.15,1,.9)),(31,(.35,0,1,.75))],seed=3,contraste=1.0)
     e1=enduit([(5,(0,0,1,.7)),(14,(0,.1,1,.9)),(43,(0,0,1,.8))],seed=8,contraste=1.05)
