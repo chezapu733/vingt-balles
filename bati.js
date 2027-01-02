@@ -164,6 +164,9 @@ function matieres(){
      if(vol>.5){c=vT2*clamp(lum/.17,0.,2.2);rugo=.5;}
      if(cadre>.5)c=vec3(.68,.62,.5)*(.72+.3*clamp(lum/.47,0.,1.5));
      if(vr>2.5&&etage&&Y>262.)c=vec3(.62,.56,.45)*(.6+.7*grain);
+     /* la nuit, des fenêtres s'allument, pas toutes de la même couleur */
+     if(etage&&vol<.5&&abs(X-256.)<55.&&Y>12.&&Y<140.){float h=bh(vec2(floor(vI2.z*997.)+demi,7.));
+       if(h<.34)lueur=mix(vec3(1.5,.86,.36),vec3(1.05,1.,.86),step(.27,h))*(.35+1.3*lum)*uNight*(1.-step(abs(X-256.),2.5));}
      if(m>34.5&&m<35.5)c*=.62;if(m>35.5)lueur=c*uNight*2.6;}
    if(carte<.5){c*=mix(1.,ao,.68);lueur*=mix(1.,ao,.4);}
    diffuseColor.rgb=c;`)
