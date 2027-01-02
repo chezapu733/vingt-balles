@@ -220,7 +220,7 @@ function groundMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true
  f:[['color_fragment',`
   float s=floor(vS+.5),lay=s<.5?0.:s<1.5?4.:s<2.5?2.:s<3.5?3.:s<4.5?0.:s<5.5?4.:s<6.5?1.:s<7.5?0.:4.;
   vec2 g=vW.xz/(lay<.5?4.2:lay<1.5?3.:lay<2.5?2.4:lay<3.5?3.4:2.6);
-  vec4 t=texture(uGT,vec3(g,lay)),nr=texture(uGN,vec3(g,lay));
+  vec4 t=texture(uGT,vec3(g,lay),-.4),nr=texture(uGN,vec3(g,lay),-.3);
   float px=max(length(fwidth(vW.xz)),.004);
   /* bitume : la photo est décalée au hasard par grandes zones pour casser le motif */
   if(s<.5){float l=vn(vW.xz*.09)*8.,ia=floor(l),k=smoothstep(.25,.75,l-ia);vec2 oa=fract(sin(vec2(3.,7.)*ia)*43.7),ob=fract(sin(vec2(3.,7.)*(ia+1.))*43.7),dx=dFdx(g),dy=dFdy(g);
@@ -243,7 +243,7 @@ function groundMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true
    bool pave=s>7.5;vec2 r=dalle(vW.xz,pave?vec2(.34,.22):vec2(1.22,.92),pave?.5:.37,pente);tir=r.y;
    float jw=pave?.012:.011;joint=1.-smoothstep(jw,jw+px,r.x);
    vec3 moy=textureLod(uGT,vec3(g,lay),7.).rgb;float gris=dot(moy,vec3(.33));
-   diffuseColor.rgb=mix(vec3(gris),mix(moy,t.rgb,.75),.55)*(pave?vec3(.64,.65,.68):vec3(.74,.79,.88))*(.8+.36*tir)*(.84+.3*big);
+   diffuseColor.rgb=mix(vec3(gris),mix(moy,t.rgb,.75),.55)*(pave?vec3(.70,.66,.62):vec3(.82,.80,.77))*(.8+.36*tir)*(.84+.3*big)*mix(1.,clamp(dot(t.rgb,vec3(.33))/max(gris,.01),.6,1.4),.35);
    diffuseColor.rgb*=1.-.3*smoothstep(.55,.75,fbm3(vW.xz*1.7+tir*30.));
    diffuseColor.rgb*=mix(1.,.42,joint*clamp(.012/px,.35,1.));
    pente*=(1.-smoothstep(jw,jw+.035,r.x))*.55*clamp(.02/px,0.,1.);nr.rg=mix(nr.rg,vec2(.5),.45);}
@@ -430,7 +430,7 @@ function geoLot(L){const g=new T.BufferGeometry();g.setAttribute('position',new 
 function init(sc,rd){scene=sc;renderer=rd;
  GEO={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(.5,.5,1,7),cyl14:new T.CylinderGeometry(.5,.5,1,14),cone:new T.ConeGeometry(.5,1,7),peak:new T.ConeGeometry(.5,1,7),ico:new T.IcosahedronGeometry(.5,1),dome:new T.SphereGeometry(.5,10,5,0,6.283,0,1.571),ring:new T.TorusGeometry(.45,.06,5,12)};
  G.render.init(scene,renderer);
- const P=G.qualite.profil,F=G.tex.facades(P.facPx),S=G.tex.ground(P.solPx);
+ const P=G.qualite.profil,F=G.tex.facades(P.facPx),S=G.tex.ground(G.qualite.niveau==='mid'?768:P.solPx); /* sol plus net sur téléphone (+21 Mo) */
  sc.userData.ville=true;U.uAlt.value=G.relief.texAlt();U.uTex.value=F.coul;U.uNor.value=F.nor;U.uGT.value=S.coul;U.uGN.value=S.nor;U.uInt.value=photo('interieurs','#6a5a48');U.uInt.value.wrapS=U.uInt.value.wrapT=T.ClampToEdgeWrapping;
  hideTex=new T.DataTexture(CACHE,64,64,T.RGBAFormat);hideTex.needsUpdate=true;U.uHide.value=hideTex;
  mats={city:G.render.suivre(cityMat()),ground:G.render.suivre(groundMat()),
