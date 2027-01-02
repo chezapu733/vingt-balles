@@ -40,12 +40,23 @@ function asseoirPassager(ch,veh,id){asseoir(ch,veh.v.group,siege(veh,Math.max(0,
 function moiAssis(ch,veh){asseoirPassager(ch,veh,N().id);}
 function debout(p){if(p.ch.group.parent!==p.root){p.root.add(p.ch.group);p.ch.group.position.set(0,0,0);p.ch.group.rotation.set(0,0,0);p.ch.group.visible=true;}}
 function sansModele(p){if(p.vm){debout(p);p.vm.dispose();p.vm=null;p.vmId='';}}
+/* un véhicule que l'hôte ne partage pas (mission, pas encore adopté) reste garé là où l'autre l'a laissé :
+   sans cela il s'évaporait dès qu'il en descendait */
+let fantomes=[];
+function garer(p){if(!p.vm||p.vmId==='kart'||!p.dern){sansModele(p);return;}const g=p.vm.group,d=p.dern;oublier(p.id);debout(p);GM().scene.add(g);g.position.set(d.x,d.y,d.z);g.rotation.set(0,d.a,0);
+ fantomes.push({id:p.id,v:p.vm,vmId:p.vmId,x:d.x,z:d.z,t:0});p.vm=null;p.vmId='';}
+function oublier(id){fantomes=fantomes.filter(f=>{if(f.id!==id)return true;f.v.dispose();return false;});}
+function reprendreFantome(p){const i=fantomes.findIndex(f=>f.id===p.id&&f.vmId===p.veh);if(i<0)return null;const[f]=fantomes.splice(i,1);f.v.group.position.set(0,0,0);f.v.group.rotation.set(0,0,0);return f.v;}
+function trierFantomes(dt){if(!fantomes.length)return;const P=GM().P;fantomes=fantomes.filter(f=>{f.t+=dt;
+  const garde=N().active()&&N().players.has(f.id)&&f.t<900&&dist(f.x,f.z,P.x,P.z)<320&&!GM().cars.some(c=>c.def.id===f.vmId&&dist(c.x,c.z,f.x,f.z)<1.5);
+  if(!garde)f.v.dispose();return garde;});}
 /* où dessiner un autre joueur : à pied, au volant d'une voiture du monde, d'un véhicule à lui, ou passager */
 function placer(p){
  if(p.pass){sansModele(p);const veh=vehicule(p.pass);if(!veh){debout(p);return;}p.x=p.tx=veh.x;p.y=p.ty=veh.y;p.z=p.tz=veh.z;p.a=p.ta=veh.ang;asseoirPassager(p.ch,veh,p.id);return;}
- if(!p.veh){sansModele(p);debout(p);return;}
+ if(!p.veh){garer(p);debout(p);return;}
+ p.dern={x:p.x,y:p.y,z:p.z,a:p.a};
  const c=p.cn?auto(p.cn):null;let v;
- if(c){sansModele(p);v=c.v;}else{if(p.vm&&p.vmId!==p.veh)sansModele(p);if(!p.vm){p.vm=G.vehicles.make(p.veh==='kart'?{type:'kart',color:'#23c4d8'}:G.veh(p.veh));p.vmId=p.veh;p.root.add(p.vm.group);}v=p.vm;}
+ if(c){sansModele(p);oublier(p.id);p.dern=null;v=c.v;}else{if(p.vm&&p.vmId!==p.veh)sansModele(p);if(!p.vm){const f=reprendreFantome(p);if(f){p.vm=f;p.vmId=p.veh;p.root.add(f.group);}}if(!p.vm){p.vm=G.vehicles.make(p.veh==='kart'?{type:'kart',color:'#23c4d8'}:G.veh(p.veh));p.vmId=p.veh;p.root.add(p.vm.group);}v=p.vm;}
  asseoir(p.ch,v.group,v.seat||AUCUNE,v.hidden);}
 /* « Monter avec … » */
 function actions(out){const P=GM().P;if(P.car||P.ride||P.y>1.5)return;
@@ -85,6 +96,8 @@ function envoyer(){tick_++;const gm=GM(),st=gm.state;
   const np=[],rp=[],P=[],nc=[],rc=[],C=[];
   trier(gm.peds,s.p,J,RP,pedPartage,recPed,descPed,np,rp,P);
   trier(gm.cars,s.c,J,RC,c=>carPartage(c)&&c.pris!==J.id,recCar,descCar,nc,rc,C);
+  /* celle qu'il vient de prendre reste chez lui : la lui retirer la ferait disparaître s'il redescend avant ce message */
+  for(let i=rc.length-1;i>=0;i--)if(gm.cars.some(c=>c.nid===rc[i]&&c.pris===J.id))rc.splice(i,1);
   const m={k:'m'};
   if(P.length)m.P=new Int16Array(P).buffer;if(C.length)m.C=new Int16Array(C).buffer;
   if(np.length)m.np=np;if(rp.length)m.rp=rp;if(nc.length)m.nc=nc;if(rc.length)m.rc=rc;
@@ -139,14 +152,14 @@ function animer(dt){const gm=GM(),P=gm.P,t=performance.now(),vue=G.foule.viewDis
 function adopter(){const P=GM().P;for(const c of GM().cars){if(c.distant||c.nid||c.loc||!carPartage(c))continue;c.loc=++loc;
   action('adopte',{loc:c.loc,id:c.def.id,c:c.color,x:c.x,z:c.z,a:c.ang,own:c.owned?1:0,conduit:c===P.car?1:0});}}
 
-function tick(dt){if(!N().active()){proxys=VIDE;return;}
+function tick(dt){trierFantomes(dt);if(!N().active()){proxys=VIDE;return;}
  if(invite()){if(!purge){adopter();animer(dt);if(!muet&&performance.now()-recuT>5000){muet=true;G.ui.toast('⏳ L\'hôte ne répond plus…','bad');}}conducteurs();N().each(placer);return;}
  majProxys();conducteurs();N().each(placer);
  if(!proxys.length)return;envoiT-=dt;if(envoiT>0)return;envoiT=Math.max(envoiT+PAS,0);envoyer();}
 const doitTourner=()=>!!N().hote&&N().players.size>0;
 
 /* fin de partie en ligne : l'invité retrouve sa ville à lui, sans écran figé */
-function fin(etaitInvite){const gm=GM();if(!gm||!gm.scene)return;suivi.clear();proxys=VIDE;purge=false;
+function fin(etaitInvite){const gm=GM();if(!gm||!gm.scene)return;for(const f of fantomes)f.v.dispose();fantomes=[];suivi.clear();proxys=VIDE;purge=false;
  if(gm.P.ride)gm.descendre(true);
  for(const c of gm.cars)if(c.pris){c.pris=null;if(c.kind==='player'){c.kind='parked';c.free=true;}c.speed=0;}
  if(!etaitInvite)return;const P=gm.P;
@@ -178,7 +191,7 @@ function recevoir(from,m){const gm=GM(),p=N().players.get(from);if(!p||!N().hote
   case'prise':{const c=car();let autre=!c||c===gm.P.car;if(c&&c.pris&&c.pris!==from)autre=true;if(autre){N().envoyerA(from,{k:'f',t:'ejecte',n:m.n});break;}gm.vol(c,J);c.kind='player';c.pris=from;p.cn=c.nid;p.veh=c.def.id;break;}
   case'laisse':{const c=car();if(c&&c.pris===from){c.x=num(m.x);c.y=num(m.y);c.z=num(m.z);c.ang=num(m.a);c.pris=null;p.cn=0;p.veh=null;liberer(c);c.v.group.position.set(c.x,c.y,c.z);c.v.group.rotation.y=c.ang;}break;}
   case'coule':{const c=car();if(c&&c!==gm.P.car){p.cn=0;gm.removeCar(c);}break;}
-  case'adopte':{if(!G.VEHICLES.some(v=>v.id===m.id)||gm.cars.length>90)break;const c=gm.addCar(m.id,num(m.x),num(m.z),num(m.a),{kind:m.conduit?'player':'parked',color:/^#[0-9a-f]{6}$/i.test(m.c)?m.c:undefined,owned:!!m.own});c.free=true;nid(c);
+  case'adopte':{if(!G.VEHICLES.some(v=>v.id===m.id)||gm.cars.length>90)break;const c=gm.addCar(m.id,num(m.x),num(m.z),num(m.a),{kind:m.conduit?'player':'parked',color:/^#[0-9a-f]{6}$/i.test(m.c)?m.c:undefined,owned:!!m.own});c.free=true;c.invite=from;nid(c);
     if(m.conduit){c.pris=from;p.cn=c.nid;p.veh=c.def.id;}N().envoyerA(from,{k:'f',t:'adopte',loc:m.loc,n:c.nid,id:c.def.id,c:c.color});break;}
   case'crime':gm.crime(clamp(num(m.p),0,60),String(m.l).slice(0,40)||null,!!m.w,J);break;
   case'alerte':gm.raise(clamp(Math.round(num(m.v)),1,5),J);break;

@@ -100,7 +100,7 @@ function pieces(l){const D=G.PERSOS,g=l.g==='f'?'f':'m',o=l.outfit,B=D.bodies[g+
  if(l.bag&&!o)out.push([P.bag,null]);
  return{list:out,piv:B.piv,head:[[H.r[0],H.r[1],H.r[2]],[H.c[0],H.c[1]+dy,H.c[2]+dz]]};}
 function charGeo(l){const col=palette(l),S_=pieces(l),list=S_.list,hat=l.outfit==='cop'||l.acc===2||l.acc===3,[hr,hc]=S_.head,poils=[],B=G.PERSOS.bodies[(l.g==='f'?'f':'m')+buildOf(l)],piv=S_.piv,
- cuir=!l.outfit&&l.cut===2&&(l.pat|0)===2;if(cuir){col.top=C(CUIRS[(l.top+l.pants)%4]).clone();col.topD=col.top.clone().multiplyScalar(.7);}let nv=0,ni=0;
+ cuir=!l.outfit&&l.cut===2&&(l.pat|0)===2;if(cuir){col.top=C(CUIRS[(l.cuirC!=null?l.cuirC:l.top+l.pants)%4]).clone();col.topD=col.top.clone().multiplyScalar(.7);}let nv=0,ni=0;
  for(const e of list)for(const g of part(e[0])){nv+=g.p.length/3;ni+=g.i.length;}
  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),K=new Float32Array(nv*3),SF=new Float32Array(nv*4),PO=new Float32Array(nv*3),UV=new Float32Array(nv*2).fill(-1),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4),I=new (nv>65535?Uint32Array:Uint16Array)(ni);let v=0,o=0;
  /* le cuir chevelu est teint dans la couleur des cheveux : aucune peau ne perce sous la coiffure, et les coupes rases y sont peintes */
@@ -320,6 +320,7 @@ function makeVehicle(def,color){mats();const g=new T.Group(),B=new (W().Builder)
  return v;}
 
 /* personnages et véhicules posés sur le terrain à l'affichage (relief.js) ; les véhicules prennent la pente */
+G.CUIRS=CUIRS;
 G.chars={make:look=>{const c=makeChar(look);G.relief.suivre(c.group);return c;},random:randomLook,DEF,shadow};
 G.vehicles={make:(def,color)=>{const v=makeVehicle(def,color);G.relief.suivre(v.group,true);return v;},frustum,roll,ambient};
 })();

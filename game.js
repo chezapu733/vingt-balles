@@ -163,7 +163,7 @@ function vol(c,J){if(c.kind==='traffic'||c.kind==='ambient'||(c.kind==='parked'&
 function enterCar(c){if(P.car||P.ride||P.dead||P.rag||c.pris)return;
  /* chez un invité, c'est l'hôte qui fait sortir le conducteur et compte le délit */
  if(c.distant){if(c.driver){c.driver.dispose();c.driver=null;}c.distant=false;G.monde.prise(c);}else vol(c,P);
- c.kind='player';c.conduit=true;P.car=c;P.mode='drive';P.climb=null;seat(c,meCh);meCh.shadow.visible=false;cam.drag=9;cam.yaw=c.ang;G.audio.play('door');G.story.emit('enter',c);}
+ c.kind='player';c.conduit=true;P.car=c;P.mode='drive';P.climb=null;seat(c,meCh);meCh.shadow.visible=false;P.driven=null;cam.cur=undefined;cam.revT=0;cam.al=0;cam.side=0;cam.drag=9;cam.yaw=c.ang;G.audio.play('door');G.story.emit('enter',c);}
 function exitCar(silent){const c=P.car;if(!c){if(P.ride)descendre(silent);return;}const[a,b]=FWD(c.ang),w_=WD(),e=c.v.wid/2+.8,l=c.v.len/2+.8;
  /* à gauche, à droite, derrière, devant : le premier côté libre, sans mur entre la voiture et lui */
  const cotes=[[b*e,-a*e],[-b*e,a*e],[-a*l,-b*l],[a*l,b*l]].map(([u,v])=>[c.x+u,c.z+v]);
@@ -434,6 +434,8 @@ function mondeSeul(dt){state.clock+=dt;state.time=(state.time+dt/60)%24;P.iframe
 /* caméra : suit un mélange du cap et de la trajectoire (la glisse se voit), reste en place pour une marche arrière courte */
 const smooth=(k,dt)=>1-Math.exp(-k*dt);
 function cameraUpdate(dt){const c=P.car||(P.ride&&P.ride.veh);cam.drag+=dt;
+ /* une valeur non finie resterait à jamais dans les lissages : on repart propre */
+ if(!Number.isFinite(cam.yaw))cam.yaw=c?c.ang:P.ang||0;if(!Number.isFinite(cam.pitch))cam.pitch=.121;if(!Number.isFinite(cam.cur))cam.cur=undefined;if(!Number.isFinite(cam.fov))cam.fov=undefined;if(!Number.isFinite(cam.side))cam.side=0;
  let tx=P.x,ty=(c?c.y:P.y)+1.55,tz=P.z,d=cam.dist,pitch=cam.pitch,side=0,k=0;
  if(c){const sp=Math.hypot(c.vx,c.vz),[a,b]=FWD(c.ang),vf=c.vx*a+c.vz*b,calme=G.save.conduite!=='sportive';
   cam.revT=vf<-4?(cam.revT||0)+dt:vf>1||sp<1?0:cam.revT||0;
