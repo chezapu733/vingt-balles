@@ -1,11 +1,11 @@
-/* Chambéry en volumes : sols, bâtiments, berges, mobilier, montagnes.
+/* Chambéry en volumes : sols, bâtiments, berges, mobilier (les montagnes sont dans montagnes.js).
    La géométrie vient de carte.js ; l'habillage d'un pan de mur passe par une seule fonction,
    G.ville.facade(K, pan), pour qu'un kit de façades puisse la remplacer.
    K = la boîte à outils de world.js (maillages par tuile de 200 m, collisions, mobilier). */
 'use strict';
 G.ville=(()=>{
 const T=THREE,CA=G.carte,SOL=CA.SOL,SIZE=CA.SIZE;
-let K,mont=null,montMat=null;const bleu=new THREE.Color(.24,.42,.72);
+let K;
 const hasard=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v);};
 
 /* ---------- outils ---------- */
@@ -280,35 +280,12 @@ function mobilier(){const{col,rng,tree,lampadaire,meuble,garee,addPoly}=K,C=CA.C
  {let best=null,bd=1e9;for(const r of C.rails){const p=CA.metres(r);for(let i=0;i+3<p.length;i+=2){const l=Math.hypot(p[i+2]-p[i],p[i+3]-p[i+1]),d=Math.hypot((p[i]+p[i+2])/2-762,(p[i+1]+p[i+3])/2-300);if(l>40&&d<bd){bd=d;best=[p[i],p[i+1],p[i+2],p[i+3],l];}}}
   if(best){const[ax,az,bx,bz,l]=best,ang=Math.atan2(bx-ax,bz-az);for(let u=12,k=0;u+8<l&&k<4;u+=17.5,k++){const x=ax+(bx-ax)*u/l,z=az+(bz-az)*u/l;obox(x,z,ang,2.8,16.5,1,3.6,col('#d8dde4'));obox(x,z,ang,2.85,15.5,2,2.9,col('#1d2b3a'));obox(x,z,ang,2.86,16.5,1.15,1.45,col('#2f6bff'));obox(x,z,ang,2.3,13,.25,1,col('#2b2f37'));obox(x,z,ang,2.5,15.5,3.6,3.85,col('#9aa3ad'));addPoly(rectPoly(x,z,ang,2.8,16.5),3.8,'train');}}}}
 
-/* ---------- montagnes : le relief réel, ramené à 800-890 m de la caméra avec les mêmes angles ---------- */
-function montagnes(scene){const M=CA.C.mont,AZ=M.h[0].length,D=M.d,R=d=>790+100*Math.sqrt((d-D[0])/(D[D.length-1]-D[0])),p=[],c=[],k=[],idx=[];
- const pt=(a,i)=>{const d=D[i],h=M.h[i][(a+AZ)%AZ]*1.3,an=a/AZ*6.2832,r=R(d);return[Math.sin(an)*r,h*r/d,Math.cos(an)*r,h,d,an];};
- const sun=[-.55,.62,.55],teinte=(h,pente,bruit)=>{const vert=h<150?[.34,.46,.17]:h<750?[.19,.34,.13]:[.27,.38,.19],roc=[.58,.57,.55];let t=clamp((pente-.65)*2.6,0,1);if(h>760)t=Math.max(t,clamp((h-760)/220,0,.9)*(bruit>.3?1:.35));/* teintes lues comme des couleurs d'écran, converties en linéaire *//* au-delà de 2 300 m environ (Belledonne) : les névés */const neige=clamp((h-2380)/350,0,1)*(bruit>.25?1:.5);return vert.map((v,j)=>Math.pow(lerp(lerp(v,roc[j],t),[.93,.95,.98][j],neige)*(.95+.1*bruit),2.2));};
- for(let i=D.length-1;i>=0;i--){const base=p.length/3;for(let a=0;a<=AZ;a++){const q=pt(a,i),av=pt(a,Math.min(D.length-1,i+1)),ar=pt(a,Math.max(0,i-1)),g=pt(a+1,i),dr=(M.h[Math.min(D.length-1,i+1)][a%AZ]-M.h[Math.max(0,i-1)][a%AZ])/(D[Math.min(D.length-1,i+1)]-D[Math.max(0,i-1)]),
-     dt=(g[3]-q[3])/(q[4]*6.2832/AZ),an=q[5],nx=-dr*Math.sin(an)-dt*Math.cos(an),nz=-dr*Math.cos(an)+dt*Math.sin(an),l=Math.hypot(nx,1,nz),ombre=clamp(((nx*sun[0]+sun[1]+nz*sun[2])/l-.25)*1.2,0,1)*.8+.45,col=teinte(q[3],Math.hypot(dr,dt),hasard(a,i));
-    p.push(q[0],q[1],q[2]);c.push(col[0]*ombre,col[1]*ombre,col[2]*ombre);k.push(clamp(.04+q[4]/34000,0,.75));
-    p.push(q[0],Math.min(q[1],-60),q[2]);c.push(col[0]*.8,col[1]*.8,col[2]*.8);k.push(clamp(.18+q[4]/34000,0,.8));}
-  /* du plus lointain au plus proche : le proche recouvre (pas de test de profondeur) */
-  if(i<D.length-1){const loin=base-(AZ+1)*2;for(let a=0;a<AZ;a++){const n=base+a*2,f=loin+a*2;idx.push(f,n,f+2,f+2,n,n+2);}}
-  for(let a=0;a<AZ;a++){const n=base+a*2;idx.push(n,n+1,n+2,n+2,n+1,n+3);}}
- /* teintes adoucies d'une colonne à l'autre : sans cela les versants proches sont rayés de haut en bas */
- {const c0=c.slice(),W=AZ+1;for(let b=0;b<D.length;b++)for(let a=0;a<=AZ;a++)for(let e=0;e<2;e++)for(let j=0;j<3;j++){let t=0;for(let o=-4;o<=4;o++)t+=c0[((b*W+(a+o+AZ)%AZ)*2+e)*3+j]*(5-Math.abs(o));c[((b*W+a)*2+e)*3+j]=t/25;}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('aK',new T.Float32BufferAttribute(k,1));g.setIndex(idx);
- montMat=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,depthTest:false,depthWrite:false,fog:false,uniforms:{uB:{value:new T.Color('#a9bfd6')},uL:{value:1},uPlus:{value:0}},
-  vertexShader:'attribute float aK;varying vec3 vC,vP;varying float vK;void main(){vC=color;vK=aK;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 uB;uniform float uL,uPlus;varying vec3 vC,vP;varying float vK;float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}void main(){vec2 q=vec2(atan(vP.x,vP.z)*800.,vP.y);float g=n(q*.22)*.6+n(q*.7)*.4,s=n(vec2(q.x*.3,q.y*.22));float roche=smoothstep(.02,.09,vC.r-.14);vec3 m=vC*mix(.72+.56*g,.78+.44*s,roche);gl_FragColor=vec4(mix(m*uL,uB,clamp(vK+uPlus,0.,1.)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
- mont=new T.Group();const m=new T.Mesh(g,montMat);m.frustumCulled=false;m.renderOrder=-5;mont.add(m);
- /* la Croix du Nivolet, grossie pour qu'on la devine */
- {const[ex,sud,h]=M.croix,d=Math.hypot(ex,sud),r=792,y=h*r/d,x=ex/d*r,z=sud/d*r,an=Math.atan2(ex,sud),mc=new T.MeshBasicMaterial({color:0xf2ead8,depthTest:false,depthWrite:false,fog:false});
-  for(const[w,hh,dy]of[[1.3,13,6],[7,1.3,9]]){const q=new T.Mesh(new T.PlaneGeometry(w,hh),mc);q.position.set(x,y+dy,z);q.rotation.y=an+Math.PI;q.renderOrder=-4;q.frustumCulled=false;mont.add(q);}}
- scene.add(mont);}
-
 const api={
  build(k){K=k;sols();marquages();batiments();lieux();mobilier();G.monuments&&G.monuments.build(K,api.outils);return api;},
- apres(scene){G.pano.finir(scene);G.habit.finir(scene,K.U);montagnes(scene);},
+ apres(scene){G.pano.finir(scene);G.habit.finir(scene,K.U);G.montagnes.construire(scene);},
  /* l'eau : la Leysse et ses affluents, sous les ponts compris */
  eau(){const p=[];for(const a of CA.C.riviere)triangles(a.map(CA.metres),(u,v,w)=>CA.decouper([u.x,u.y],[v.x,v.y],[w.x,w.y],(...q)=>{for(const[x,z]of q)p.push(x,CA.alt(x,z),z);}));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g;},
- update(cam,nuit,fog){if(!mont)return;const c=cam.position||cam;mont.position.set(c.x,c.y-4,c.z);montMat.uniforms.uB.value.copy(fog.color).lerp(bleu,.75*(1-nuit));montMat.uniforms.uL.value=1-.82*nuit;montMat.uniforms.uPlus.value=clamp((450-fog.far)/500,0,.7);},
+ update(cam,nuit,fog){G.montagnes.update(cam,nuit,fog);},
  facade,
  outils:{ville,quad,obox,cyl,rectPoly,plafond,cotes,triangles,gnd,gface}
 };

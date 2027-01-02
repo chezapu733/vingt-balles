@@ -108,7 +108,7 @@ function matieres(){
   float bh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   `+G.render.SKY_GLSL+sh.fragmentShader
    .replace('#include <color_fragment>',`
-   float m=floor(vMat+.5),hs=vW.y-texture2D(uAlt,(vW.xz/10.+.5)/161.).r;vec3 Nw=normalize(vNw)*(gl_FrontFacing?1.:-1.);
+   float m=floor(vMat+.5),hs=vW.y-texture2D(uAlt,(vW.xz/2.5+.5)/641.).r;vec3 Nw=normalize(vNw)*(gl_FrontFacing?1.:-1.);
    vec3 Tw=abs(Nw.y)>.95?vec3(1.,0.,0.):normalize(cross(vec3(0.,1.,0.),Nw)),V=normalize(vW-cameraPosition);
    float u=dot(vW,Tw),carte=step(29.,m)+step(m,-1.),ao=carte>.5?1.:texture2D(uAOb,vUvA).r;
    vec3 tint=vec3(1.),tint2=vT2,c=vec3(.5),lueur=vec3(0.);
@@ -183,9 +183,9 @@ function matieres(){
      vec3 q1p=cross(q1,normal),q0p=cross(normal,q0),tg=q1p*s0.x+q0p*s1.x,bt=q1p*s0.y+q0p*s1.y;float det=max(dot(tg,tg),dot(bt,bt));
      if(det>1e-20){float sc=inversesqrt(det);normal=normalize(tg*(nm.x*sc)+bt*(nm.y*sc)+normal*nm.z);}}`)
    .replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=lueur;
-   totalEmissiveRadiance+=diffuseColor.rgb*uNight*(vec3(.05,.065,.12)+vec3(.22,.14,.08)*exp(-max(0.,vW.y-texture2D(uAlt,(vW.xz/10.+.5)/161.).r)/9.));
+   totalEmissiveRadiance+=diffuseColor.rgb*uNight*(vec3(.05,.065,.12)+vec3(.22,.14,.08)*exp(-max(0.,vW.y-texture2D(uAlt,(vW.xz/2.5+.5)/641.).r)/9.));
    /* lumière renvoyée par la rue ensoleillée sur le bas des façades */
-   totalEmissiveRadiance+=diffuseColor.rgb*vec3(.17,.115,.066)*exp(-max(0.,vW.y-texture2D(uAlt,(vW.xz/10.+.5)/161.).r)/11.)*(1.-uNight);`);};
+   totalEmissiveRadiance+=diffuseColor.rgb*vec3(.17,.115,.066)*exp(-max(0.,vW.y-texture2D(uAlt,(vW.xz/2.5+.5)/641.).r)/11.)*(1.-uNight);`);};
  mat.customProgramCacheKey=()=>'bati';G.render.suivre(mat,.9);
  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
  depth.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,{uTime:RU.uTime,uVent:RU.uVent});

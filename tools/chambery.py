@@ -2,15 +2,14 @@
 
 Données : Overture Maps (seau officiel s3://overturemaps-us-west-2), « © contributeurs OpenStreetMap,
 Overture Maps Foundation », licence ODbL ; le fichier produit, qui en dérive, est lui aussi sous ODbL.
-Relief : tuiles terrarium « Terrain Tiles » (AWS Open Data).
+Le relief est fait à part (tools/relief.py et tools/montagnes.py).
 
-Usage : python -I tools/chambery.py DOSSIER_GEOJSON DOSSIER_TUILES_TERRARIUM
+Usage : python -I tools/chambery.py DOSSIER_GEOJSON
   DOSSIER_GEOJSON : building, segment, water, land_use, land, infrastructure .geojson
                     (bbox 5.908,45.556,5.934,45.574)
-  DOSSIER_TUILES  : cache des tuiles {z}_{x}_{y}.png (téléchargées si absentes)
 Dépendances : shapely, pillow.
 """
-import io, json, math, os, random, sys, urllib.request
+import json, math, os, random, sys
 from collections import defaultdict
 from shapely import make_valid, set_precision
 from shapely.geometry import shape, box, Point, LineString, Polygon, MultiPolygon
@@ -22,7 +21,7 @@ from shapely.prepared import prep
 
 LAT, LON, HALF, SIZE = 45.5667, 5.9205, 800, 1600
 KX, KZ = 111320 * math.cos(math.radians(LAT)), 111132
-SRC, TUILES = sys.argv[1], sys.argv[2]
+SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'chambery.js')
 rnd = random.Random(73000)
 
@@ -624,57 +623,6 @@ for g, p in charger('infrastructure'):
 rnd.shuffle(garees)
 garees = garees[:150]
 
-# ---------- montagnes : relief réel vu du centre ----------
-from PIL import Image
-
-TZ = 11
-cache = {}
-
-
-def altitude(lat, lon):
-    n = 2 ** TZ
-    fx = (lon + 180) / 360 * n
-    fy = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
-    k = (int(fx), int(fy))
-    if k not in cache:
-        nom = os.path.join(TUILES, '%d_%d_%d.png' % (TZ, *k))
-        if not os.path.exists(nom):
-            url = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/%d/%d/%d.png' % (TZ, *k)
-            with urllib.request.urlopen(url, timeout=60) as r, open(nom, 'wb') as f:
-                f.write(r.read())
-        cache[k] = Image.open(nom).convert('RGB').load()
-    r, v, b = cache[k][int((fx - k[0]) * 256), int((fy - k[1]) * 256)]
-    return r * 256 + v + b / 256 - 32768
-
-
-alt0 = altitude(LAT, LON)
-AZ = 240
-DIST = [1100, 1700, 2500, 3400, 4300, 5200, 6100, 7000, 7900, 8500, 9200, 10200, 11200, 12500, 14500, 17000, 20000, 24000, 28000, 33000]  # les trois derniers : Belledonne
-monts = []
-for d in DIST:
-    anneau = []
-    for k in range(AZ):
-        a = k / AZ * 2 * math.pi  # cap : sin = est, cos = sud
-        ex, sud = math.sin(a) * d, math.cos(a) * d
-        anneau.append(round(altitude(LAT - sud / KZ, LON + ex / KX) - alt0))
-    monts.append(anneau)
-
-
-def sommet(lat, lon, rayon=900):
-    """point le plus haut autour d'une position connue"""
-    best = max(((altitude(lat + i * rayon / 8 / KZ, lon + j * rayon / 8 / KX), lat + i * rayon / 8 / KZ, lon + j * rayon / 8 / KX)
-                for i in range(-8, 9) for j in range(-8, 9)))
-    ex, sud = (best[2] - LON) * KX, (LAT - best[1]) * KZ
-    return [round(ex), round(sud), round(best[0] - alt0)]
-
-
-# la Croix du Nivolet : le rebord sud du plateau, au plus près de la ville
-_rebord = [(math.hypot((lo - LON) * KX, (la - LAT) * KZ), la, lo) for la in [45.60 + i * .0012 for i in range(50)]
-           for lo in [5.93 + j * .0016 for j in range(50)] if altitude(la, lo) > 1480]
-_, _la, _lo = min(_rebord)
-CROIX = [round((_lo - LON) * KX), round((LAT - _la) * KZ), round(altitude(_la, _lo) - alt0)]
-GRANIER = sommet(45.4660, 5.9280, 1500)
-
 # ---------- repères des monuments ----------
 def repere(cle, style, pres=None):
     cand = [q for q, h, s, nom in batis if cle in nom and (style is None or s == style)]
@@ -711,7 +659,6 @@ carte = {
     'garees': [[arr(x), arr(z), round(a, 2)] for x, z, a in garees],
     'lieux': {k: {a: (round(b, 2) if isinstance(b, float) else b) for a, b in v.items()} for k, v in lieux.items()},
     'pts': PT,
-    'mont': {'d': DIST, 'h': monts, 'croix': CROIX, 'granier': GRANIER},
 }
 for i, (q, h, style, nom) in enumerate(batis):
     o = [arr(h), style, anneaux(q)]
@@ -728,4 +675,3 @@ open(OUT, 'w').write(texte)
 print('écrit', OUT, len(texte) // 1024, 'Ko ;', len(batis), 'bâtiments,', len(arcades), 'à arcades,', len(util), 'nœuds,',
       len(aretes), 'arêtes,', len(arbres), 'arbres,', len(lampes), 'lampadaires,', len(passages), 'passages,', len(garees), 'voitures garées')
 print('lieux', {k: (round(v['x']), round(v['z'])) for k, v in lieux.items()})
-print('croix', CROIX, 'granier', GRANIER, 'altitude centre', round(alt0))

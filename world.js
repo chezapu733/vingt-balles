@@ -205,8 +205,8 @@ function cityMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true,m
  ['emissivemap_fragment',`
   totalEmissiveRadiance+=lueur;
   /* la lumière de la rue remonte sur les façades : elles ne disparaissent pas dans le noir */
-  totalEmissiveRadiance+=diffuseColor.rgb*uNight*(vec3(.05,.065,.12)+vec3(.2,.13,.08)*exp(-max(0.,vW.y-texture2D(uAlt,(vW.xz/10.+.5)/161.).r)/11.))*(1.-step(.5,vI.z));
-  totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uLight,vW.xz/1600.).rgb*uNight*2.6*(1.-smoothstep(1.5,7.5,vW.y-texture2D(uAlt,(vW.xz/10.+.5)/161.).r));
+  totalEmissiveRadiance+=diffuseColor.rgb*uNight*(vec3(.05,.065,.12)+vec3(.2,.13,.08)*exp(-max(0.,vW.y-texture2D(uAlt,(vW.xz/2.5+.5)/641.).r)/11.))*(1.-step(.5,vI.z));
+  totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uLight,vW.xz/1600.).rgb*uNight*2.6*(1.-smoothstep(1.5,7.5,vW.y-texture2D(uAlt,(vW.xz/2.5+.5)/641.).r));
   if(vI.z>.5)totalEmissiveRadiance=vI.z<1.5?vColor*(.5+3.2*uNight):vColor*(.25+7.*uNight);`]]});}
 /* sol : matières par sommet (aSurf) — 0 bitume, 1 grandes dalles, 2 herbe, 3 sable, 4 peinture, 5 béton, 6 bordure, 7 caniveau,
    8 pavés de centre ancien. Le temps sec garde des plaques mouillées (uMouille) : flaques nettes qui reflètent, halo humide, reste mat. */

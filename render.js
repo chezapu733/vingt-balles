@@ -43,7 +43,7 @@ vec3 skyDir(vec3 d){vec2 uv=vec2(atan(d.z,d.x)*.1591549+.5+uSkyRot,clamp(asin(cl
 let renderer,scene,camera,sun,hemi,sky,pmrem,envs={},envNom='',tex={},sunAz=0,sunAzS=0,brume=0,soirK=0;
 const mats=[];
 /* couleurs par moment : soleil, force, ciel, sol, force, ambiance, exposition, brume */
-const M={jour:['#fff0d6',3.5,'#b9d0f8','#c2b49c',1.35,1.06,1.03,'#b6cbe6'],soir:['#ffa45c',3.1,'#a9bce4','#96735a',1.2,1.04,1.0,'#a89488'],
+const M={jour:['#fff0d6',3.5,'#b9d0f8','#c2b49c',1.35,1.06,1.03,'#a2bbdc'],soir:['#ffa45c',3.1,'#a9bce4','#96735a',1.2,1.04,1.0,'#a89488'],
  nuit:['#8ea6e8',.55,'#5a6aa8','#4a3840',1.6,.75,1.3,'#1b1d34'],gris:['#dfe6ee',.9,'#c3ccd8','#8a857e',1.45,.9,.99,'#7f8995']};
 
 /* azimut du soleil dans le panorama de jour : la colonne la plus lumineuse */

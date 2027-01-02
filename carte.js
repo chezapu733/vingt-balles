@@ -19,6 +19,24 @@ const tuiles=C.sols.map(lot=>lot.map(q=>({code:q[0],anneaux:q.slice(1).map(metre
 for(const lot of tuiles)for(const q of lot)if(q.code!==SOL.cour)remplir(q.anneaux,q.code,grille,SIZE,1);
 const sol=(x,z)=>x<0||z<0||x>=SIZE||z>=SIZE?SOL.cour:grille[(z|0)*SIZE+(x|0)];
 
+/* ---------- la butte du château des ducs de Savoie ---------- */
+/* Le modèle d'altitude (30 m) efface la terrasse : on la relève à la main, d'après les murs de soutènement et les
+   escaliers relevés sur OpenStreetMap. Plateau à 288,5 m, murs verticaux, trois accès : l'escalier de la place du
+   Château (à pied), la rampe du jardin au nord-ouest et la montée par le sud (à pied et en voiture). */
+const PLATEAU=18.5,
+ TERRASSE=[[552,943],[568,944.5],[598,957],[607,972],[622,968],[632,974],[648.7,995.1],[680,1024.5],[677,1030.1],[679,1034.5],[683,1036.5],[677,1041],[671,1052],[671,1068],[655,1084],[600,1084],[566,1073],[538,1062],[522,1060],[524,1040],[524,1000],[529,990.3],[536,992.4]],
+ /* accès : deux points en haut (sur le bord du plateau), puis les deux points en bas, dans le même ordre */
+ ACCES=[{nom:'escalier',marches:true,h:[[677,1030.1],[679,1034.5]],b:[[689.1,1024.25],[691.1,1028.65]]},
+  {nom:'jardin',h:[[529,990.3],[536,992.4]],b:[[545.5,942],[552,943]]},
+  {nom:'sud',h:[[522,1060],[538,1062]],b:[[521,1075.5],[537,1076.5]]}];
+/* les murs de soutènement (et garde-corps des accès) : bords du plateau et côtés des accès */
+const MURS=[];
+{const memes=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.1,haut_=(a,b)=>ACCES.some(q=>memes(q.h[0],a)&&memes(q.h[1],b)||memes(q.h[0],b)&&memes(q.h[1],a));
+ TERRASSE.forEach((a,i)=>{const b=TERRASSE[(i+1)%TERRASSE.length];if(!haut_(a,b))MURS.push([a[0],a[1],b[0],b[1]]);});
+ for(const q of ACCES)for(const k of[0,1]){const h=q.h[k],b=q.b[k];if(!TERRASSE.some((t,i)=>memes(t,h)&&memes(TERRASSE[(i+1)%TERRASSE.length],b)||memes(t,b)&&memes(TERRASSE[(i+1)%TERRASSE.length],h)))MURS.push([h[0],h[1],b[0],b[1]]);}}
+/* le segment a-b passe-t-il à travers un mur ? */
+const traverse=(ax,az,bx,bz)=>MURS.some(([cx,cz,dx,dz])=>{const d=(bx-ax)*(dz-cz)-(bz-az)*(dx-cx);if(Math.abs(d)<1e-9)return false;const t=((cx-ax)*(dz-cz)-(cz-az)*(dx-cx))/d,u=((cx-ax)*(bz-az)-(cz-az)*(bx-ax))/d;return t>=0&&t<=1&&u>=0&&u<=1;});
+
 /* ---------- graphe des rues ---------- */
 const nodes=[];for(let i=0;i<C.n.length;i+=2)nodes.push({x:C.n[i]/10,z:C.n[i+1]/10});
 const aretes=C.e.map(([a,b,c,w,s])=>({a,b,c,w:w/10,sens:s,l:Math.hypot(nodes[a].x-nodes[b].x,nodes[a].z-nodes[b].z)}));
@@ -31,6 +49,8 @@ for(const e of aretes){const{a,b,c}=e;if(!par.has(cle(a,b))||par.get(cle(a,b)).c
  /* circulation : ni les dessertes ni les rues piétonnes ; les ronds-points à sens unique */
  if(c<=3||c===5){lier(adjT,a,b);if(!e.sens)lier(adjT,b,a);}}
 const arete=(a,b)=>par.get(cle(a,b));
+/* les rues et sentiers de la carte ne passent pas à travers les murs de la butte (passants, itinéraires, circulation) */
+for(const e of aretes)if(traverse(nodes[e.a].x,nodes[e.a].z,nodes[e.b].x,nodes[e.b].z)){e.coupe=true;for(const t of[adj,adjP,adjT])for(const[a,b]of[[e.a,e.b],[e.b,e.a]]){const i=t[a].indexOf(b);if(i>=0)t[a].splice(i,1);}}
 /* la plus grande composante d'un graphe */
 function composante(t){const vu=new Uint8Array(nodes.length);let best=[];for(let s=0;s<nodes.length;s++){if(vu[s]||!t[s].length)continue;const c=[s];vu[s]=1;for(let i=0;i<c.length;i++)for(const v of t[c[i]])if(!vu[v]){vu[v]=1;c.push(v);}if(c.length>best.length)best=c;}return new Set(best);}
 const principale=composante(adj);
@@ -44,7 +64,7 @@ for(const e of aretes){const A=nodes[e.a],B=nodes[e.b];for(let i=Math.floor(Math
 const carrossable=e=>e.c<=6&&principale.has(e.a);
 function proche(x,z,filtre){const f=filtre||carrossable,ci=Math.floor(x/CASE),cj=Math.floor(z/CASE);let best=null,bd=1e18;
  for(let r=0;r<45;r++){for(let i=ci-r;i<=ci+r;i++)for(let j=cj-r;j<=cj+r;j++){if(Math.max(Math.abs(i-ci),Math.abs(j-cj))!==r)continue;const l=cases.get(i*1000+j);if(!l)continue;
-    for(const e of l){if(!f(e))continue;const A=nodes[e.a],B=nodes[e.b],dx=B.x-A.x,dz=B.z-A.z,t=clamp(((x-A.x)*dx+(z-A.z)*dz)/(dx*dx+dz*dz||1),0,1),px=A.x+dx*t,pz=A.z+dz*t,d=(x-px)**2+(z-pz)**2;if(d<bd){bd=d;best={x:px,z:pz,e,t,ang:Math.atan2(dx,dz)};}}}
+    for(const e of l){if(e.coupe||!f(e))continue;const A=nodes[e.a],B=nodes[e.b],dx=B.x-A.x,dz=B.z-A.z,t=clamp(((x-A.x)*dx+(z-A.z)*dz)/(dx*dx+dz*dz||1),0,1),px=A.x+dx*t,pz=A.z+dz*t,d=(x-px)**2+(z-pz)**2;if(d<bd){bd=d;best={x:px,z:pz,e,t,ang:Math.atan2(dx,dz)};}}}
   if(best&&bd<=(r*CASE)**2)break;}
  if(best)best.d=Math.sqrt(bd);return best;}
 function nearestNode(x,z){const p=proche(x,z);return p?(p.t<.5?p.e.a:p.e.b):0;}
@@ -86,10 +106,37 @@ const NC=NG-1,taille=new Uint8Array(NC*NC).fill(1);
   for(let j=0;ok&&j<=s;j++)for(let i=0;i<=s;i++){const u=i/s,v=j/s,k=(J+j)*NG+I+i,h=u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);if(Math.abs(H[k]-h)>(pris[k]?.002:.12)){ok=false;break;}plan.push(k,h);}
   if(!ok)continue;for(let n=0;n<plan.length;n+=2){H[plan[n]]=plan[n+1];pris[plan[n]]=1;}
   for(let j=0;j<s;j++)for(let i=0;i<s;i++)taille[(J+j)*NC+I+i]=s;}}
-function alt(x,z){const a=clamp(x/PAS,0,NG-1.0001),b=clamp(z/PAS,0,NG-1.0001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*NG+i,H=hauteurs;
+function terrain(x,z){const a=clamp(x/PAS,0,NG-1.0001),b=clamp(z/PAS,0,NG-1.0001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*NG+i,H=hauteurs;
  return u+v<=1?H[k]+(H[k+1]-H[k])*u+(H[k+NG]-H[k])*v:H[k+NG+1]+(H[k+NG]-H[k+NG+1])*(1-u)+(H[k+1]-H[k+NG+1])*(1-v);}
-/* normale lissée du terrain */
-function normale(x,z){const e=4,gx=(alt(x+e,z)-alt(x-e,z))/(2*e),gz=(alt(x,z+e)-alt(x,z-e))/(2*e),l=Math.hypot(gx,1,gz);return[-gx/l,1/l,-gz/l];}
+
+/* morceaux convexes du relevé (sens direct) ; zone 1 : plateau, 2 et plus : accès */
+const MORCEAUX=[];
+{const morceau=(P,zone)=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1];}if(s<0)P=P.slice().reverse();
+  MORCEAUX.push({P,zone,x0:Math.min(...P.map(p=>p[0])),x1:Math.max(...P.map(p=>p[0])),z0:Math.min(...P.map(p=>p[1])),z1:Math.max(...P.map(p=>p[1]))});};
+ for(const t of THREE.ShapeUtils.triangulateShape(TERRASSE.map(p=>new THREE.Vector2(p[0],p[1])),[]))morceau(t.map(i=>TERRASSE[i]),1);
+ ACCES.forEach((q,k)=>{const[a,b]=q.h,[c,d]=q.b,mh=[(a[0]+b[0])/2,(a[1]+b[1])/2],mb=[(c[0]+d[0])/2,(c[1]+d[1])/2],dx=mh[0]-mb[0],dz=mh[1]-mb[1],l=dx*dx+dz*dz;
+  q.t=(x,z)=>clamp(((x-mb[0])*dx+(z-mb[1])*dz)/l,0,1);morceau([a,b,d,c],k+2);});}
+const ZONE={x0:Math.min(...MORCEAUX.map(m=>m.x0)),x1:Math.max(...MORCEAUX.map(m=>m.x1)),z0:Math.min(...MORCEAUX.map(m=>m.z0)),z1:Math.max(...MORCEAUX.map(m=>m.z1))};
+const dansM=(m,x,z)=>{const P=m.P;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])<-1e-7)return false;}return true;};
+function zoneDe(x,z){if(x<ZONE.x0||x>ZONE.x1||z<ZONE.z0||z>ZONE.z1)return 0;for(const m of MORCEAUX)if(x>=m.x0&&x<=m.x1&&z>=m.z0&&z<=m.z1&&dansM(m,x,z))return m.zone;return 0;}
+/* pendant le découpage des sols, la zone du morceau vaut aussi pour les sommets posés sur son bord */
+let zone=null;
+function alt(x,z){const h=terrain(x,z),q=zone===null?zoneDe(x,z):zone;if(!q)return h;return q===1?PLATEAU:h+(PLATEAU-h)*ACCES[q-2].t(x,z);}
+/* normale lissée du terrain, sans enjamber les murs */
+function normale(x,z){const e=4,avant=zone;if(zone===null)zone=zoneDe(x,z);const gx=(alt(x+e,z)-alt(x-e,z))/(2*e),gz=(alt(x,z+e)-alt(x,z-e))/(2*e),l=Math.hypot(gx,1,gz);zone=avant;return[-gx/l,1/l,-gz/l];}
+/* coupe un triangle selon les morceaux du relevé ; f(a,b,c) est appelé avec la zone de chaque bout */
+const demi=(P,a,b,s)=>{const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],u=((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))*s,v=((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))*s;
+  if(u>=0)o.push(p);if((u<0)!==(v<0)){const t=u/(u-v);o.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}}return o;};
+const aire=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2;};
+function relever(tri,f){let reste=[tri];
+ const donner=(P,q)=>{if(q>1&&ACCES[q-2].marches)return;/* l'escalier est fait de marches (ville.js) */
+  const avant=zone;zone=q;for(let i=1;i+1<P.length;i++){const A=P[0],B=P[i],C_=P[i+1];if(Math.abs((B[0]-A[0])*(C_[1]-A[1])-(B[1]-A[1])*(C_[0]-A[0]))>.002)f(A,B,C_);}zone=avant;};
+ const xs=tri.map(p=>p[0]),zs=tri.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+ for(const m of MORCEAUX){if(m.x0>=x1||m.x1<=x0||m.z0>=z1||m.z1<=z0)continue;const suite=[];
+  for(let P of reste){let dedans=P;const dehors=[];for(let i=0;i<m.P.length&&dedans.length>2;i++){const a=m.P[i],b=m.P[(i+1)%m.P.length],o=demi(dedans,a,b,-1);if(o.length>2&&aire(o)>.001)dehors.push(o);dedans=demi(dedans,a,b,1);}
+   if(dedans.length>2&&aire(dedans)>.001){donner(dedans,m.zone);suite.push(...dehors);}else suite.push(P);}
+  reste=suite;}
+ for(const P of reste)donner(P,0);}
 /* pendant qu'on bâtit une maison, tout est posé à l'altitude de son plancher ; sinon on épouse le terrain */
 let fixe=null;
 const dy=(x,z)=>fixe===null?alt(x,z):fixe;
@@ -97,7 +144,8 @@ function poser(y,f){const avant=fixe;fixe=y;try{return f();}finally{fixe=avant;}
 /* découpe le triangle (a,b,c : [x,z]) selon les facettes du terrain ; f reçoit chaque morceau, même sens */
 function decouper(a,b,c,f){const x0=Math.min(a[0],b[0],c[0]),x1=Math.max(a[0],b[0],c[0]),z0=Math.min(a[1],b[1],c[1]),z1=Math.max(a[1],b[1],c[1]);
  const coupe=(P,k,l,s)=>{const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],u=((k===2?p[0]+p[1]:p[k])-l)*s,v=((k===2?q[0]+q[1]:q[k])-l)*s;if(u>=0)o.push(p);if((u<0)!==(v<0)){const t=u/(u-v);o.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}}return o;};
- const donner=P=>{for(let i=1;i+1<P.length;i++){const A=P[0],B=P[i],C_=P[i+1];if(Math.abs((B[0]-A[0])*(C_[1]-A[1])-(B[1]-A[1])*(C_[0]-A[0]))>.002)f(A,B,C_);}};
+ const donner=P=>{for(let i=1;i+1<P.length;i++){const A=P[0],B=P[i],C_=P[i+1];if(Math.abs((B[0]-A[0])*(C_[1]-A[1])-(B[1]-A[1])*(C_[0]-A[0]))>.002){
+   if(x1<ZONE.x0||x0>ZONE.x1||z1<ZONE.z0||z0>ZONE.z1)f(A,B,C_);else relever([A,B,C_],f);}}};
  const maille=(i,j,s)=>{const m=coupe(coupe(coupe(coupe([a,b,c],0,i*PAS,1),0,(i+s)*PAS,-1),1,j*PAS,1),1,(j+s)*PAS,-1);if(m.length<3)return;donner(coupe(m,2,(i+j+s)*PAS,1));donner(coupe(m,2,(i+j+s)*PAS,-1));};
  const bloc=(i,j,s)=>{if(i*PAS>=x1||(i+s)*PAS<=x0||j*PAS>=z1||(j+s)*PAS<=z0)return;
   if(s===1||i>=0&&j>=0&&i<NC&&j<NC&&taille[j*NC+i]===s){maille(i,j,s);return;}const h=s/2;bloc(i,j,h);bloc(i+h,j,h);bloc(i,j+h,h);bloc(i+h,j+h,h);};
@@ -106,5 +154,5 @@ Object.assign(C,{alt,normale,dy,poser,decouper,relief:{pas:PAS,n:NG,h:hauteurs},
 
 /* rues autour d'un point, carrossables */
 const PT=C.pts;
-return{alt,normale,dy,poser,decouper,get fixe(){return fixe;},C,SIZE,SOL,grille,sol,remplir,tuiles,nodes,aretes,arete,adj,adjT,adjP,principale,trafic,proche,nearestNode,route,dansPoly,bord,district,DNAME,metres,PT};
+return{alt,normale,dy,poser,decouper,terrain,zoneDe,MURS,ACCES,PLATEAU,get fixe(){return fixe;},C,SIZE,SOL,grille,sol,remplir,tuiles,nodes,aretes,arete,adj,adjT,adjP,principale,trafic,proche,nearestNode,route,dansPoly,bord,district,DNAME,metres,PT};
 })();
