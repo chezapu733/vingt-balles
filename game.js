@@ -56,7 +56,9 @@ function driveTraffic(c,dt){let L=laneTarget(c.from,c.to),u=(c.x-L.sx)*L.dx+(c.z
  const ahead=(x,z,r)=>{const dx=x-c.x,dz=z-c.z,al=dx*fx_+dz*fz,side=Math.abs(dx*fz-dz*fx_);return al>0&&al<r&&side<2;};
  for(const j of joueurs())if(!j.car&&!j.ride&&ahead(j.x,j.z,9))target=0;for(const o of cars)if(o!==c&&ahead(o.x,o.z,8+c.speed*.4)){target=Math.min(target,Math.max(0,(dist(o.x,o.z,c.x,c.z)-6)*1.2));break;}
  for(const n of peds)if(n.state!=='down'&&ahead(n.x,n.z,6)){target=0;break;}
- c.stuck=target<.5?(c.stuck||0)+dt:0;if(c.stuck>6){target=5;if(c.stuck>9)c.stuck=0;}
+ /* feu rouge ou orange devant : on s'arrête à la ligne, sans que l'attente passe pour un blocage */
+ const feu=G.ambiance?G.ambiance.arret(c):Infinity;
+ c.stuck=target<.5&&feu===Infinity?(c.stuck||0)+dt:0;if(c.stuck>6){target=5;if(c.stuck>9)c.stuck=0;}target=Math.min(target,feu);
  c.speed+=clamp(target-c.speed,-14*dt,6*dt);const[a,b]=FWD(c.ang);c.x+=a*c.speed*dt;c.z+=b*c.speed*dt;}
 
 /* ---------- police ---------- */

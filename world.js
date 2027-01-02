@@ -468,6 +468,7 @@ function init(sc,rd){scene=sc;renderer=rd;
  const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lampPts,3));lampGlow=new T.Points(lg,new T.PointsMaterial({map:dot,size:2.6,color:0xffb870,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));scene.add(lampGlow);
  const rp=new Float32Array(700*6);const rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute(rp,3));rain=new T.LineSegments(rg,new T.LineBasicMaterial({color:0x9fb6d8,transparent:true,opacity:.28,depthWrite:false}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);
  rain.userData.drops=Array.from({length:700},()=>[Math.random()*50-25,Math.random()*22,Math.random()*50-25]);
+ G.ambiance&&G.ambiance.init(scene);
 }
 
 let weather='clair',weatherT=80,night=0,image=0;
@@ -494,7 +495,7 @@ function update(dt,time,cam,px,pz){
  weatherT-=dt;if(weatherT<=0){const r=Math.random();weather=r<.62?'clair':r<.8?'nuages':r<.93?'pluie':'brume';weatherT=90+Math.random()*120;}
  const wet=weather==='pluie',c=cam.position||cam;
  G.render.ambiance(dt,time,cam,px,pz,weather,night);
- G.ville.update(cam,night,scene.fog);G.bati.maj(cam);
+ G.ville.update(cam,night,scene.fog);G.bati.maj(cam);G.ambiance&&G.ambiance.update(dt,time,cam,px,pz,night,weather);
  G.relief.brume(scene.fog);G.relief.update(px,pz);
  lampGlow.material.opacity=night*.7;lampGlow.visible=night>.02;
  if(signMat)signMat.color.setScalar(.8+1.5*night);

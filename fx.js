@@ -108,5 +108,5 @@ function update(dt,camera){if(!pts)return;clock+=dt;let live=0;
 /* vibrations (Android ; iOS les ignore). Réglage possible : G.save.vibrate=false */
 function vibrate(p){if(G.save.vibrate===false||!navigator.vibrate)return;try{navigator.vibrate(p);}catch(e){}}
 
-return{init,update,vehicle,burst,speedLines,vibrate,get stats(){return{skid:skid?skid.count:0,wake:wake?wake.count:0,parts:parts.filter(p=>p.t<p.life).length,feuilles:leaves.filter(p=>p.t<p.life).length};}};
+return{init,update,puff,leaf,vehicle,burst,speedLines,vibrate,get stats(){return{skid:skid?skid.count:0,wake:wake?wake.count:0,parts:parts.filter(p=>p.t<p.life).length,feuilles:leaves.filter(p=>p.t<p.life).length};}};
 })();

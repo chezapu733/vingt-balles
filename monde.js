@@ -115,7 +115,7 @@ function instantane(m){if(!invite())return;const gm=GM(),st=gm.state,P=gm.P,t=pe
     c=gm.addCar(d.id,x,z,ang,{kind,color:d.c,def});c.desc=d;c.nid=id;c.distant=true;c.y=y;cars.set(id,c);
     if(d.dl&&f&8){const ch=G.chars.make(d.dl);gm.seat(c,ch);c.driver=ch;if(c.def.type!=='car')ch.anim(1,'ride');}}
    if(c===P.car||c.pris)continue;cible(c,x,y,z,ang,t);c.ts=s;c.kind=kind;c.owned=!!(f&16);c.free=!!(f&32);if(!(f&8)&&c.driver){c.driver.dispose();c.driver=null;}}}
- if(m.h!=null){if(Math.abs(st.time-m.h)>.1)st.time=num(m.h);if(m.w!==W().weather&&['clair','nuages','pluie','brume'].includes(m.w))W().setWeather(m.w);}
+ if(m.h!=null){if(Math.abs(st.time-m.h)>.02)st.time=num(m.h);/* serré : les feux tricolores se lisent sur cette heure */if(m.w!==W().weather&&['clair','nuages','pluie','brume'].includes(m.w))W().setWeather(m.w);}
  /* la météo de l'invité ne tire jamais au sort de son côté */
  else if(Math.random()<.05)W().setWeather(W().weather);
  if(m.pol){const[w,mo,x,z,r,unseen,arrest,detect,on]=m.pol.map(num),mode=MODE[mo]||'';

@@ -90,12 +90,17 @@ function matieres(){
   uFeu:{value:photo('feuilles','#4a6a3a',{srgb:true})},uAlt:{value:G.relief.texAlt()},uSig:{value:enseignes()},uInt:{value:photo('interieurs','#6a5a48',{srgb:true})},
   uPho:{value:photo('photo_facade','#c9a66a',{srgb:true})},uPhoM:{value:photo('photo_masque','#000000')}};
  const VS='attribute float aMat;attribute vec3 aTint2;attribute vec4 aInfo2;varying float vMat;varying vec3 vT2,vW,vL,vNw;varying vec2 vUvA;varying vec4 vI2;\n';
+ /* vent : le feuillage (matière 31) ondule, le bord des stores (aVent) bat */
+ const VENT='uniform float uTime,uVent;attribute float aVent;\n';
  const COUPE=`#include <begin_vertex>
   if(aInfo2.x>-50.)transformed.x=max(transformed.x,-transformed.z*aInfo2.x);
-  if(aInfo2.y>-50.)transformed.x=min(transformed.x,3.+transformed.z*aInfo2.y);`;
+  if(aInfo2.y>-50.)transformed.x=min(transformed.x,3.+transformed.z*aInfo2.y);
+  {float ph=instanceMatrix[3].x*.23+instanceMatrix[3].z*.17;
+   if(aMat>30.5&&aMat<31.5){float w=uTime*1.6+ph;transformed.x+=(sin(w)+.4*sin(w*2.7+transformed.y))*.055*uVent;transformed.z+=sin(w*.8+1.7)*.04*uVent;transformed.y+=sin(uTime*6.+transformed.x*5.1+transformed.y*4.3+transformed.z*3.7)*.018*uVent;}
+   transformed.y+=aVent*sin(uTime*(3.+uVent*3.)+ph*7.+transformed.x*2.)*.045*uVent;}`;
  mat=new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.FrontSide});
- mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,{uSkyA:RU.uSkyA,uSkyB:RU.uSkyB,uSkyK:RU.uSkyK,uSkyRot:RU.uSkyRot,uSkyTint:RU.uSkyTint,uHor:RU.uHor,uDore:RU.uDore,uSoleil:RU.uSoleil,uNight:RU.uNight,uTime:RU.uTime,uSunC:RU.uSunC,uWet:RU.uWet});
-  sh.vertexShader=VS+sh.vertexShader.replace('#include <begin_vertex>',COUPE).replace('#include <project_vertex>',`#include <project_vertex>
+ mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,{uSkyA:RU.uSkyA,uSkyB:RU.uSkyB,uSkyK:RU.uSkyK,uSkyRot:RU.uSkyRot,uSkyTint:RU.uSkyTint,uHor:RU.uHor,uDore:RU.uDore,uSoleil:RU.uSoleil,uNight:RU.uNight,uTime:RU.uTime,uSunC:RU.uSunC,uWet:RU.uWet,uVent:RU.uVent});
+  sh.vertexShader=VENT+VS+sh.vertexShader.replace('#include <begin_vertex>',COUPE).replace('#include <project_vertex>',`#include <project_vertex>
    vMat=aMat;vT2=aTint2;vUvA=uv;vI2=aInfo2;vL=transformed;
    {mat4 M=modelMatrix*instanceMatrix;vW=(M*vec4(transformed,1.)).xyz;vec3 ax=M[0].xyz,az=M[2].xyz;
     vNw=normalize(ax/dot(ax,ax)*objectNormal.x+vec3(0.,1.,0.)*objectNormal.y+az/dot(az,az)*objectNormal.z);}`);
@@ -183,8 +188,8 @@ function matieres(){
    totalEmissiveRadiance+=diffuseColor.rgb*vec3(.17,.115,.066)*exp(-max(0.,vW.y-texture2D(uAlt,(vW.xz/10.+.5)/161.).r)/11.)*(1.-uNight);`);};
  mat.customProgramCacheKey=()=>'bati';G.render.suivre(mat,.9);
  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
- depth.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-  sh.vertexShader='attribute float aMat;attribute vec4 aInfo2;varying float vMat;varying vec2 vUvA;\n'+sh.vertexShader.replace('#include <begin_vertex>',COUPE+'\nvMat=aMat;vUvA=uv;');
+ depth.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,{uTime:RU.uTime,uVent:RU.uVent});
+  sh.vertexShader=VENT+'attribute float aMat;attribute vec4 aInfo2;varying float vMat;varying vec2 vUvA;\n'+sh.vertexShader.replace('#include <begin_vertex>',COUPE+'\nvMat=aMat;vUvA=uv;');
   sh.fragmentShader='uniform sampler2D uFer,uFeu;varying float vMat;varying vec2 vUvA;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(vMat>29.5&&vMat<30.5){if(texture2D(uFer,vUvA).a<.42)discard;}else if(vMat>30.5&&vMat<31.5){if(texture2D(uFeu,vUvA).a<.5)discard;}');};
  depth.customProgramCacheKey=()=>'batiProf';}
 
@@ -295,6 +300,7 @@ const PETITS={table:70,chaise:60,potelet:90,applique:60,cheminee:240,chaine_g:20
 function finir(sc){scene=sc;if(!geos)return;matieres();
  for(const nom in poses){const liste=poses[nom],g=geos[nom];if(!g){console.warn('module inconnu : '+nom);continue;}
   for(let lod=0;lod<2;lod++){const src=g[lod];if(!src.index.count)continue;const geo=new T.BufferGeometry();for(const k in src.attributes)geo.setAttribute(k,src.attributes[k]);geo.setIndex(src.index);
+   if(nom==='store'){const p=src.attributes.position,w=new Float32Array(p.count);for(let i=0;i<p.count;i++)w[i]=clamp(p.getZ(i),0,1);geo.setAttribute('aVent',new T.BufferAttribute(w,1));}
    const t2=new T.InstancedBufferAttribute(new Float32Array(liste.length*3),3),inf=new T.InstancedBufferAttribute(new Float32Array(liste.length*4),4);geo.setAttribute('aTint2',t2);geo.setAttribute('aInfo2',inf);
    const im=new T.InstancedMesh(geo,mat,liste.length);im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(liste.length*3),3);
    im.frustumCulled=false;im.count=0;im.userData.ombre=false;im.matrixAutoUpdate=false;im.castShadow=nom!=='enseigne';im.receiveShadow=true;im.customDepthMaterial=depth;scene.add(im);

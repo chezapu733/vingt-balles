@@ -22,7 +22,7 @@ G.qualite={
 /* ---------- uniformes partagés par le ciel, l'eau, les vitres et le sol ---------- */
 const U={uSkyA:{value:null},uSkyB:{value:null},uSkyK:{value:0},uSkyRot:{value:0},uSkyTint:{value:new T.Color(1,1,1)},uHor:{value:new T.Color()},
  uNight:{value:0},uWet:{value:0},uTime:{value:0},uSunD:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},
- uSoleil:{value:null},uDore:{value:0},uMouille:{value:0},uRefl:{value:null},uReflM:{value:new T.Matrix4()},uReflK:{value:0},uEau:{value:null},uEauM:{value:new T.Matrix4()},uEauK:{value:0}};
+ uSoleil:{value:null},uDore:{value:0},uVent:{value:.4},uMouille:{value:0},uRefl:{value:null},uReflM:{value:new T.Matrix4()},uReflK:{value:0},uEau:{value:null},uEauM:{value:new T.Matrix4()},uEauK:{value:0}};
 /* ciel : panoramas photo, et pour le jour clair un ciel de fin d'après-midi dessiné (voile doré, nuages éclairés) */
 const SKY_GLSL=`uniform sampler2D uSkyA,uSkyB;uniform float uSkyK,uSkyRot,uDore;uniform vec3 uSkyTint,uHor,uSoleil;
 float skyH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -132,9 +132,12 @@ function ombresDouces(){const C=T.ShaderChunk;if(C.pcss)return;C.pcss=true;
    peinture vernie, vitres miroir, pneus mats — d'après leur attribut « shine » */
 let carPBR=null;
 function voiturePBR(){if(carPBR)return carPBR;carPBR=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0});
- carPBR.onBeforeCompile=sh=>{sh.vertexShader='attribute float shine;varying float vShine;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShine=shine;');
-  sh.fragmentShader='varying float vShine;\n'+sh.fragmentShader
-   .replace('#include <roughnessmap_fragment>','float k=vShine;float roughnessFactor=k>.6?.07:k>.4?.04:k>.25?.3:k>.17?.19:k>.1?.3:k>.05?.38:k>.02?.55:.92;')
+ carPBR.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='attribute float shine;varying float vShine;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShine=shine;');
+  sh.fragmentShader='varying float vShine;uniform float uWet,uNight;\n'+SKY_GLSL+sh.fragmentShader
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   if(vShine>.1){vec3 rr=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);
+    totalEmissiveRadiance+=skyDir(normalize(vec3(rr.x,abs(rr.y)+.02,rr.z)))*(.025+.3*fr)*(1.+.5*uWet)*(1.-.75*uNight)*smoothstep(-.25,.15,rr.y);}`)
+   .replace('#include <roughnessmap_fragment>','float k=vShine;float roughnessFactor=k>.6?.07:k>.4?.04:k>.25?.3:k>.17?.19:k>.1?.3:k>.05?.38:k>.02?.55:.92;roughnessFactor*=1.-.45*uWet*step(.02,k);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=k>.6?1.:k>.4?.75:k>.25?.8:k>.17?.5:k>.1?.45:0.;');};
  carPBR.customProgramCacheKey=()=>'voiture';return suivre(carPBR,1.35);}
 

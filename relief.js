@@ -61,7 +61,11 @@ function habiller(mat,o){const U=G.render.U;mat.onBeforeCompile=sh=>{Object.assi
   sh.fragmentShader=VERT_MONDE+'uniform vec3 uSunD,uSunC,uBrumeC;uniform float uNight,uBrumeK;\n'+(o.fs||'')+f;};
  mat.customProgramCacheKey=()=>o.cle;return mat;}
 /* feuillages de la ville (world.js) : même normale des deux côtés et lumière qui traverse */
-function feuillage(mat,cle){return habiller(mat,{cle:'feuille'+cle,trans:true,recto:true});}
+function feuillage(mat,cle){const loin=cle==='loin';return habiller(mat,{cle:'feuille'+cle,trans:true,recto:true,uniforms:{uVent:G.render.U.uVent},vs:'uniform float uTime,uVent;\n',
+ /* géométries en coordonnées du monde : la houle suit la position, les petites feuilles frémissent en plus */
+ vent:`#include <begin_vertex>
+  {float w=uTime*1.6+position.x*.23+position.z*.17,a=uVent*${loin?'uv.y*uv.y*.16':'.055'};transformed.x+=(sin(w)+.4*sin(w*2.7+position.y))*a;transformed.z+=sin(w*.8+1.7)*a*.7;
+   ${loin?'':'transformed.y+=sin(uTime*6.+position.x*5.1+position.y*4.3+position.z*3.7)*.018*uVent;'}}`});}
 
 /* ---------- collines lointaines ---------- */
 function L(x,z){const dn=-z,dw=-x-90,e=Math.max(dn,dw);if(e<=0)return x<0&&z>0?-4:0;
