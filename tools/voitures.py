@@ -526,6 +526,16 @@ CARS={
           lamp('pair','amber',[.82,.88],[.64,.64],[.86,.86],n=3)],
    back=[lamp('pair','lightR',[.86,1.05,1.24],[.82,.82,.82],[.96,.96,.96],rim='black',n=3),lamp('mid','black',[.48,.58,.66],[0,0,0],[.92,.95,.92])],
    doors=[(-.42,.62),(-1.4,-.45)],plateF=.66,plateR=1.0,slats=[(.88,.46,0),(.98,.47,0),(1.08,.46,0)],rim='rimDark',spokes=6,ws=1,bull=1,rails=1,exhaust=[1]),
+ # coupé GT (remplace en jeu l'ancien modèle CarConcept, dont les roues dépassaient de la caisse)
+ 'fauve':dict(l=4.5,w=2.0,r=.37,ww=.3,y0=.18,axles=(1.45,-1.35),dF=.68,dR=.34,round=.78,chin=.05,lip=.05,
+   plan=[(-1,.93),(-.6,1),(.0,.96),(.6,.98),(1,.78)],
+   top=[(-2.25,.88),(-1.8,.96),(-1.1,.95),(.0,.86),(.95,.84),(1.35,.84),(1.75,.76),(2.25,.52)],
+   belt=[(-2.25,.82),(-1.3,.90),(-.2,.80),(.9,.78),(1.5,.78),(2.25,.46)],
+   cab=(-1.55,-.75,-.05,.95,1.28),valley=.05,tumble=.62,crown=.05,pillars=[-.5],cpil=.34,flare=.055,roofm='paint2',mirror='paint',lower='black',archm='paint',
+   front=[lamp('pair','lightF',[.46,.50,.54],[.48,.44,.56],[.88,.92,.88],rim='black',n=8),
+          lamp('mid','black',[.26,.34,.42],[0,0,0],[.5,.58,.5],rim='chrome')],
+   back=[lamp('pair','lightR',[.68,.73,.78],[.4,.36,.46],[.9,.93,.9],n=6),lamp('mid','black',[.28,.42,.54],[0,0,0],[.68,.76,.7],rim='paint2')],
+   doors=[(-.35,.72)],plateF=.28,plateR=.62,spokes=5,rim='chrome',ws=2,splitter=1),
  # hypersportive à néons
  'raijin':dict(l=4.65,w=2.06,r=.36,ww=.34,y0=.17,axles=(1.52,-1.42),dF=.7,dR=.28,round=.72,chin=.05,lip=.06,
    plan=[(-1,.95),(-.6,1),(.0,.94),(.6,.98),(1,.74)],
