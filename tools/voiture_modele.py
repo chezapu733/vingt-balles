@@ -169,7 +169,7 @@ def passages(S,lod,flanc,autres,fond):
                     fx,fy,fz=face_n(*tri); c=[sum(v[k] for v in tri)/3 for k in range(3)]
                     if fy*(r-c[1])+fz*(az-c[2])<0: tri=(tri[0],tri[2],tri[1])
                     nn=norm3(*face_n(*tri)); well.append(tuple(tuple(v)+nn for v in tri)+('black',))
-        mur=[(xin,p[1],p[2]) for p in pts]+[(xin,pts[-1][1]*0+.12,pts[-1][2]),(xin,.12,pts[0][2])]
+        mur=[(xin,p[1],p[2]) for p in pts]
         well+=plaque(mur,'black',(1,0,0))
         extra+=well
         # rebord de l'aile
@@ -330,7 +330,7 @@ def retroviseur(S,lod,surf):
     T+=tube([tuple(p-np.array([0,0,.012])) for p in face]+[tuple(face[0]-np.array([0,0,.012]))],.006,'black',4,bouts=False)
     h_=surf.vise((z+.02,y-h*.45),'cote')
     base=(h_[0]-.02,y-h*.45,z+.02) if h_ else (x-w,y-h*.45,z)
-    T+=loft([ellipse(base,(0,0,1),(0,1,0),d*.4,.024,8,3),ellipse((x-w*.42,y-h*.25,z),(0,0,1),(0,1,0),d*.32,.018,8,3)],M.get('pied','black'),50)
+    T+=loft([ellipse(base,(0,0,1),(0,1,0),d*.55,.04,8,3),ellipse((x-w*.42,y-h*.25,z),(0,0,1),(0,1,0),d*.42,.028,8,3)],M.get('pied','black'),50)
     if not lod and M.get('clign',True):
         T+=tube([(x-w*.25,y+.005,z+d*.5),(x+w*.1,y+.012,z+d*.5),(x+w*.38,y+.012,z+d*.3)],.008,'amber',5)
     return T
@@ -403,28 +403,28 @@ def habitacle(S,lod):
     def prof(x,dy):
         pr=[(zp+.34,yp-.05+dy),(zp+.14,yp+.015+dy),(zp+.02,yp+.005+dy),(zp-.03,yp-.04+dy),(zp-.01,yp-.12+dy),(zp+.09,yp-.17+dy),(zp+.16,yp-.3),(zp+.34,yp-.3)]
         return [(x,y,z) for z,y in pr]
-    xs=[-iw,-iw*.82,-sx-.2,-sx-.16,-sx,-sx+.16,-sx+.2,0,iw*.5,iw*.82,iw]
-    T+=loft([prof(x,.035 if abs(x+sx)<.18 else 0) for x in xs],'interior',42,(True,True),False)
+    xs=[-iw,-iw*.82,-iw*.5,0,sx-.2,sx-.16,sx,sx+.16,sx+.2,iw*.9,iw]
+    T+=loft([prof(x,.035 if abs(x-sx)<.18 else 0) for x in xs],'interior',42,(True,True),False)
     T+=tube([(x,yp-.07,zp-.032) for x in(-iw,-.3,.3,iw)],.012,'chrome',6)
     # combiné d'instruments et écran central
     for dx in(-.065,.065):
-        T+=plaque([(-sx+dx+.055*math.cos(i*TAU/16),yp-.005+.042*math.sin(i*TAU/16),zp-.035) for i in range(16)],'gap',(0,0,-1))
-        T+=tube([(-sx+dx+.055*math.cos(i*TAU/16),yp-.005+.042*math.sin(i*TAU/16),zp-.036) for i in range(17)],.0045,'chrome',4,bouts=False)
-        T+=tube([(-sx+dx,yp-.005,zp-.04),(-sx+dx+.032,yp+.018,zp-.04)],.003,'lightR',4)
+        T+=plaque([(sx+dx+.055*math.cos(i*TAU/16),yp-.005+.042*math.sin(i*TAU/16),zp-.035) for i in range(16)],'gap',(0,0,-1))
+        T+=tube([(sx+dx+.055*math.cos(i*TAU/16),yp-.005+.042*math.sin(i*TAU/16),zp-.036) for i in range(17)],.0045,'chrome',4,bouts=False)
+        T+=tube([(sx+dx,yp-.005,zp-.04),(sx+dx-.032,yp+.018,zp-.04)],.003,'lightR',4)
     e=H.get('ecran',(.2,.11,0))
-    T+=boite((.02,yp-.03+e[2],zp-.045),(e[0]+.02,e[1]+.02,.03),'gloss',.006,3)
-    T+=plaque([(.02-e[0]/2,yp-.03+e[2]-e[1]/2,zp-.062),(.02+e[0]/2,yp-.03+e[2]-e[1]/2,zp-.062),(.02+e[0]/2,yp-.03+e[2]+e[1]/2,zp-.062),(.02-e[0]/2,yp-.03+e[2]+e[1]/2,zp-.062)],'screen',(0,0,-1))
-    for x in(-.14,.05,.24,iw-.12):
+    T+=boite((-.02,yp-.03+e[2],zp-.045),(e[0]+.02,e[1]+.02,.03),'gloss',.006,3)
+    T+=plaque([(-.02-e[0]/2,yp-.03+e[2]-e[1]/2,zp-.062),(-.02+e[0]/2,yp-.03+e[2]-e[1]/2,zp-.062),(-.02+e[0]/2,yp-.03+e[2]+e[1]/2,zp-.062),(-.02-e[0]/2,yp-.03+e[2]+e[1]/2,zp-.062)],'screen',(0,0,-1))
+    for x in(.14,-.05,-.24,-iw+.12):
         T+=boite((x,yp-.125,zp-.012),(.1,.035,.02),'gloss',.006,3)
     # volant
     vz,vy=H['volant']
     incl=H.get('incl',.38); rv=H.get('rv',.18)
-    def pv(a,k=1.): return (-sx+math.cos(a)*rv*k,vy+math.sin(a)*rv*k*math.cos(incl),vz+math.sin(a)*rv*k*math.sin(incl))
+    def pv(a,k=1.): return (sx+math.cos(a)*rv*k,vy+math.sin(a)*rv*k*math.cos(incl),vz+math.sin(a)*rv*k*math.sin(incl))
     T+=tube([pv(i*TAU/28) for i in range(29)],.019,'leather',8,True,False)
     for a in(PI,0,-PI/2):
-        T+=tube([(-sx,vy,vz+.035),pv(a,.93)],[.022,.015],'gloss',6)
-    T+=boite((-sx,vy,vz+.028),(.11,.08,.045),'leather',.018,4,rotX(incl))
-    T+=tube([(-sx,vy,vz+.05),(-sx,vy-.07,zp+.08)],.032,'black',8)
+        T+=tube([(sx,vy,vz+.035),pv(a,.93)],[.022,.015],'gloss',6)
+    T+=boite((sx,vy,vz+.028),(.11,.08,.045),'leather',.018,4,rotX(incl))
+    T+=tube([(sx,vy,vz+.05),(sx,vy-.07,zp+.08)],.032,'black',8)
     # tunnel central, levier
     T+=loft([ellipse((0,sol+h,z),(1,0,0),(0,1,0),a,b,14,5) for z,a,b,h in((sz-.25,.12,.13,.12),(sz+.25,.12,.14,.13),(zp-.02,.11,.17,.17),(zp+.14,.13,.2,.2))],'interior',42)
     T+=tube([(0,sol+.27,sz+.38),(0,sol+.35,sz+.36)],.018,'chrome',8)
@@ -515,7 +515,7 @@ def roue(r,ww,D,lod):
             for i in range(28):
                 a=i*TAU/28
                 for x in(-.33,.33):
-                    T+=boite((w*x,(r*.99)*math.cos(a),(r*.99)*math.sin(a)),(w*.24,r*.03,r*.09),'tire',.006,3,rotX(a))
+                    T+=boite((w*x,(r*.99)*math.cos(a),(r*.99)*math.sin(a)),(w*.24,r*.03,r*.09),'tire',0,1,rotX(a))
     else:
         T+=revolution([(-w*.42,rj),(-w*.5,rj+(r-rj)*.6),(-w*.38,r),(w*.38,r),(w*.5,rj+(r-rj)*.6),(w*.42,rj)],'tire',N,angle=50)
     xl=w*.47                                    # plan de la lèvre
@@ -580,4 +580,26 @@ def roue(r,ww,D,lod):
         T+=tube([(xl-.01,rj*.9,0),(xl+.012,rj*.89,0)],.007,'black',5)      # valve
     else:
         T+=revolution([(xm,rj*rh),(xm+.02,.001)],D.get('mrayon',rm),10)
+    return T
+
+# plaques : caractères tracés en petits traits (immatriculation fictive)
+_LETTRES={'2':['111','001','111','100','111'],'0':['111','101','101','101','111'],'B':['110','101','110','101','110'],
+ 'L':['100','100','100','100','111'],'A':['010','101','111','101','101'],'-':['000','000','111','000','000']}
+def caracteres(y,z,s,w,h,texte='20-BAL-20'):
+    """s : +1 plaque avant, -1 arrière (lecture depuis l'extérieur)"""
+    T=[]; n=len(texte); pas=(w-.11)/n; cw=pas*.68/3; ch=h*.66/5
+    for i,c in enumerate(texte):
+        x0=-(w-.11)/2+i*pas+pas*.16
+        for r,ligne in enumerate(_LETTRES[c]):
+            k=0
+            while k<3:
+                if ligne[k]=='1':
+                    e=k
+                    while e<2 and ligne[e+1]=='1': e+=1
+                    xa=x0+k*cw; xb=x0+(e+1)*cw; ya=y+h*.33-(r+1)*ch; yb=ya+ch
+                    # depuis l'extérieur, la lecture va vers -x à l'avant et vers +x à l'arrière
+                    px=lambda x:x*s
+                    T+=plaque([(px(xa),ya,z),(px(xb),ya,z),(px(xb),yb,z),(px(xa),yb,z)],'gap',(0,0,s))
+                    k=e+1
+                else: k+=1
     return T
