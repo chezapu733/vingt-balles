@@ -22,7 +22,7 @@ const torso=f=>geo('torso'+(f?'f':'m'),()=>new T.LatheGeometry((f?[[0,0],[.34,0]
 const mesh=(b,m)=>new T.Mesh(b.build(),m||MAT);
 
 /* ---------- gestes : [moment 0..1, pose]. a=épaule, o=écart, e=coude, l=hanche, k=genou, b=buste, p=position ---------- */
-const KEYS=['aL','oL','eL','aR','oR','eR','lL','kL','lR','kR','bx','by','bz','py','pz','hx','hy','hz','tL','tR'];
+const KEYS=['aL','oL','eL','aR','oR','eR','lL','kL','lR','kR','bx','by','bz','py','pz','hx','hy','hz','tL','tR','cx','cy','cz'];
 const guard={aL:-.8,eL:-2,oL:.02,aR:-.8,eR:-2,oR:.02};
 const G0=o=>Object.assign({},guard,o);
 const ACTIONS={
@@ -131,6 +131,8 @@ function charGeo(l){const col=palette(l),S_=pieces(l),list=S_.list,hat=l.outfit=
     SF[b]=rug;SF[b+1]=sf[1];SF[b+2]=tis;SF[b+3]=w4;if(po){PO[a]=po.r;PO[a+1]=po.g;PO[a+2]=po.b;}
     if(g.u){UV[(v+j)*2]=g.u[j*2]/65535;UV[(v+j)*2+1]=g.u[j*2+1]/65535;}
     const w=g.w[j*3+2]/255,q=(v+j)*4;SI[q]=g.w[j*3];SI[q+1]=g.w[j*3+1];SW[q]=1-w;SW[q+1]=w;
+    /* la colonne : au-dessus de la taille, la part du buste passe à l'os de la poitrine (12), en fondu */
+    {const t=clamp((y-piv.hip[1]-.02)/.26,0,1);if(t>0){const u=t*t*(3-2*t);let p=0;for(const s of[0,1])if(SI[q+s]===0){const m=SW[q+s]*u;SW[q+s]-=m;p+=m;}if(p>0){SI[q+2]=12;SW[q+2]=p;}}}
     /* sous la cheville, le tibia passe la main à l'os du pied */
     if(y<.14){const t=clamp((.125-y)/.06,0,1);if(t>0)for(const s of[0,1]){const os=SI[q+s];if(os===7||os===9){const p=SW[q+s]*t,l=os===7?10:11,lib=SI[q+2]===l||!SW[q+2]?2:3;SI[q+lib]=l;SW[q+lib]+=p;SW[q+s]-=p;}}}}
    for(let j=0;j<g.i.length;j++)I[o+j]=g.i[j]+v;
@@ -152,18 +154,21 @@ function makeChar(look){mats();const l=Object.assign({},DEF,look),mat=G.peau.mat
  /* le squelette : mêmes noms que les gestes et postures, pivots pris sur la morphologie */
  const bone=(parent,x,y,z)=>{const b=new T.Bone();b.position.set(x,y,z||0);if(parent)parent.add(b);return b;};
  const{sh,el,wr,hip,kn,neck}=piv;
- const body=bone(null,0,0),head=bone(body,0,neck[1],neck[2]);
- const arm=s=>{const a=bone(body,s*sh[0],sh[1],sh[2]);return[a,bone(a,s*(el[0]-sh[0]),el[1]-sh[1],el[2]-sh[2])];};
+ const body=bone(null,0,0),chest=bone(body,0,0,0),head=bone(chest,0,neck[1],neck[2]);
+ const arm=s=>{const a=bone(chest,s*sh[0],sh[1],sh[2]);return[a,bone(a,s*(el[0]-sh[0]),el[1]-sh[1],el[2]-sh[2])];};
  const leg=s=>{const a=bone(body,s*hip[0],hip[1],0);return[a,bone(a,s*(kn[0]-hip[0]),kn[1]-hip[1],kn[2])];};
  const[armL,foreL]=arm(-1),[armR,foreR]=arm(1),[legL,shinL]=leg(-1),[legR,shinR]=leg(1);
  const pied=(s,t)=>bone(t,0,.085-hip[1]-(kn[1]-hip[1]),-kn[2]),footL=pied(-1,shinL),footR=pied(1,shinR);
  const high=charGeo(l),info=high.userData.info,skin=new T.SkinnedMesh(high,mat);skin.add(body);group.add(skin);group.updateMatrixWorld(true);
- skin.bind(new T.Skeleton([body,head,armL,foreL,armR,foreR,legL,shinL,legR,shinR,footL,footR]));
+ skin.bind(new T.Skeleton([body,head,armL,foreL,armR,foreR,legL,shinL,legR,shinR,footL,footR,chest]));
  /* volume fixe et large : un personnage couché ne doit pas disparaître au bord de l'écran */
  skin.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),2.3);
  if(l.h)body.scale.set(l.h*(l.w||1),l.h,l.h*(l.w||1));
  const gun=new T.Group();gun.position.set(wr[0]-el[0],wr[1]-el[1]+.267,wr[2]-el[2]);foreR.add(gun);gun.visible=false;
- const ch={group,body,head,armL,armR,legL,legR,gun,look:l,lookAt:null,lean:0,style:'',t:Math.random()*9,swing:0,act:null,guard:0,flashT:0,weapon:''};
+ const ch={group,body,chest,head,armL,armR,legL,legR,gun,look:l,lookAt:null,lean:0,style:'',t:Math.random()*9,swing:0,act:null,guard:0,flashT:0,weapon:''};
+ /* l'os de la poitrine tourne autour de la taille ; au repos il ne bouge rien (les bras et la tête gardent leurs coordonnées) */
+ const taille=hip[1]+.13,PV=new T.Vector3();
+ ch.courber=(x,y,z)=>{chest.rotation.set(x,y,z);PV.set(0,taille,0).applyEuler(chest.rotation);chest.position.set(-PV.x,taille-PV.y,-PV.z);};
  /* ce que tient la main */
  ch.setWeapon=id=>{if(ch.weapon===id)return;ch.weapon=id;gun.traverse(o=>{if(o.geometry)o.geometry.dispose();});gun.clear();gun.visible=!!id&&id!=='poings';if(!gun.visible)return;const b=new (W().Builder)();
   if(id==='tel'){b.geo(box(),M(0,-.34,.04,.012,.14,.072),C('#14151a'));b.geo(box(),M(-.007,-.34,.04,.002,.12,.062),C('#7fb4e8'));}
@@ -232,6 +237,7 @@ function makeChar(look){mats();const l=Object.assign({},DEF,look),mat=G.peau.mat
   const k=Math.min(1,dt*rate),to=(o,q,v)=>o[q]+=(v-o[q])*k;
   to(armL.rotation,'y',p.tL);to(armR.rotation,'y',p.tR);to(armL.rotation,'x',p.aL);to(armR.rotation,'x',p.aR);to(armL.rotation,'z',-p.oL);to(armR.rotation,'z',p.oR);to(foreL.rotation,'x',p.eL);to(foreR.rotation,'x',p.eR);
   to(legL.rotation,'x',p.lL);to(legR.rotation,'x',p.lR);to(shinL.rotation,'x',p.kL);to(shinR.rotation,'x',p.kR);for(const f of[footL,footR]){to(f.rotation,'x',0);to(f.rotation,'y',0);to(f.rotation,'z',0);}to(body.rotation,'x',p.bx);to(body.rotation,'y',p.by);to(body.rotation,'z',p.bz);to(body.position,'y',p.py);to(body.position,'z',p.pz);const kh=Math.min(1,dt*(a?30:9)),th=(q,v)=>head.rotation[q]+=(v-head.rotation[q])*kh;th('x',p.hx);th('y',p.hy);th('z',p.hz);
+  {const c=chest.rotation;ch.courber(c.x+(p.cx-c.x)*k,c.y+(p.cy-c.y)*k,c.z+(p.cz-c.z)*k);}
   if(ch.flashT>0){ch.flashT-=dt;if(ch.flashT<=0)group.traverse(o=>{if(o.isMesh&&o.material===FLASH)o.material=o.userData.mat;});}};
  ch.dispose=()=>{high.dispose();group.traverse(o=>{if(o.geometry&&o.geometry!==shadowGeo&&!o.isSkinnedMesh)o.geometry.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();});if(group.parent)group.parent.remove(group);};
  /* matières, détails de près, expressions : peau.js */

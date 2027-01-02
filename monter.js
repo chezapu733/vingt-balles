@@ -44,7 +44,7 @@ function vers(b,m,x,y,z,signe,w){b.updateMatrix();M.copy(b.matrix).invert();V.se
 const cotes=l=>l[0].cote<l[1].cote?l:[l[1],l[0]];
 const haut=(ch,sq)=>{const g=ch.body.children.length&&ch.group.children.find(o=>o.isSkinnedMesh),t=g&&g.geometry.userData.info&&g.geometry.userData.info.tete;return t?t[1][1]+t[0][1]+.03:1.78;};
 /* q : {h,r,p,m,wm,toit} */
-function poser(ch,q){const sq=squelette(ch),b=ch.body,sy=b.scale.y,hj=sq.hy*sy;let r=q.r,hx=q.h[0],hy=q.h[1],hz=q.h[2];
+function poser(ch,q){if(ch.courber)ch.courber(0,0,0);const sq=squelette(ch),b=ch.body,sy=b.scale.y,hj=sq.hy*sy;let r=q.r,hx=q.h[0],hy=q.h[1],hz=q.h[2];
  if(q.toit){const L=ch.torse||(ch.torse=haut(ch,sq)*sy-hj);let dep=hy+Math.cos(r)*L-q.toit;
   if(dep>0){r=-Math.min(.62,Math.max(-r,Math.acos(clamp((q.toit-hy)/L,-1,1))));dep=hy+Math.cos(r)*L-q.toit;if(dep>0)hy-=Math.min(.12,dep);}}
  b.rotation.set(r,0,0);b.position.set(hx,hy-Math.cos(r)*hj,hz-Math.sin(r)*hj);
