@@ -187,6 +187,7 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
  let echelles=0;
  /* habillages déjà posés : la carte a des bâtiments en double, deux devantures au même nu se battraient à l'écran */
  const poses=[];
+ const HABILLES=[0,1,2,9,12];
  const doublons=(ax,az,bx,bz,nx,nz,len)=>poses.filter(p=>{if(p.nx*nx+p.nz*nz<.98)return false;const d=(x,z)=>Math.abs((x-p.ax)*p.nx+(z-p.az)*p.nz);if(d(ax,az)>.5||d(bx,bz)>.5)return false;
   const t=(x,z)=>((x-p.ax)*(p.bx-p.ax)+(z-p.az)*(p.bz-p.az))/p.l,u=t(ax,az),v=t(bx,bz);return Math.min(p.l,Math.max(u,v))-Math.max(0,Math.min(u,v))>len*.5;});
  lots.forEach((l,k)=>CA.poser(l.base,()=>{const r=l.r,seed=hasard(r[0][0],r[0][1]),st=l.style,h=l.h;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<r[0].length;i+=2){x0=Math.min(x0,r[0][i]);x1=Math.max(x1,r[0][i]);z0=Math.min(z0,r[0][i+1]);z1=Math.max(z1,r[0][i+1]);}
@@ -199,6 +200,9 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
     const sr=y<1&&len>2.4&&rue((ax+bx)/2,(az+bz)/2,nx,nz);
     /* les portes des lieux du jeu gardent leur enseigne : pas d'habillage devant */
     const lieu=Object.values(K.PLACES).some(p=>{if(p.mx===undefined)return false;const t=clamp(((p.mx-ax)*(bx-ax)+(p.mz-az)*(bz-az))/(len*len),0,1);return Math.hypot(ax+(bx-ax)*t-p.mx,az+(bz-az)*t-p.mz)<2;});
+    /* maisons et immeubles sans photo : habillés avec les éléments photographiés du quartier (habillage.js) */
+    if(G.habit.pret&&HABILLES.includes(st)&&!l.piliers){const av=doublons(ax,az,bx,bz,nx,nz,len);if(av.some(p=>p.haut>=haut-.3))return;poses.push({ax,az,bx,bz,nx,nz,l:len,haut});const o=.03*av.length;
+      G.habit.poser({ax:ax+nx*o,az:az+nz*o,bx:bx+nx*o,bz:bz+nz*o,nx,nz,y0:y,h:haut,rue:sr,porte:lieu,R:l.R||(l.R=G.habit.recette((x0+x1)/2,(z0+z1)/2,st,seed))});return;}
     const haute=y>1,libre=haut-y-(haute?0:4.2),ne=Math.round(libre/3.1);
     /* centre ancien : volets, balcons, fenêtres et devantures devant chaque mur sur rue */
     const pose=st===0&&len>=4.5&&y<4.5&&!lieu&&G.bati.pret&&ne>=1&&ne<=5&&(sr||haute&&rue((ax+bx)/2,(az+bz)/2,nx,nz));
@@ -301,7 +305,7 @@ function montagnes(scene){const M=CA.C.mont,AZ=M.h[0].length,D=M.d,R=d=>790+100*
 
 const api={
  build(k){K=k;sols();marquages();batiments();lieux();mobilier();G.monuments&&G.monuments.build(K,api.outils);return api;},
- apres(scene){G.pano.finir(scene);montagnes(scene);},
+ apres(scene){G.pano.finir(scene);G.habit.finir(scene,K.U);montagnes(scene);},
  /* l'eau : la Leysse et ses affluents, sous les ponts compris */
  eau(){const p=[];for(const a of CA.C.riviere)triangles(a.map(CA.metres),(u,v,w)=>CA.decouper([u.x,u.y],[v.x,v.y],[w.x,w.y],(...q)=>{for(const[x,z]of q)p.push(x,CA.alt(x,z),z);}));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g;},
  update(cam,nuit,fog){if(!mont)return;const c=cam.position||cam;mont.position.set(c.x,c.y-4,c.z);montMat.uniforms.uB.value.copy(fog.color).lerp(bleu,.75*(1-nuit));montMat.uniforms.uL.value=1-.82*nuit;montMat.uniforms.uPlus.value=clamp((450-fog.far)/500,0,.7);},

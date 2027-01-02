@@ -443,7 +443,7 @@ function init(sc,rd){scene=sc;renderer=rd;
  G.relief.init(Object.values(PLACES));
  const K={T,B,chunk,scene,addBox,addPoly,col,garee,lampadaire,rect:(x,z,a,w,d)=>{const s=Math.sin(a),c=Math.cos(a),r=[];for(const[u,v]of[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]])r.push(x+c*u+s*v,z-s*u+c*v);return[r];}};
  G.rue.poser(K);
- const ville=G.ville.build({scene,T,B,chunk,cityOf,cbox,walls,devanture,col,soft,tree,meuble,lampadaire,lampeSimple,panneaux,sign,garee,addBox,addPoly,GEO,mtx,LY,rng,builds,boxes,PLACES,herbeRects,herbeNon,greffe,
+ const ville=G.ville.build({U,scene,T,B,chunk,cityOf,cbox,walls,devanture,col,soft,tree,meuble,lampadaire,lampeSimple,panneaux,sign,garee,addBox,addPoly,GEO,mtx,LY,rng,builds,boxes,PLACES,herbeRects,herbeNon,greffe,
   city:(b)=>{curB=b;},get niveau(){return G.qualite.niveau;}});
  G.bati.finir(scene);
  for(const b of boxes)if(b.tag!=='bord'&&b.y0===undefined&&b.h>2.3&&b.x1-b.x0>2&&b.z1-b.z0>2)shadowBoxes.push(b);
@@ -498,7 +498,7 @@ function update(dt,time,cam,px,pz){
  weatherT-=dt;if(weatherT<=0){const r=Math.random();weather=r<.62?'clair':r<.8?'nuages':r<.93?'pluie':'brume';weatherT=90+Math.random()*120;}
  const c=cam.position||cam;
  G.render.ambiance(dt,time,cam,px,pz,weather,night);
- G.ville.update(cam,night,scene.fog);G.bati.maj(cam);G.ambiance&&G.ambiance.update(dt,time,cam,px,pz,night,weather);
+ G.ville.update(cam,night,scene.fog);G.bati.maj(cam);G.habit.maj(px,pz);G.ambiance&&G.ambiance.update(dt,time,cam,px,pz,night,weather);
  G.relief.brume(scene.fog);G.relief.update(px,pz);
  lampGlow.material.opacity=night*.7;lampGlow.visible=night>.02;
  if(signMat)signMat.color.setScalar(.8+1.5*night);
