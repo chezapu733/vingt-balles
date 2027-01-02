@@ -27,7 +27,7 @@ function init(renderer){cv=renderer.domElement;desk=!ui().isTouch;document.body.
   if(ui().busyDialog){if(locked)$('#dlg').click();return;}
   if(!libre())return;
   if(!locked){if(e.button===0)lock();return;}
-  const P=GM().P;if(P.car)return;const w=G.weapon(S().weapon);P.ang=GM().cam.yaw;
+  const P=GM().P;if(P.car||P.ride)return;const w=G.weapon(S().weapon);P.ang=GM().cam.yaw;
   if(e.button===0){tir=true;GM().input.held.attack=true;GM().input.attack=true;}
   else if(e.button===2){if(w.melee)GM().input.dodge=true;else{visee=true;distAvant=GM().cam.dist;GM().cam.dist=3.2;}}});
  addEventListener('mouseup',e=>{if(e.button===0&&tir){tir=false;GM().input.held.attack=false;}else if(e.button===2&&visee)finVisee();});
@@ -40,7 +40,7 @@ function init(renderer){cv=renderer.domElement;desk=!ui().isTouch;document.body.
  addEventListener('blur',relacher);}
 
 /* à chaque image : la souris capturée oriente le héros quand il vise ou frappe */
-function aim(){if(!locked)return;const g=GM(),P=g.P;if(!libre()){relacher();return;}if(P.car)return;g.cam.drag=0;if(tir||visee)P.ang=g.cam.yaw;}
+function aim(){if(!locked)return;const g=GM(),P=g.P;if(!libre()){relacher();return;}if(P.car||P.ride)return;g.cam.drag=0;if(tir||visee)P.ang=g.cam.yaw;}
 
 function touches(){return azerty?['Z','Q','S','D']:['W','A','S','D'];}
 function liste(){const[h,g,b,d]=touches();return[['Marcher',[h,g,b,d]],['Marcher (flèches)',['↑','←','↓','→']],['Marcher lentement',['Maj']],['Sauter, grimper',['Espace']],['Regarder',['Souris']],['Frapper, tirer',['Clic','F']],['Viser / esquiver',['Clic droit','C']],['Action, monter, descendre',['E']],['Changer d\'arme',['R']],['Accélérer, freiner',[h,b]],['Tourner en voiture',[g,d]],['Klaxon',['H']],['Téléphone',['T']],['Carte',['M']],['Pause',['Échap','P']],['Cacher cette aide',['?']]];}
