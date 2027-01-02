@@ -131,7 +131,8 @@ const DUREE={saut:.95,passe:1.18,escalade:2.45};
 function preparer(k,J){const f=k.f,b=k.b,e={f,b,H:k.h,D:k.D,J,Y1:k.y1-k.y,s:k.s,reste:!k.passe};
  const p=k.mv==='saut'?saut(e):k.mv==='passe'?passe(e):escalade(e);
  k.pistes=p;k.J=J;
- k.dur=k.mv==='escalade'?(k.passe?DUREE.escalade:2.05):DUREE[k.mv];
+ /* un mur plus bas se passe plus vite */
+ k.dur=k.mv==='escalade'?clamp(1.6+(k.h-1.35)*.75,1.6,DUREE.escalade)-(k.passe?0:.4):DUREE[k.mv];
  /* lancé en pleine course : plus vif */
  if(k.elan>4&&k.mv!=='escalade')k.dur*=.86;
  return p;}
