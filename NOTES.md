@@ -22,27 +22,19 @@ Monde ouvert « à la GTA, mais dans notre délire » : quartier mixte + ville c
 - Armes et mains nues. Interface propre, boutons affichés seulement quand ils servent.
 - Ton humoristique puis de plus en plus sérieux.
 
-## État actuel (02/01/2027, 00 h 35 UTC)
-- **Carte : le vrai centre de Chambéry** (1,6 km, données OpenStreetMap / Overture, ODbL). Rues, bâtiments, Leysse, voies ferrées, parcs, montagnes ; fontaine des Éléphants, château, cathédrale, arcades de la rue de Boigne (monuments simplifiés). Sol jouable plat. Anciennes sauvegardes : départ à la gare.
-- Jouable : histoire en 6 chapitres, deux fins, 11 boulots, 3 missions d'équipe, la « Combine » (chapitres 1 et 2, contrats du jour et de la semaine), commerces, logements, mini-jeux, jeu libre après l'histoire, à deux en ligne (version réseau `20b-5`).
-- Téléphone et PC (ZQSD / flèches, E agir, F frapper, T téléphone, M carte, Échap pause), menu Histoire / Jeu libre / Entre amis, qualité Auto / Fluide / Beau, sons et musiques MP3 synthétisés.
-- Aspect : **rue de départ composée d'après l'image cible** (bati.js, rue.js, assets/bati*, tools/bati.py) : arcades, volets, balcons, devantures, terrasses, parking, plein midi, sol sec. Le reste du centre a volets, balcons et devantures. Depuis le 01/01/2027, façades et arcades de pierre grise tirées d'une photo de l'utilisateur (`tools/photo.py`, `assets/photo_*`). Écarts restants avec la cible : lanternes des arcades, montagnes trop lisses et pâles, lumière moins chaude et ombres faibles, chaussée trop sombre et fissurée, voitures et passants plus simples. Une partie déjà commencée garde sa position : la vue de départ se voit avec une nouvelle partie.
-- Cache PWA `vingt-balles-v19` (+ cache son séparé). Sauvegarde : localStorage `vingt_balles_v1`.
-- Lien privé mis à jour le 29/12 avec Chambéry : version `1798850123-1225`. Lien public à activer par l'utilisateur (GitHub Pages). Zip Netlify refait et envoyé.
+## État actuel (02/01/2027, Version 10)
+- **Carte** : vrai centre de Chambéry (OpenStreetMap / Overture) avec le vrai relief et les montagnes ; fontaine des Éléphants ; 46 façades photo (Panoramax IGN) avec relief ; rue de Boigne et place Saint-Léger retravaillées.
+- **Jeu** : histoire (7 chapitres), missions à deux, défis du jour et de la semaine, boulots, Combine ; à deux avec le même monde et place passager ; montée et descente animées.
+- **Personnages et mouvement** : personnages détaillés de près (peau.js), marche et course réglées sur la vitesse avec chevilles, franchissement des murs, ragdoll.
+- **Ville** : feux tricolores, vent, particules, reflets, nuit et pluie ; occlusion ambiante aussi sur téléphone.
+- **Livraison** : lien privé (artifact) + `20-balles.zip` ; numéro de version sur l'écran titre. GitHub Pages pas activé.
 
 ## À faire / propositions
-**Priorité (retours du premier essai à deux, 02/01/2027)** :
-A. Même monde pour les deux joueurs (mêmes passants, mêmes voitures) et monter dans la même voiture (passager).
-B. Vrai relief de Chambéry (parcs en hauteur, rues en pente) ; bâtiments traversables ; portes qui font croire qu'on peut entrer.
-C. Conduite plus simple ; commandes mobiles plus simples ; voitures moches (dont une sportive aux roues bizarres) ; bugs d'animation des personnages.
-D. Après B : bâtiments plus variés, fidèles à ceux de Chambéry (photos de l'utilisateur bienvenues) ; graphismes (un prompt de l'utilisateur est annoncé).
-1. Réduire les écarts avec l'image cible (voir « État actuel ») ; revoir la nuit et la pluie, pas revues depuis l'habillage ; caméra qui traverse encore certains stores ; habillage qui apparaît au loin (38 m bas, 60 m moyen, 150 m PC).
-2. Nouvelle passe qualité et direction artistique sur Chambéry (la précédente portait sur l'ancienne grille) ; tous les tests de `tools/tests` sont à adapter (seuls h, t3, t21, reach le sont, dans `tools/tests/chambery/`).
-3. Images générées par l'utilisateur (`docs/prompts_images.md`) : à intégrer comme textures quand elles arrivent, après vérification des droits d'usage commercial.
-4. **Essayer sur de vrais téléphones** (jamais fait) : fluidité (515 000 triangles mesurés à la gare, au-dessus des 500 000 visés), temps de chargement, son à l'oreille, jeu à deux sur Internet. Safari / iOS et manette jamais testés.
-5. Monuments plus fidèles, garde-corps le long de la Leysse, croix du Nivolet visible.
-6. Motos, scooters, bateaux dans Blender ; visage et morphologie au créateur ; Combine chapitres 3 à 6, dealers, rivaux, quartiers.
-7. Plus tard : anglais, emballage Google Play et Steam, page boutique (voir `AUDIT.md`) ; Unity quand l'utilisateur aura préparé un dossier dédié sur son PC.
+- Retour de l'utilisateur sur iPhone : fluidité (beaucoup d'ajouts non mesurés sur un vrai téléphone), marche, occlusion.
+- Doigts des mains raides et écartés (pas d'os de poignet).
+- Les piétons et la police ignorent les feux.
+- Jeu à deux jamais essayé sur un vrai réseau par moi.
+- Décider pour les vraies enseignes avant toute vente en boutique.
 
 ## Fichiers
 - `index.html`, `style.css`, `labo.css`, `manifest.webmanifest`, `sw.js`, `icon-*.png`, `fonts/` (Barlow, OFL)
