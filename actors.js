@@ -197,7 +197,7 @@ function makeChar(look){mats();const l=Object.assign({},DEF,look),mat=charMat();
  const P0={},AUSOL=new Set(['jump','swim','climb','sit','sitphone','sittalk','ride','sitfloor','pushup']);
  ch.anim=(dt,state,speed)=>{ch.t+=dt;const t=ch.t;const p=P0;for(const k of KEYS)p[k]=0;p.oL=p.oR=.07;p.eL=p.eR=-.12;
   const S1=Math.sin,A=Math.abs;
-  if(state==='walk'||state==='run'||state==='panic'){const run=state!=='walk',v=speed||2,a=run?1:clamp(.3+v*.17,.35,.7);ch.swing+=dt*clamp(v*1.6/Math.sin(a),2.5,13);const sn=S1(ch.swing),cs=Math.cos(ch.swing);p.lL=sn*a;p.lR=-sn*a;p.kL=.06+Math.max(0,-cs)*a*(run?1.9:1.3);p.kR=.06+Math.max(0,cs)*a*(run?1.9:1.3);p.aL=-sn*a*.85;p.aR=sn*a*.85;p.eL=p.eR=run?-1.5:-.35;p.bx=run?.18:.03;p.by=sn*(run?.12:.06);p.py=A(cs)*(run?.08:.03);p.hy=-p.by*.8;p.bz=ch.lean;
+  if(state==='walk'||state==='run'||state==='panic'){const run=state!=='walk',v=speed||2,a=run?1:clamp(.3+v*.17,.35,.7);ch.swing+=dt*clamp(v*1.6/Math.sin(a),2.5,13);if(ch.phase!==undefined)ch.swing=ch.phase;/* cadence des pieds posés (mouvement.js) */const sn=S1(ch.swing),cs=Math.cos(ch.swing);p.lL=sn*a;p.lR=-sn*a;p.kL=.06+Math.max(0,-cs)*a*(run?1.9:1.3);p.kR=.06+Math.max(0,cs)*a*(run?1.9:1.3);p.aL=-sn*a*.85;p.aR=sn*a*.85;p.eL=p.eR=run?-1.5:-.35;p.bx=run?.18:.03;p.by=sn*(run?.12:.06);p.py=A(cs)*(run?.08:.03);p.hy=-p.by*.8;p.bz=ch.lean;
    if(state==='panic'){p.aL=-2.7+S1(t*13)*.55;p.aR=-2.7-S1(t*13)*.55;p.oL=p.oR=.45;p.eL=p.eR=-.5;p.hy=S1(t*5)*.7;}
    else if(ch.style==='phone'&&!run){p.aR=-.55;p.eR=-1.85;p.oR=-.15;p.hx=.36;}
    else if(!run)p.hy+=S1(t*.55)*.22;}

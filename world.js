@@ -22,11 +22,12 @@ const alt=(x,z)=>CA.alt?CA.alt(x,z):0;
 const haut=(b,x,z)=>b.sol===undefined?b.h:b.sol+b.h-alt(x,z);
 const bas=(b,x,z)=>b.y0===undefined?-1e9:b.sol===undefined?b.y0:b.sol+b.y0-alt(x,z);
 /* le volume gêne-t-il un corps dont les pieds sont à y ? */
-const bloque=(b,x,z,y)=>haut(b,x,z)>y+.55&&(b.y0===undefined||bas(b,x,z)<y+1.7);
+/* un muret (mouvement.js) arrête même s'il est bas : il faut sauter */
+const bloque=(b,x,z,y)=>haut(b,x,z)>y+(b.tag==='muret'?.12:.55)&&(b.y0===undefined||bas(b,x,z)<y+1.7);
 
 function near(x,z,r){const out=new Set();for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++){const l=grid.get(i*1000+j);if(l)for(const b of l)out.add(b);}return out;}
 /* hauteur du sol sous un point, pour un corps dont les pieds sont à y */
-function ground(x,z,y,r){let h=G.relief.H(x,z);const m=r||.25;for(const b of near(x,z,2)){const t=haut(b,x,z);if(t<=y+.55&&t>h&&dedans(b,x,z,m))h=t;}return h;}
+function ground(x,z,y,r){let h=G.relief.H(x,z);const m=r||.25;for(const b of near(x,z,2)){const t=haut(b,x,z);if(t<=y+(b.tag==='muret'?.1:.55)&&t>h&&dedans(b,x,z,m))h=t;}return h;}
 /* aucun mur à moins de m mètres (m = 0 : le point n'est dans aucun volume) */
 function libre(x,z,m,y){m=m||0;y=y||0;for(const b of near(x,z,m+.1)){if(x<=b.x0-m||x>=b.x1+m||z<=b.z0-m||z>=b.z1+m||!bloque(b,x,z,y))continue;
   if(b.p){if(CA.dansPoly(b.p,x,z)||m>0&&CA.bord(b.p,x,z).d<m)return false;}
