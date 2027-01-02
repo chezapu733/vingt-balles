@@ -142,6 +142,8 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
   /* la vue de départ est composée à part (rue.js) : on garde seulement ce qui dépasse de sa zone */
   if((l.style===0||l.style===1)&&!l.rdc&&l.h>6)l.h+=(hasard(l.r[0][0]*.37,l.r[0][1]*.53)-.5)*2.8;
   const parts=G.rue.decoupe(l.r);if(!parts)lots.push(l);else for(const r of parts)lots.push({h:l.h,style:l.style,r,rdc:null,piliers:null});}
+ /* bâtiments photographiés : leur vraie hauteur, lue sur les photos */
+ for(const l of lots){const h=G.pano.hauteur(l.r);if(h){l.h=h;l.photo=true;}}
  for(const l of lots){l.base=plancher(l.r);
   if(l.rdc){for(const a of l.rdc){l.col=addPoly(a,l.h);l.col.sol=l.base;}/* les étages au-dessus du portique : on passe dessous, on marche dessus */const v=addPoly(l.r,l.h,'voute');v.y0=3.9;v.sol=l.base;for(const b of[l.col])b.sol=l.base;}else{l.col=addPoly(l.r,l.h,l.style===4||l.style===5||l.style===11?'monument':'bati');l.col.sol=l.base;}}
  /* un autre volume aussi haut couvre-t-il ce point ? */
@@ -152,7 +154,10 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
   const color=col(st===0||st===1&&seed*37%1<.6?ENDUITS[seed*193%ENDUITS.length|0]:st===1||st===12?MODERNES[seed*157%MODERNES.length|0]:st===2?ENDUITS[(seed*89%4|0)+3]:st===3?'#c4c6c4':st===4?'#cfc4ab':st===5||st===11?'#c2b69c':st===7?'#e6cfa0':st===8?'#e4e4e0':st===9?'#e8c374':st===10?'#b8b2a6':'#d8d4cc');
   const mince=st===0||st===1||st===2||st===9||st===12;
   let fiche=null;const pan=(ax,az,bx,bz,nx,nz,len,y0,haut)=>{let y=y0;const c1=couvert(ax+(bx-ax)*.25+nx*.35,az+(bz-az)*.25+nz*.35,l.col),c2=couvert(ax+(bx-ax)*.75+nx*.35,az+(bz-az)*.75+nz*.35,l.col),c=Math.min(c1,c2);
-    if(c>=haut-.5)return;if(c>y)y=c;const sr=y<1&&len>2.4&&rue((ax+bx)/2,(az+bz)/2,nx,nz);
+    if(c>=haut-.5)return;if(c>y)y=c;
+    /* façade réelle : la photo à la place de tout habillage */
+    const photo=G.pano.pan(ax,az,bx,bz);if(photo){G.pano.poser(photo,ax,az,bx,bz,nx,nz,y,haut);return;}
+    const sr=y<1&&len>2.4&&rue((ax+bx)/2,(az+bz)/2,nx,nz);
     /* les portes des lieux du jeu gardent leur enseigne : pas d'habillage devant */
     const lieu=Object.values(K.PLACES).some(p=>{if(p.mx===undefined)return false;const t=clamp(((p.mx-ax)*(bx-ax)+(p.mz-az)*(bz-az))/(len*len),0,1);return Math.hypot(ax+(bx-ax)*t-p.mx,az+(bz-az)*t-p.mz)<2;});
     const haute=y>1,libre=haut-y-(haute?0:4.2),ne=Math.round(libre/3.1);
@@ -254,7 +259,7 @@ function montagnes(scene){const M=CA.C.mont,AZ=M.h[0].length,D=M.d,R=d=>790+100*
 
 const api={
  build(k){K=k;sols();marquages();batiments();lieux();mobilier();G.monuments&&G.monuments.build(K,api.outils);return api;},
- apres(scene){montagnes(scene);},
+ apres(scene){G.pano.finir(scene);montagnes(scene);},
  /* l'eau : la Leysse et ses affluents, sous les ponts compris */
  eau(){const p=[];for(const a of CA.C.riviere)triangles(a.map(CA.metres),(u,v,w)=>CA.decouper([u.x,u.y],[v.x,v.y],[w.x,w.y],(...q)=>{for(const[x,z]of q)p.push(x,CA.alt(x,z),z);}));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g;},
  update(cam,nuit,fog){if(!mont)return;const c=cam.position||cam;mont.position.set(c.x,c.y-4,c.z);montMat.uniforms.uB.value.copy(fog.color).lerp(bleu,.75*(1-nuit));montMat.uniforms.uL.value=1-.82*nuit;montMat.uniforms.uPlus.value=clamp((450-fog.far)/500,0,.7);},
