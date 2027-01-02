@@ -224,8 +224,9 @@ function creerVoile(){const L=G.render.lampes;if(!L)return;const g=new T.BufferG
  voile=new T.Points(g,new T.PointsMaterial({map:tache(),size:7.5,color:0xffa458,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));voile.visible=false;scene.add(voile);(G.render.sansReflet||[]).push(voile);}
 
 /* ---------- mise en place et image par image ---------- */
-function init(sc){scene=sc;CA=G.carte;poserFeux();
- drapeaux();creerPigeons();creerPluie();creerFlammes();creerVoile();}
+const objets=[];
+function init(sc){scene=sc;CA=G.carte;const avant=sc.children.length;poserFeux();
+ drapeaux();creerPigeons();creerPluie();creerFlammes();creerVoile();objets.push(...sc.children.slice(avant));}
 let rafale=0;
 function update(dt,time,cam,px,pz,night,meteo){if(!scene||!cam.getWorldDirection)return;temps+=dt;const U=G.render.U,b=beau();
  /* le vent forcit avec la pluie, par rafales */
@@ -238,5 +239,5 @@ function update(dt,time,cam,px,pz,night,meteo){if(!scene||!cam.getWorldDirection
  majPigeons(dt,px,pz,cam,night<.7&&meteo!=='pluie');
  majPluie(dt,px,pz,cam,night,meteo);
  if(dt>0){majMoteurs(dt);majPas(dt,meteo);majFeuilles(dt,px,pz,cam,rafale);}}
-return{init,update,arret,carrefours,feux,etat};
+return{init,update,arret,carrefours,feux,etat,objets};
 })();
