@@ -7,20 +7,23 @@ const T=THREE,CHEV=.085,DUR=.8;
 const doux=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};
 const entre=(u,a,b)=>doux((u-a)/(b-a));
 const alt=(x,z)=>G.carte.alt?G.carte.alt(x,z):0;
-/* habitacles, d'après tools/voitures.py : toit, assise (z), pare-brise (z), ceinture de caisse, bas de caisse,
-   portes avant [z arrière, z avant], places arrière possibles */
-const CAB={puce:{H:1.62,sz:-.64,zf:.86,bz:.92,y0:.24,porte:[-.42,.56],arr:.66},cargo:{H:2.36,sz:.95,zf:2.36,bz:1.22,y0:.34,assise:.56,porte:[.56,1.52]},
- ampere:{H:1.48,sz:-.45,zf:1.08,bz:.9,y0:.24,porte:[-.36,.66],arr:.8},bison:{H:2.12,sz:-.91,zf:.98,bz:1.34,y0:.46,assise:.6,porte:[-.42,.62],arr:.85},
- fauve:{H:1.2,sz:-.3,zf:.95,bz:.8,y0:.167,porte:[-.55,.68],x:.36},raijin:{H:1.19,sz:-.32,zf:1.22,bz:.76,y0:.17,porte:[-.28,.72]}};
+/* habitacles, d'après tools/voitures_fiches.py : toit, assise (z), pare-brise (z), ceinture de caisse, bas de caisse,
+   portes avant [z arrière, z avant], places arrière possibles, écartement des sièges, volant [z, y] */
+const CAB={puce:{H:1.5,sz:-.2,zf:.92,bz:.98,y0:.245,assise:.36,porte:[-.66,.73],arr:.72,x:.33,v:[.33,.875]},
+ cargo:{H:2.36,sz:.92,zf:1.9,bz:1.3,y0:.62,assise:.36,porte:[.56,1.86],x:.46,v:[1.33,1.19]},
+ ampere:{H:1.48,sz:-.12,zf:1.1,bz:.96,y0:.25,assise:.36,porte:[-.33,.95],arr:.86,x:.38,v:[.46,.855]},
+ bison:{H:2.12,sz:-.3,zf:.98,bz:1.36,y0:.66,assise:.36,porte:[-.3,.9],arr:.92,x:.4,v:[.3,1.25]},
+ fauve:{H:1.34,sz:-.36,zf:.95,bz:.88,y0:.235,porte:[-.58,.76],x:.37,v:[.2,.775]},
+ raijin:{H:1.2,sz:-.34,zf:1.05,bz:.8,y0:.2,porte:[-.54,.76],x:.37,v:[.28,.7]}};
 
 /* ---------- la place : cibles dans le repère du véhicule ---------- */
 /* h : bassin ; r : buste (positif = penché en avant) ; p : chevilles [gauche -x, droite +x] ; m : mains ; toit : plafond */
 function place(v,def,rang){const t=def.type;
  if(t==='car'){const C=CAB[def.id];if(!C)return null;const X=C.x||.4;if(rang>1&&!C.arr)return null;
   const avant=rang<2,x=rang===0?X:rang===1?-X:rang===2?X:-X,hz=C.sz-.02-(avant?0:C.arr),sol=C.y0+.1,bas=C.H<1.35,hy=bas?C.y0+.27:Math.min(C.y0+(C.assise||.41),C.H-.85);
-  const pz=Math.min(C.zf-.12,hz+(bas?.8:.7))-(avant?0:.12),wz=Math.min(C.zf-.46,C.sz+.62),wy=C.bz-.04;
+  const pz=Math.min(C.zf-.12,hz+(bas?.8:.7))-(avant?0:.12),[wz,wy]=C.v;
   return{h:[x,hy,hz],r:bas?-.46:-.2,toit:C.H-.04-(avant?0:.05),p:[[x-.13,sol+CHEV,pz],[x+.13,sol+CHEV,pz]],
-   m:rang===0?[[x-.16,wy+.07,wz-.09],[x+.16,wy+.07,wz-.09]]:null,C,cote:Math.sign(x)};}
+   m:rang===0?[[x-.17,wy-.01,wz-.07],[x+.17,wy-.01,wz-.07]]:null,C,cote:Math.sign(x)};}
  if(t==='moto'||t==='scooter'){const s=t==='scooter',p=rang>0,h=[0,s?.99:.98,(s?-.38:-.34)-(p?.36:0)];
   const pieds=s?[[-.13,.41,p?-.2:.18],[.13,.41,p?-.2:.18]]:[[-.22,.46,p?-.45:-.02],[.22,.46,p?-.45:-.02]];
   return{h:[h[0],h[1]+(p?.04:0),h[2]],r:p?.12:s?.1:.5,p:pieds,m:p?null:s?[[-.31,1.11,.35],[.31,1.11,.35]]:[[-.33,1.08,.39],[.33,1.08,.39]],arret:!p,deux:true,cote:1};}
@@ -68,30 +71,39 @@ function installer(ch,v,def,rang){if(ch.group.parent!==v.group)v.group.add(ch.gr
 
 /* ---------- la porte des voitures : la tôle du flanc est découpée le temps de l'animation ---------- */
 const DECOUPES=new Map();
+/* la tôle gardée reprend les sommets du modèle (seuls les triangles changent) ; seuls ceux du bord de la porte sont recoupés */
 function decouper(geo,s,C,W){const k=geo.uuid+'|'+s+'|'+C.porte;let d=DECOUPES.get(k);if(d)return d;
- const noms=['position','normal','color','pbr'].filter(n=>geo.attributes[n]),A=noms.map(n=>geo.attributes[n].array),I=geo.index.array,reste=noms.map(()=>[]),porte=noms.map(()=>[]);
- const som=i=>A.map((a,k)=>[a[i*3],a[i*3+1],a[i*3+2]]),mel=(a,b,t)=>a.map((v,k)=>v.map((x,j)=>x+(b[k][j]-x)*t));
+ const noms=['position','normal','color','pbr'].filter(n=>geo.attributes[n]),A=noms.map(n=>geo.attributes[n]),I=geo.index.array,P=geo.attributes.position,garde=[],bord=noms.map(()=>[]),porte=noms.map(()=>[]);
+ const som=i=>A.map(a=>[a.getX(i),a.getY(i),a.getZ(i)]),mel=(a,b,t)=>a.map((v,k)=>v.map((x,j)=>x+(b[k][j]-x)*t));
  const ecrire=(dst,poly)=>{for(let i=1;i+1<poly.length;i++)for(const p of[poly[0],poly[i],poly[i+1]])p.forEach((v,k)=>dst[k].push(v[0],v[1],v[2]));};
- const[za,zb]=C.porte,plans=[[2,za,1],[2,zb,-1],[1,C.y0+.13,1],[1,C.H-.09,-1]];
- for(let t=0;t<I.length;t+=3){let poly=[som(I[t]),som(I[t+1]),som(I[t+2])];
-  const cx=(poly[0][0][0]+poly[1][0][0]+poly[2][0][0])/3,cy=(poly[0][0][1]+poly[1][0][1]+poly[2][0][1])/3;
-  if(cx*s<W/2-(cy>C.bz?.36:.17)){ecrire(reste,poly);continue;}
-  for(const[axe,val,sens]of plans){const dedans=[],dehors=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=(a[0][axe]-val)*sens,db=(b[0][axe]-val)*sens;
+ const[za,zb]=C.porte,plans=[[2,za,1],[2,zb,-1],[1,C.y0+.13,1],[1,C.H-.09,-1]],lire=['getX','getY','getZ'];
+ const ouvrant=poly=>{ecrire(porte,poly);
+  /* l'intérieur de la portière : la même forme, retournée et sombre */
+  ecrire(porte,poly.slice().reverse().map(p=>p.map((v,k)=>noms[k]==='normal'?[-v[0],-v[1],-v[2]]:noms[k]==='color'?[.025,.025,.03]:noms[k]==='position'?[v[0]-s*.012,v[1],v[2]]:noms[k]==='pbr'?[.75,0,0]:v)));};
+ for(let t=0;t<I.length;t+=3){const ia=I[t],ib=I[t+1],ic=I[t+2],cx=(P.getX(ia)+P.getX(ib)+P.getX(ic))/3,cy=(P.getY(ia)+P.getY(ib)+P.getY(ic))/3;
+  let dedans3=true,hors=cx*s<W/2-(cy>C.bz?.36:.17);
+  if(!hors)for(const[axe,val,sens]of plans){const g=lire[axe],da=(P[g](ia)-val)*sens,db=(P[g](ib)-val)*sens,dc=(P[g](ic)-val)*sens;if(da<0&&db<0&&dc<0){hors=true;break;}if(da<0||db<0||dc<0)dedans3=false;}
+  if(hors){garde.push(ia,ib,ic);continue;}
+  let poly=[som(ia),som(ib),som(ic)];
+  if(!dedans3)for(const[axe,val,sens]of plans){const dedans=[],dehors=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=(a[0][axe]-val)*sens,db=(b[0][axe]-val)*sens;
      (da>=0?dedans:dehors).push(a);if((da>=0)!==(db>=0)){const m=mel(a,b,da/(da-db));dedans.push(m);dehors.push(m);}}
-   if(dehors.length>2)ecrire(reste,dehors);poly=dedans;if(poly.length<3)break;}
-  if(poly.length>2){ecrire(porte,poly);
-   /* l'intérieur de la portière : la même forme, retournée et sombre */
-   ecrire(porte,poly.slice().reverse().map(p=>p.map((v,k)=>noms[k]==='normal'?[-v[0],-v[1],-v[2]]:noms[k]==='color'?[.025,.025,.03]:noms[k]==='position'?[v[0]-s*.012,v[1],v[2]]:noms[k]==='pbr'?[.75,0,0]:v)));}}
- const faire=L=>{const g=new T.BufferGeometry();noms.forEach((n,k)=>g.setAttribute(n,new T.Float32BufferAttribute(L[k],3)));g.computeBoundingSphere();g.userData.shared=true;return g;};
- d={reste:faire(reste),porte:porte[0].length?faire(porte):null};DECOUPES.set(k,d);return d;}
+   if(dehors.length>2)ecrire(bord,dehors);poly=dedans;if(poly.length<3)break;}
+  if(poly.length>2)ouvrant(poly);}
+ const faire=L=>{if(!L[0].length)return null;const g=new T.BufferGeometry();noms.forEach((n,k)=>g.setAttribute(n,new T.Float32BufferAttribute(L[k],3)));g.computeBoundingSphere();g.userData.shared=true;return g;};
+ const reste=new T.BufferGeometry();noms.forEach((n,k)=>reste.setAttribute(n,A[k]));reste.setIndex(new T.BufferAttribute(nv32(garde,P.count),1));reste.computeBoundingSphere();reste.userData.shared=true;
+ d={reste,bord:faire(bord),porte:faire(porte)};DECOUPES.set(k,d);return d;}
+const nv32=(l,n)=>n<65536?new Uint16Array(l):new Uint32Array(l);
 function ouvrir(v,def,s,o){const C=CAB[def.id];if(!C)return;let d=v.porte;
  if(o<=.001){fermer(v);return;}
  if(d&&d.s!==s){fermer(v);d=null;}
- if(!d){const W=v.wid,hx=s*(W/2-.08),hz=C.porte[1],pivot=new T.Group();pivot.position.set(hx,0,hz);v.group.add(pivot);d=v.porte={s,pivot,avant:[]};
-  for(const me of v.group.children.slice()){if(!me.isMesh||!me.geometry.userData.shared||!me.geometry.index)continue;const c=decouper(me.geometry,s,C,W);d.avant.push([me,me.geometry]);me.geometry=c.reste;
-   if(c.porte){const p=new T.Mesh(c.porte,me.material);p.position.set(-hx,0,-hz);p.renderOrder=me.renderOrder;pivot.add(p);}}}
+ if(!d){const W=v.wid,hx=s*(W/2-.08),hz=C.porte[1],base=v.fin||v.group,pivot=new T.Group();pivot.position.set(hx,0,hz);d=v.porte={s,pivot,avant:[],ajouts:[pivot]};
+  const ajout=(geo,me,parent)=>{const p=new T.Mesh(geo,me.material);p.renderOrder=me.renderOrder;p.userData.ombre=true;parent.add(p);return p;};
+  for(const me of base.children.slice()){if(!me.isMesh||!me.geometry.userData.shared||!me.geometry.index)continue;const c=decouper(me.geometry,s,C,W);d.avant.push([me,me.geometry]);me.geometry=c.reste;
+   if(c.bord)d.ajouts.push(ajout(c.bord,me,base));
+   if(c.porte)ajout(c.porte,me,pivot).position.set(-hx,0,-hz);}
+  base.add(pivot);}
  d.pivot.rotation.y=-s*1.15*o;d.t=0;}
-function fermer(v){const d=v.porte;if(!d)return;for(const[me,g]of d.avant)me.geometry=g;v.group.remove(d.pivot);v.porte=null;}
+function fermer(v){const d=v.porte;if(!d)return;for(const[me,g]of d.avant)me.geometry=g;for(const o of d.ajouts)o.parent.remove(o);v.porte=null;}
 
 /* ---------- monter, descendre ---------- */
 const actifs=new Set();

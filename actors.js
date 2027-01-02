@@ -248,14 +248,17 @@ function frustum(B,a0,b0,c0,y0,a1,b1,c1,y1,color){const p=[[-a0,y0,b0],[a0,y0,b0
  const face=(i,j,k,l)=>{const a=new T.Vector3(...p[i]),n=new T.Vector3(...p[j]).sub(a).cross(new T.Vector3(...p[l]).sub(a)).normalize();B.quad(p[i],p[j],p[k],p[l],[n.x,n.y,n.z],color);};
  face(3,2,6,7);face(1,0,4,5);face(2,1,5,6);face(0,3,7,4);face(7,6,5,4);face(0,1,2,3);}
 function wheel(B,x,y,z,r,w){B.geo(cyl(),M(x,y,z,r*2,w,r*2,0,0,Math.PI/2),C('#16171d'));B.geo(cyl(),M(x,y,z,r*1.15,w+.03,r*1.15,0,0,Math.PI/2),C('#cfd4e2'));B.geo(cyl(),M(x,y,z,r*.45,w+.06,r*.45,0,0,Math.PI/2),C('#3a4060'));}
-/* ---------- voitures modélisées dans Blender (models.js, sport.js) ---------- */
-/* un matériau pour la tôle (rugosité, métal et vernis par sommet), un pour les vitres, un pour les feux */
-let CARLIT,CARGLOW,CARGLASS,CARENV;const CARGEO=new Map(),RAW=new Map();
+/* ---------- voitures modélisées dans Blender (models.js, par tools/voitures.py) ---------- */
+/* matériaux : la tôle et les intérieurs (rugosité, métal et vernis par sommet), les feux, les vitres, les verres des optiques.
+   Deux niveaux par voiture : le modèle fin (roues qui tournent, habitacle) et un modèle allégé pour le lointain et le stationnement */
+let CARLIT,CARGLOW,CARGLASS,CARLENS,CAROMBRE,CARENV;const CARGEO=new Map(),BASE=new Map();
 /* [rugosité, métal, vernis] */
-const PBR={paint:[.3,.55,1],paintDark:[.34,.5,1],paint2:[.24,.35,1],black:[.5,.05,0],tire:[.93,0,0],chrome:[.2,1,0],rimDark:[.32,.85,0],white:[.45,0,0],seat:[.62,0,0],interior:[.75,0,0]};
-const FIXED={black:'#14151a',tire:'#101114',chrome:'#d3d8e2',rimDark:'#3b404e',paint2:'#101117',glass:'#1c2a40',white:'#eceef2',seat:'#3a2821',interior:'#1b1c22',lightF:'#f6f4e6',lightR:'#d3142c',amber:'#ff9d12',neon:'#23e6ff'};
-const GLOW=['lightF','lightR','amber','neon'];
-const bucket=n=>GLOW.includes(n)?1:n==='glass'?2:0;
+const PBR={paint:[.28,.55,1],paintDark:[.34,.5,1],paint2:[.22,.35,1],black:[.55,.05,0],tire:[.86,0,0],chrome:[.16,1,0],rimDark:[.3,.85,.3],white:[.35,0,.5],seat:[.6,0,0],interior:[.72,0,0],leather:[.45,0,0],
+ gloss:[.12,.2,1],alu:[.28,.95,.2],chromeSombre:[.22,.9,.4],disc:[.45,.9,0],caliperR:[.35,.2,1],caliperY:[.35,.2,1],gap:[.9,0,0],lensR:[.08,.2,1],miroir:[.04,1,0],verre_optique:[.04,.6,1],plateBleu:[.35,.1,.5],policeBleu:[.3,.4,1],vitre:[.05,.7,1]};
+const FIXED={black:'#14151a',tire:'#0e0f11',chrome:'#d3d8e2',rimDark:'#3b404e',paint2:'#101117',glass:'#223044',vitre:'#0c131d',white:'#eceef2',seat:'#33241e',interior:'#1b1c22',leather:'#15151a',lightF:'#f6f4e6',lightR:'#ff2038',lensR:'#5a0610',
+ amber:'#ff9d12',neon:'#23e6ff',screen:'#2a6f9a',gloss:'#07080a',alu:'#a4abb8',chromeSombre:'#4a505c',disc:'#6d6a66',caliperR:'#b3131c',caliperY:'#e8b214',gap:'#030304',lens:'#dfe8f2',miroir:'#aeb8c8',verre_optique:'#c9d6e6',plateBleu:'#1c3f9e',policeBleu:'#2a5bd0'};
+const GLOW=['lightF','lightR','amber','neon','screen'];
+const bucket=n=>GLOW.includes(n)?1:n==='glass'?2:n==='lens'?3:0;
 /* décor reflété par la tôle quand la ville ne fournit pas le sien (scene.environment) */
 function envCanvas(){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
  for(const[u,k]of[[0,'#3f66b8'],[.3,'#7fa6e6'],[.46,'#e8f0ff'],[.5,'#fff6e4'],[.53,'#6f6a72'],[.72,'#47454e'],[1,'#26252c']])gr.addColorStop(u,k);g.fillStyle=gr;g.fillRect(0,0,512,256);
@@ -267,44 +270,59 @@ function envCanvas(){const c=document.createElement('canvas');c.width=512;c.heig
 function carMats(){if(CARLIT)return;CARENV=envCanvas();
  const low=G.save.quality==='low';
  CARLIT=new (low?T.MeshStandardMaterial:T.MeshPhysicalMaterial)({vertexColors:true,envMap:CARENV,roughness:1,metalness:1});
- if(!low){CARLIT.clearcoat=1;CARLIT.clearcoatRoughness=.06;}
+ if(!low){CARLIT.clearcoat=1;CARLIT.clearcoatRoughness=.05;}
  CARLIT.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 pbr;varying vec3 vPbr;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPbr=pbr;');
   sh.fragmentShader='varying vec3 vPbr;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=vPbr.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vPbr.y;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vPbr.z;\n#endif');};
  CARLIT.customProgramCacheKey=()=>'voiture';
- CARGLASS=new T.MeshStandardMaterial({color:0x6d86a8,roughness:.04,metalness:.9,envMap:CARENV,envMapIntensity:1.5,transparent:true,opacity:.42,depthWrite:false});
- CARGLOW=new T.MeshBasicMaterial({vertexColors:true});}
+ const verre=(color,opacity,metalness,envMapIntensity)=>new T.MeshStandardMaterial({color,roughness:.03,metalness,envMap:CARENV,envMapIntensity,transparent:true,opacity,depthWrite:false});
+ CARGLASS=verre(0x58708c,.36,.85,1.5);CARLENS=verre(0xcfdcea,.16,.9,1.6);
+ CARGLOW=new T.MeshBasicMaterial({vertexColors:true});
+ /* porteur d'ombre : invisible, le modèle allégé projette l'ombre à la place du modèle fin */
+ CAROMBRE=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});}
 const b64=s=>{const t=atob(s),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer;};
-const decode=(id,part)=>{const k=id+part;if(!RAW.has(k))RAW.set(k,Object.entries(G.MODELS[id][part]).map(([name,[p,n,i]])=>({name,p:new Int16Array(b64(p)),n:new Int8Array(b64(n)),i:new Uint16Array(b64(i))})));return RAW.get(k);};
-/* assemble les groupes de matériaux en une géométrie, à la couleur de la carrosserie ; gardée en mémoire
-   kind : 0 tôle, 1 feux, 2 vitres */
+/* positions, normales, matières et triangles d'une pièce : communs à toutes les couleurs (une seule copie en mémoire vidéo) */
+function carBase(id,part,kind){const k=id+'|'+part+'|'+kind;if(BASE.has(k))return BASE.get(k);
+ const src=G.MODELS[id][part]||{},list=Object.keys(src).filter(n=>bucket(n)===kind).map(name=>{const[p,n,i]=src[name];return{name,p:new Int16Array(b64(p)),n:new Int8Array(b64(n)),i:new Uint16Array(b64(i))};});
+ let nv=0,ni=0;for(const g of list){nv+=g.p.length/3;ni+=g.i.length;}let out=null;
+ if(nv){const P=new Float32Array(nv*3),N=new Float32Array(nv*3),S=kind===0?new Float32Array(nv*3):null,I=nv<65536?new Uint16Array(ni):new Uint32Array(ni),noms=[];let v=0,o=0;
+  for(const g of list){const m=g.p.length/3;for(let j=0;j<m*3;j++){P[v*3+j]=g.p[j]/1000;N[v*3+j]=g.n[j]/127;}
+   if(S)for(let j=0;j<m;j++)S.set(PBR[g.name]||PBR.black,(v+j)*3);
+   for(let j=0;j<g.i.length;j++)I[o+j]=g.i[j]+v;noms.push([g.name,v,m]);v+=m;o+=g.i.length;}
+  out={position:new T.BufferAttribute(P,3),normal:new T.BufferAttribute(N,3),pbr:S&&new T.BufferAttribute(S,3),index:new T.BufferAttribute(I,1),noms,couleurs:new Map()};}
+ BASE.set(k,out);return out;}
+/* géométrie à la couleur de la carrosserie ; gardée en mémoire. kind : 0 tôle, 1 feux, 2 vitres, 3 verres d'optiques */
 function carGeo(id,part,color,kind){const k=[id,part,kind===0?color:'',kind].join('|');if(CARGEO.has(k))return CARGEO.get(k);
- const list=decode(id,part).filter(g=>bucket(g.name)===kind);let nv=0,ni=0;for(const g of list){nv+=g.p.length/3;ni+=g.i.length;}let out=null;
- if(nv){const P=new Float32Array(nv*3),N=new Float32Array(nv*3),K=new Float32Array(nv*3),S=kind===0?new Float32Array(nv*3):null,I=new Uint32Array(ni);let v=0,o=0;
-  for(const g of list){const col=g.name==='paint'?C(color):g.name==='paintDark'?C(color).clone().multiplyScalar(.5):C(FIXED[g.name]||FIXED.black),m=g.p.length/3;
-   for(let j=0;j<m*3;j++){P[v*3+j]=g.p[j]/1000;N[v*3+j]=g.n[j]/127;}
-   for(let j=0;j<m;j++){K[(v+j)*3]=col.r;K[(v+j)*3+1]=col.g;K[(v+j)*3+2]=col.b;if(S)S.set(PBR[g.name]||PBR.black,(v+j)*3);}
-   for(let j=0;j<g.i.length;j++)I[o+j]=g.i[j]+v;v+=m;o+=g.i.length;}
-  /* conduite à gauche, comme en France : la caisse est retournée d'un bord à l'autre */
-  if(part==='body'){for(let i=0;i<nv*3;i+=3){P[i]=-P[i];N[i]=-N[i];}for(let i=0;i<ni;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t;}}
-  out=new T.BufferGeometry();out.setAttribute('position',new T.BufferAttribute(P,3));out.setAttribute('normal',new T.BufferAttribute(N,3));out.setAttribute('color',new T.BufferAttribute(K,3));if(S)out.setAttribute('pbr',new T.BufferAttribute(S,3));out.setIndex(new T.BufferAttribute(I,1));out.userData.shared=true;}
+ const b=carBase(id,part,kind);let out=null;
+ if(b){const nv=b.position.count,K=new Uint16Array(nv*3),col=new T.Color();
+  for(const[name,v0,m]of b.noms){col.set(name==='paint'||name==='paintDark'?color:FIXED[name]||FIXED.black);if(name==='paintDark')col.multiplyScalar(.5);
+   const r=Math.round(col.r*65535),g=Math.round(col.g*65535),bl=Math.round(col.b*65535);for(let j=v0;j<v0+m;j++){K[j*3]=r;K[j*3+1]=g;K[j*3+2]=bl;}}
+  out=new T.BufferGeometry();out.setAttribute('position',b.position);out.setAttribute('normal',b.normal);out.setAttribute('color',new T.BufferAttribute(K,3,true));if(b.pbr)out.setAttribute('pbr',b.pbr);out.setIndex(b.index);out.userData.shared=true;}
  CARGEO.set(k,out);return out;}
-function blenderCar(g,v,def,color){carMats();const m=G.MODELS[def.id],mat=[CARLIT,CARGLOW,CARGLASS],add=(parent,part)=>{for(let kind=0;kind<3;kind++){const geo=carGeo(def.id,part,color,kind);if(geo){const me=new T.Mesh(geo,mat[kind]);if(kind===2)me.renderOrder=2;parent.add(me);}}};
- add(g,'body');v.wheels=[];v.wheelR=m.r;
- for(const[x,y,z,front]of m.wheels){const pivot=new T.Group(),spin=new T.Group(),side=new T.Group();pivot.position.set(x,y,z);if(x<0)side.rotation.y=Math.PI;add(side,'wheel');spin.add(side);pivot.add(spin);g.add(pivot);v.wheels.push({pivot,spin,front:!!front});}
- v.len=m.l;v.wid=m.w;v.roof=m.roof;v.seat={x:m.seat[0],y:m.seat[1],z:m.seat[2]};v.hidden=false;}
+/* les maillages d'une pièce ; l'ombre est portée par le porteur d'ombre, pas par eux */
+function maillesAuto(parent,id,part,color){const mat=[CARLIT,CARGLOW,CARGLASS,CARLENS];for(let kind=0;kind<4;kind++){const geo=carGeo(id,part,color,kind);if(geo){const me=new T.Mesh(geo,mat[kind]);if(kind>1)me.renderOrder=2;me.userData.ombre=true;parent.add(me);}}}
+/* loin : modèle allégé seul (voitures garées, fondues ensuite dans le maillage du quartier) */
+function blenderCar(g,v,def,color,loin){carMats();const m=G.MODELS[def.id];
+ v.len=m.l;v.wid=m.w;v.roof=m.roof;v.seat={x:m.seat[0],y:m.seat[1],z:m.seat[2]};v.hidden=false;v.wheelR=m.r;
+ if(loin){maillesAuto(g,def.id,'lod',color);return;}
+ v.wheels=[];const fin=v.fin=new T.Group(),ln=v.loin=new T.Group();maillesAuto(fin,def.id,'body',color);
+ for(const[x,y,z,front]of m.wheels){const pivot=new T.Group(),spin=new T.Group(),side=new T.Group();pivot.position.set(x,y,z);if(x<0)side.rotation.y=Math.PI;maillesAuto(side,def.id,'wheel',color);spin.add(side);pivot.add(spin);fin.add(pivot);v.wheels.push({pivot,spin,front:!!front});}
+ maillesAuto(ln,def.id,'lod',color);
+ const lod=new T.LOD(),q=G.qualite.niveau;lod.addLevel(fin,0);lod.addLevel(ln,q==='high'?40:q==='mid'?28:20,.08);g.add(lod);
+ const o=new T.Mesh(carGeo(def.id,'lod',color,0),CAROMBRE);o.userData.ombre=true;o.castShadow=true;g.add(o);}
 /* les roues tournent avec la vitesse ; celles de devant braquent */
 function roll(v,speed,steer,dt){if(!v.wheels)return;for(const w of v.wheels){w.spin.rotation.x=(w.spin.rotation.x+speed/v.wheelR*dt)%(Math.PI*2);if(w.front)w.pivot.rotation.y+=(-steer*.45-w.pivot.rotation.y)*Math.min(1,dt*10);}}
 
 /* reflets : ceux de la ville s'il y en a, sinon le décor peint ; la nuit, la tôle reflète moins */
 function ambient(night){if(!CARLIT)return;const env=G.game&&G.game.scene&&G.game.scene.environment?null:CARENV;
- for(const m of[CARLIT,CARGLASS]){if(m.envMap!==env){m.envMap=env;m.needsUpdate=true;}}
- CARLIT.envMapIntensity=1.15-.8*night;CARGLASS.envMapIntensity=1.6-1.1*night;}
+ for(const m of[CARLIT,CARGLASS,CARLENS]){if(m.envMap!==env){m.envMap=env;m.needsUpdate=true;}}
+ CARLIT.envMapIntensity=1.15-.8*night;CARGLASS.envMapIntensity=1.6-1.1*night;CARLENS.envMapIntensity=1.6-1.1*night;}
 
-function makeVehicle(def,color){mats();const g=new T.Group(),B=new (W().Builder)(),N=new (W().Builder)();const col=C(color||def.color),dark=col.clone().multiplyScalar(.55),glass=C('#1c2b45'),black=C('#14151c');
+function makeVehicle(def,color,loin){mats();const g=new T.Group(),B=new (W().Builder)(),N=new (W().Builder)();const col=C(color||def.color),dark=col.clone().multiplyScalar(.55),glass=C('#1c2b45'),black=C('#14151c');
  const v={def,group:g,seat:null,len:2,wid:1};
  const lamp=(x,y,z,w,h,c)=>N.geo(box(),M(x,y,z,w,h,.06),C(c));
- if(def.type==='car'&&G.MODELS&&G.MODELS[def.id])blenderCar(g,v,def,color||def.color);
+ const modele=def.type==='car'&&G.MODELS&&G.MODELS[def.id];
+ if(modele)blenderCar(g,v,def,color||def.color,loin);
  else if(def.type==='car'){const s=def.shape||{l:4.2,w:1.85,h:.7,cab:[-.3,2.1,.65]},L=s.l/2,w=s.w/2,y0=s.big?.55:.34,y1=y0+s.h;v.len=s.l;v.wid=s.w;
   frustum(B,w*.96,-L*.98,L*.98,y0-.08,w,-L,L,y0+s.h*.5,col);frustum(B,w,-L,L,y0+s.h*.5,w*.93,-L*.97,L*.93,y1,col);
   const[cz,cl,ch]=s.cab,cb=cz-cl/2,cf=cz+cl/2;frustum(B,w*.9,cb,cf,y1-.02,w*.74,cb+cl*(def.id==='cargo'?.02:.14),cf-cl*.27,y1+ch,glass);
@@ -317,8 +335,11 @@ function makeVehicle(def,color){mats();const g=new T.Group(),B=new (W().Builder)
   const r=s.big?.52:.37;for(const sx of[-1,1])for(const z of[L-.85,-L+.85]){wheel(B,sx*(w-.08),r,z,r,.3);B.geo(geo('arch',()=>new T.TorusGeometry(.5,.07,5,12,Math.PI)),M(sx*(w+.01),r,z,r*2.45,r*2.45,1.4,Math.PI/2),black);}
   v.seat={x:0,y:y0,z:cz};v.hidden=true;}
  else{carMats();G.legers(g,v,def,color||def.color,[CARLIT,CARGLOW,CARGLASS]);}
- if(def.police){const ry=v.roof?v.roof+.04:1.62;B.geo(box(),M(0,ry,-.2,1,.07,.3),black);N.geo(box(),M(-.3,ry+.08,-.2,.38,.12,.24),C('#2a7bff'));N.geo(box(),M(.3,ry+.08,-.2,.38,.12,.24),C('#ff2f4f'));for(const sx of[-1,1])B.geo(box(),M(sx*(v.wid/2+.014),.72,-.05,.016,.24,1.75),C('#2a5bd0'));}
- if(def.taxi){N.geo(box(),M(0,v.roof?v.roof+.14:1.72,-.2,.6,.22,.24),C('#fff2a0'));for(const sx of[-1,1])for(let i=0;i<7;i++)B.geo(box(),M(sx*(v.wid/2+.014),.76,-.95+i*.3,.016,.14,.15),C(i%2?'#14151c':'#ffffff'));}
+ /* police et taxi : bandes découpées dans la tôle du modèle, rampe ou lumineux posé sur le toit */
+ const haut=modele?modele.gyro||modele.roof:0;
+ for(const k of['police','taxi'])if(def[k]&&modele&&modele[k]&&!loin)for(const p of[v.fin,v.loin])maillesAuto(p,def.id,k,color||def.color);
+ if(def.police){const ry=haut?haut+.04:1.62;B.geo(box(),M(0,ry,-.2,1,.07,.3),black);N.geo(box(),M(-.3,ry+.08,-.2,.38,.12,.24),C('#2a7bff'));N.geo(box(),M(.3,ry+.08,-.2,.38,.12,.24),C('#ff2f4f'));if(!modele)for(const sx of[-1,1])B.geo(box(),M(sx*(v.wid/2+.014),.72,-.05,.016,.24,1.75),C('#2a5bd0'));}
+ if(def.taxi){N.geo(box(),M(0,haut?haut+.11:1.72,-.2,.6,.22,.24),C('#fff2a0'));if(!modele)for(const sx of[-1,1])for(let i=0;i<7;i++)B.geo(box(),M(sx*(v.wid/2+.014),.76,-.95+i*.3,.016,.14,.15),C(i%2?'#14151c':'#ffffff'));}
  if(B.p.length)g.add(mesh(B));if(N.p.length)g.add(new T.Mesh(N.build(),NEON));
  if(def.type!=='boat')g.add(shadow(v.wid*1.5,v.len*1.25));
  v.dispose=()=>{g.traverse(o=>{if(o.geometry&&o.geometry!==shadowGeo&&!o.geometry.userData.shared)o.geometry.dispose();});if(g.parent)g.parent.remove(g);};
@@ -327,5 +348,5 @@ function makeVehicle(def,color){mats();const g=new T.Group(),B=new (W().Builder)
 /* personnages et véhicules posés sur le terrain à l'affichage (relief.js) ; les véhicules prennent la pente */
 G.CUIRS=CUIRS;
 G.chars={make:look=>{const c=makeChar(look);G.relief.suivre(c.group);return c;},random:randomLook,DEF,shadow};
-G.vehicles={make:(def,color)=>{const v=makeVehicle(def,color);G.relief.suivre(v.group,true);return v;},frustum,roll,ambient};
+G.vehicles={make:(def,color,loin)=>{const v=makeVehicle(def,color,loin);G.relief.suivre(v.group,true);return v;},frustum,roll,ambient};
 })();

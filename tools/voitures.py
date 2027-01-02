@@ -74,8 +74,10 @@ def construire(id):
         caisseL+=bouge(w_,(sx,y,z))
     roof=max(v[1] for t in caisse for v in t[:3] if abs(v[0])<.35 and -.9<v[2]<.6)
     if S.get('roof'): roof=S['roof']
+    # hauteur du toit à l'endroit de la rampe de police et du lumineux de taxi
+    gyro=max((v[1] for t in caisse for v in t[:3] if abs(v[0])<.5 and abs(v[2]+.2)<.2),default=roof)
     hab=S['hab']
-    meta={'roof':round(roof,3),'w':S['w'],'l':S['l'],'y0':round(hab['sol'],3),'seat':[0,round(hab['sol'],3),round(hab['siege'],2)],
+    meta={'roof':round(roof,3),'gyro':round(gyro,3),'w':S['w'],'l':S['l'],'y0':round(hab['sol'],3),'seat':[0,round(hab['sol'],3),round(hab['siege'],2)],
           'wheels':[[round(a,3),round(b,3),round(c,3),d] for a,b,c,d in roues],'r':r}
     meta['body'],t1=export(caisse); meta['wheel'],t2=export(roue_); meta['lod'],t3=export(caisseL)
     if police: meta['police'],_=export(police)

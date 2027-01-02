@@ -218,7 +218,7 @@ def vitres(S,lod,serre):
         serre,dans=decoupe(serre,cut,vue,seuil=F.get('seuil',.35 if vue=='cote' else .12))
         mat=F.get('mat','glass')
         if mat=='glass':
-            glaces+=gonfle(dans,-.006,'glass' if not lod else 'vitre')
+            glaces+=gonfle(dans,-.006,'glass') if not lod else gonfle(dans,0,'vitre')
         else:
             serre+=matiere(dans,mat)
         if F.get('cadre') and not lod:
@@ -499,7 +499,7 @@ def voiture(S,lod=False):
 # ============================================================ roues
 def roue(r,ww,D,lod):
     """roue centrée sur l'origine, axe x, face visible vers +x. D : dessin de la jante"""
-    T=[]; N=36 if not lod else 12; rj=r*D.get('jante',.7); w=ww
+    T=[]; N=36 if not lod else 16; rj=r*D.get('jante',.7); w=ww
     if not lod:
         flanc=[(-w*.40,rj),(-w*.47,rj+(r-rj)*.18),(-w*.50,rj+(r-rj)*.55),(-w*.485,rj+(r-rj)*.82),(-w*.43,r*.975),(-w*.36,r*.995)]
         sculpture=D.get('crampons')
@@ -537,12 +537,20 @@ def roue(r,ww,D,lod):
                 rings.append(ellipse(c,(1,0,0),u,w*.12*k,rd*.16*k,12,4))
             T+=loft(rings,D['etrier'],45)
     else:
+        # lointain : lèvre, fond sombre, branches droites
         T+=revolution([(w*.40,rj),(xl,rj*.98),(w*.40,rj*.9)],rm,N)
-        T+=revolution([(w*.18,rj*.9),(w*.18,rj*.03)],'rimDark',N)
+        T+=revolution([(w*.30,rj*.9),(w*.30,rj*.03)],'black',N)
+        xm=w*D.get('moyeu_x',.33)
+        if not D.get('voile'):
+            for k in range(5):
+                a=k*TAU/5+D.get('a0',0)
+                def pt(t,h,x): return (x,rj*(t*math.cos(a)-h*math.sin(a)),rj*(t*math.sin(a)+h*math.cos(a)))
+                T+=plaque([pt(.1,-.11,xm),pt(.94,-.17,w*.44),pt(.94,.17,w*.44),pt(.1,.11,xm)],D.get('mrayon',rm),(1,0,0))
+            T+=revolution([(xm+.004,rj*.26),(xm+.022,.001)],D.get('mrayon',rm),10)
     # rayons en creux : le voile part du moyeu (en retrait) vers la lèvre
     xm=w*D.get('moyeu_x',.33)
     def xface(t): return lerp(xm,w*.445,t**D.get('galbe',1.6)) if t<.9 else lerp(lerp(xm,w*.445,.9**D.get('galbe',1.6)),w*.455,(t-.9)/.1)
-    for brin in D['rayons']:
+    for brin in(D['rayons'] if not lod else()):
         n=D['n']
         for k in range(n):
             a=k*TAU/n+D.get('a0',0)
@@ -578,8 +586,6 @@ def roue(r,ww,D,lod):
             a=i*TAU/max(1,D.get('ecrous',5))+.3
             T+=revolution([(0,.016),(.014,.012),(.018,.001)],'chrome',8,(xm+.008,rj*rh*.62*math.cos(a),rj*rh*.62*math.sin(a)))
         T+=tube([(xl-.01,rj*.9,0),(xl+.012,rj*.89,0)],.007,'black',5)      # valve
-    else:
-        T+=revolution([(xm,rj*rh),(xm+.02,.001)],D.get('mrayon',rm),10)
     return T
 
 # plaques : caractères tracés en petits traits (immatriculation fictive)
