@@ -790,7 +790,7 @@ def body_parts(bid,H):
         for _ in range(3):
             R=[(R[i-1]+2*R[i]+R[(i+1)%N])/4 for i in range(N)]; Yb=[(Yb[i-1]+2*Yb[i]+Yb[(i+1)%N])/4 for i in range(N)]
         pts=[(math.sin(i*TAU/N)*(R[i]+off),Yb[i],ncz+math.cos(i*TAU/N)*(R[i]+off)) for i in range(N)]
-        return tube(pts+pts[:1],rad*1.15,6,cap0=False,cap1=False,bone=0)
+        return tube(pts+pts[:2],rad*.72,6,flat=.8,cap0=False,cap1=False,bone=0)
     deco={}
     deco['tee']={'topD':collar(tee,.014,.006)}
     ex=lambda x: x*K

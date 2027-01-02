@@ -3,7 +3,7 @@
 'use strict';
 (()=>{
 const T=THREE;
-const VENT={value:0},LODV=new T.Vector3();
+const VENT={value:0},LODV=new T.Vector3(),OEIL=new T.Vector3();
 const clamp01=v=>v<0?0:v>1?1:v,lisse=(a,b,x)=>{const t=clamp01((x-a)/((b-a)||1e-9));return t*t*(3-2*t);},gauss=v=>Math.exp(-v*v);
 /* ---------- textures fabriquées : cuir martelé (à grain) et couture ---------- */
 function alea(s){return()=>(s=(s*16807)%2147483647)/2147483647;}
@@ -196,7 +196,7 @@ function vouloir(ch,t){const a=ch.act&&ch.act.name,e=ch.etat,f=ch.force&&t<ch.fo
  return[joie?1:0,peur?1:0,colere?1:0,cligne,parle&&!peur?Math.abs(Math.sin(t*9.5)*.75+Math.sin(t*3.7)*.35):0];}
 /* ---------- niveaux de détail ---------- */
 const PRES=new Set();
-function habiller(ch,skin,moyen,info){const bas=G.save.quality==='low',loin=bas?10:20,pres=bas?3.5:7,MAX=bas?1:3;
+function habiller(ch,skin,moyen,info){const bas=G.save.quality==='low',loin=bas?10:20,pres=bas?4.5:7,MAX=bas?1:3;
  let fin=null,cheveux=null,geoFin=null,geoM=null,lo=null,vu=0;
  skin.material=materiau('moyen');skin.userData.peau=1;
  const creer=()=>{const sub=subdiviser(moyen);geoM=meches(moyen,info);geoFin=visage(sub,info);if(geoFin!==sub)sub.dispose();
@@ -206,10 +206,12 @@ function habiller(ch,skin,moyen,info){const bas=G.save.quality==='low',loin=bas?
  const liberer=()=>{if(!fin)return;ch.group.remove(fin);geoFin.dispose();if(cheveux){ch.group.remove(cheveux);geoM.dispose();}fin=cheveux=geoFin=geoM=null;};
  const montrer=v=>{fin.visible=v;skin.visible=!v;if(cheveux)cheveux.visible=v;if(v)PRES.add(ch);else PRES.delete(ch);};
  function suivi(r,s,cam){const t=performance.now()/1000;VENT.value=t;
-  const d=LODV.setFromMatrixPosition(skin.matrixWorld).distanceTo(cam.position);
-  if(fin&&fin.visible){if(d>pres+1.2){montrer(false);return;}
+  /* positions affichées des deux côtés : le relief soulève les personnages comme la caméra ; le reflet du sol ne compte pas */
+  LODV.setFromMatrixPosition(skin.matrixWorld);OEIL.setFromMatrixPosition(cam.matrixWorld);if(OEIL.y<LODV.y-.6)return;
+  const d=LODV.distanceTo(OEIL),moi=G.game&&G.game.me===ch,seuil=moi?(bas?10:13):pres;/* le héros, vu d'environ 9 m, reste détaillé */
+  if(fin&&fin.visible){if(d>seuil+1.2){montrer(false);return;}
    const v=vouloir(ch,t),I=fin.morphTargetInfluences,dt=Math.min(.1,t-vu);vu=t;for(let i=0;i<v.length;i++)I[i]+=(v[i]-I[i])*Math.min(1,dt*(i===3?40:i===4?22:9));return;}
-  if(d<pres){if(PRES.size>=MAX){for(const c of PRES)if(!c.group.parent||!c.group.visible)PRES.delete(c);if(PRES.size>=MAX)return;}if(!fin)creer();montrer(true);vu=t;return;}
+  if(d<seuil){if(!moi&&PRES.size>=MAX){for(const c of PRES)if(!c.group.parent||!c.group.visible)PRES.delete(c);if(PRES.size>=MAX)return;}if(!fin)creer();montrer(true);vu=t;return;}
   if(d>25)liberer();
   const far=d>(lo&&skin.geometry===lo?loin-1.5:loin);
   if(far){if(!lo)lo=info.alleger(moyen,.036);skin.geometry=lo;}else skin.geometry=moyen;}
