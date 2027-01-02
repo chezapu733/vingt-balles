@@ -452,3 +452,4 @@ body.lefty:not(.desk) #bExit{right:auto;left:calc(20px + var(--sl))}
 }
 /* dans un local : le gros bouton passe au-dessus d'« Aménager » */
 body.indoor:not(.desk) #bAct{bottom:calc(92px + var(--sb));min-height:72px}
+#tver{display:block;margin-top:6px;font-size:13px;opacity:.75}
