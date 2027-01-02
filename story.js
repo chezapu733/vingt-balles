@@ -352,7 +352,8 @@ function stepUpdate(dt){const s=cur.s,d=cur.data,P=GM().P,p=s.at?pos(s.at):null,
  else if(s.t==='hold'){if(near(p[0],p[1],3.5)&&!P.car){d.prog=(d.prog||0)+dt;ui().progress(d.prog/s.time,s.text);if(s.disguise&&!d.masked){d.masked=true;disguise(true);}if(d.prog>=s.time){ui().progress(0);G.crime(cur.m.id==='casse'?'Braquage':'Effraction');advance();}}else{d.prog=Math.max(0,(d.prog||0)-dt);ui().progress(0);}}
  else if(s.t==='park'){if(!P.car&&GM().cars.some(c=>c.def.type!=='boat'&&c.kind==='parked'&&dist(c.x,c.z,p[0],p[1])<10)){advance();}}
  else if(s.t==='steal'){if(P.car===d.c){GM().crime(12,'Vol de véhicule',false);advance();}}
- else if(s.t==='escape'){if(!GM().state.wanted){disguise(false);advance();}}
+ /* à plusieurs, l'alerte arrive parfois avec un temps de retard : on l'attend avant de conclure qu'elle est semée */
+ else if(s.t==='escape'){d.attente=(d.attente||0)+dt;d.vue=d.vue||GM().state.wanted>0;if(!GM().state.wanted&&(!cur.m.team||!duo||d.vue||d.attente>4)){disguise(false);advance();}}
 }
 function disguise(on){const l=Object.assign({},S().look);if(on)l.outfit=F().heist==='soft'?'work':'mask';S().tmpLook=on?l:null;const keep=S().look;S().look=l;GM().makeMe();S().look=keep;}
 let talking=false;
