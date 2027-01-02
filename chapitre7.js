@@ -36,7 +36,7 @@ ST.MAIN.push(
   intro:[L('zo','Il faut qu’il le dise à Lou. En face. Avec des mots.'),L('zo','Il a dit qu’il préférait mourir. Puis il a demandé si on pouvait venir le chercher au château. En voiture.')],
   get steps(){const partie=louPartie(),ici=destLou();return[
    {t:'pickup',at:PT.chateau,who:'dede',dit:'Roule lentement. Je répète mes excuses et j’en suis à la deuxième.',text:'Va chercher Dédé au pied du château (en voiture, arrête-toi à côté)'},
-   {t:'go',at:ici,veh:true,drop:true,text:partie?'Emmène Dédé chez Zo : il appellera Lou':'Conduis Dédé à l’épicerie'},
+   {t:'go',at:ici,veh:true,drop:true,lend:'puce',text:partie?'Emmène Dédé chez Zo : il appellera Lou':'Conduis Dédé à l’épicerie'},
    {t:'talk',at:ici,who:partie?'zo':'lou',text:partie?'Appelez Mamie Lou':'Parlez à Mamie Lou',acteurs:[{id:partie?'zo':'lou',at:ici}],
     lines:partie?[L('recit','Au bout du fil, Lou écoute toute l’histoire sans un mot.'),L('lou','La mairie. J’ai envoyé une boîte de calissons au maire, Dédé. Chaque Noël.'),L('dede','Il les a mangés ?'),L('lou','Il a grossi. Rappelle-moi quand tu auras décidé d’être utile.')]
      :[L('lou','Toi.'),L('dede','Moi. La toiture, ce n’était pas la mairie.'),L('lou','La mairie. J’ai envoyé des calissons au maire à chaque Noël, andouille.'),L('lou','Cinq mille euros de toiture, et tu laisses la note à un enfant de la famille. Tu veux mon avis ?'),L('dede','Non.'),L('lou','Merci. Le voici.')],

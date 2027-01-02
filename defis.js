@@ -27,7 +27,7 @@ const SEMAINE=[
  {k:'boulot',n:12,r:1500,t:'Réussis 12 boulots dans la semaine'},
  {k:'route',n:20000,r:1500,t:'Avale 20 km au volant',unite:'km'},
  {k:'mur',n:30,r:1200,t:'Franchis 30 obstacles',},
- {k:'duo',n:2,r:1800,t:'Réussis 2 missions à deux (QG ou salon ; faisables en solo)'}
+ {k:'duo',n:2,r:1800,t:'Réussis 2 missions d’équipe (QG, Boulots ou salon ; faisables en solo)'}
 ];
 const TAMPONS=5,BONUS=1000;
 
@@ -78,6 +78,7 @@ function render(b){const d=etat();
  titre('Aujourd’hui');duJour().forEach((q,i)=>ligne(q,d.c,'j'+i));
  note(`Les trois dans la journée : un tampon. Carte : ${d.tampons%TAMPONS}/${TAMPONS}, ${euro(BONUS)} à la dernière case. Les tampons ne s’effacent jamais.`);
  titre('Cette semaine');ligne(deSemaine(),d.w,'s');
+ note('Les boulots s’acceptent sur place ou dans Téléphone, « Boulots ».');
  note('Nouveaux défis chaque jour, et chaque lundi pour la semaine. Rien à perdre si tu ne viens pas.');}
 
 return{compte,tick,render,resume,duJour,deSemaine,etat,TAMPONS,set clock(f){clock=f;},get clock(){return clock;}};
