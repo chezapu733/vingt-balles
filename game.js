@@ -258,7 +258,7 @@ function onFoot(dt){const w=WD();
   if(grounded&&!swim){const k=G.mouv.franchir(P);if(k){P.climb=k;return;}}
   if(grounded&&!swim){P.vy=6.6;G.audio.play('jump');}}
  if(swim){P.y+=(-2.25-P.y)*Math.min(1,dt*8);P.vy=0;}
- else{P.vy-=19*dt;P.y+=P.vy*dt;if(P.y<=floor){if(floor<-1){if(P.vy<-3)G.audio.play('splash');}else if(P.vy<-5){meCh.play('land');G.audio.play('land');}if(P.vy<-17&&floor>=-1)hurt((-P.vy-17)*5);P.y=floor;P.vy=0;}}
+ else{P.vy-=19*dt;P.y+=P.vy*dt;if(P.y<=floor){if(floor<-1){if(P.vy<-3)G.audio.play('splash');}else if(P.vy<-5){meCh.play(P.vy<-11?'landHard':(P.speed||0)>2.5?'landRun':'land');G.audio.play('land');}if(P.vy<-17&&floor>=-1){hurt((-P.vy-17)*5);if(!P.dead)meCh.play('landHard');}P.y=floor;P.vy=0;}}
  P.speed=sp;const reel=dt>0?Math.min(sp,dist(depart.x,depart.z,P.x,P.z)/dt):sp;
  let st=swim?'swim':!grounded&&Math.abs(P.y-floor)>.25?'jump':reel>4.5?'run':reel>.2?'walk':'idle',arg=reel;
  if(P.punch>0&&!G.weapon(S().weapon).melee)st='aim';
@@ -267,7 +267,7 @@ function onFoot(dt){const w=WD();
  if(state.arrest>.25&&sp<.2&&!swim)st='handsup';
  if(st==='idle'&&!meCh.busy()&&P.punch<=0){P.idleT=(P.idleT||0)+dt;if(P.idleT>7){P.idleT=0;meCh.play(pick(['lookaround','stretch','scratch','kickstone']));}}else if(st!=='idle'){P.idleT=0;if(meCh.act&&['lookaround','stretch','scratch','kickstone'].includes(meCh.act.name))meCh.stop();}
  const turn=wrap(P.ang-(P.lastAng===undefined?P.ang:P.lastAng))/Math.max(dt,.001);P.lastAng=P.ang;meCh.lean=sp>3?clamp(turn*.05,-.22,.22):0;
- meCh.anim(dt,st,arg);
+ meCh.vy=P.vy;meCh.anim(dt,st,arg);
  if(sp>2&&grounded){P.stepT=(P.stepT||0)-dt*sp;if(P.stepT<0){P.stepT=2.4;G.audio.play('step');}}}
 
 /* ---------- combat ---------- */

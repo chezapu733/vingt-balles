@@ -6,7 +6,7 @@ G.monde=(()=>{
 const GM=()=>G.game,N=()=>G.net,W=()=>G.world;
 const PAS=.1,RP=105,RC=175,PRES=45; /* secondes entre deux envois ; rayons passants et voitures ; « tout près » */
 const ST=['idle','walk','run','panic','sit','sittalk','sitphone','talk','call','shop','hips','phone','radio','film','cross','cower','handsup','cheer','dance','aim','wave','sitfloor','pushup','jump'];
-const ACT=['','jab','cross','hook','kick','swing','shoot','boom','hitHead','hitSide','hitBody','zap','fall','getup','land','dodge','wavehi','lookaround','stretch','scratch','kickstone','point','fist','taunt','reach','victory'];
+const ACT=['','jab','cross','hook','kick','swing','shoot','boom','hitHead','hitSide','hitBody','zap','fall','getup','land','dodge','wavehi','lookaround','stretch','scratch','kickstone','point','fist','taunt','reach','victory','landHard','landRun'];
 const ARME=['','tel','sac','pistolet'],KIND=['parked','traffic','police','player','ambient'],MODE=['','search','chase'];
 const VIDE=[];
 let seq=0,loc=0,tick_=0,envoiT=0,proxys=VIDE,purge=false,recuT=0,muet=false,polVu=0;
