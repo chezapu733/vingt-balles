@@ -402,9 +402,9 @@ function populate(dt){popT-=dt;if(popT>0)return;popT=.35;
  for(const j of J)G.rue.foule({P:j,peds,addPed});
  /* à plusieurs, chacun a sa foule et son trafic autour de lui, avec un plafond commun */
  const seul=J.length===1,civils=peds.filter(n=>n.role==='civil'),trafic=cars.filter(c=>c.kind==='traffic');
- let libres=seul?1e9:Math.round(wantP*1.7)-civils.length;
- for(const j of J){const ici=seul?civils.length:civils.filter(n=>dist(n.x,n.z,j.x,j.z)<110).length;for(let k=wantP-ici;k>0&&k>wantP-ici-12&&libres>0;k-=4,libres-=4)spawnCivil(false,j);}
- for(const j of J){const ici=seul?trafic.length:trafic.filter(c=>dist(c.x,c.z,j.x,j.z)<220).length;if(ici<wantC&&(seul||trafic.length<wantC*1.7))spawnTraffic(false,j);}}
+ const quotaP=seul?wantP:Math.ceil(wantP*.85);let libres=seul?1e9:wantP*Math.min(J.length,3)+24-civils.length;
+ for(const j of J){const ici=seul?civils.length:civils.filter(n=>dist(n.x,n.z,j.x,j.z)<110).length;for(let k=quotaP-ici;k>0&&k>quotaP-ici-12&&libres>0;k-=4,libres-=4)spawnCivil(false,j);}
+ for(const j of J){const ici=seul?trafic.length:trafic.filter(c=>dist(c.x,c.z,j.x,j.z)<220).length;if(ici<wantC&&(seul||trafic.length<wantC*Math.min(J.length,3)))spawnTraffic(false,j);}}
 
 /* la ville vit : véhicules, passants, police, arrivées et départs */
 function vivre(dt){
