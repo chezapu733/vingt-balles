@@ -78,6 +78,8 @@ function marquages(){const col=K.col,blanc=col('#eef1f7'),C=CA.C;
 const ENDUITS=['#e3a83e','#b85a3e','#d98274','#e9b6a0','#ecd07a','#ecdfbf','#dc8a45','#c9c2b2','#b3bd94','#c47642','#aebcc2','#d9a066','#a94f45','#f0c25e'];
 /* volets peints et socles de pierre ou d'enduit */
 const VOLETS=['#5c7a68','#2f6446','#7895a6','#8c2f27','#9a6636','#e4ddca','#42587c','#a3ab94','#6b4434'],SOCLES=['#c3bcae','#a7a298','#dcd2ba','#b59a7c','#8f8c86'];
+/* rue de Boigne : façades unifiées, roses et ocres passés, volets brun rouge (relevés sur les photos de la ville) */
+const BOIGNE=['#d9a08c','#dfae8e','#d59a88','#e3bd8c'],VOLETS_BOIGNE='#7b4b3b';
 const MODERNES=['#e6e1d6','#d8d2c4','#cbbfae','#e0d2bc','#c2c6c8','#d9c2a6','#b8ada0'];
 /* relief des murs texturés du centre ancien (ni photo, ni habillage, ni modules) : encadrements, appuis, volets et
    bandeaux posés exactement sur ce que peint la texture (cotes de tools/facades.py), avec la même texture.
@@ -184,7 +186,7 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
  const rue=(x,z,nx,nz)=>{for(const d of[2,4,6.5]){const s=CA.sol(x+nx*d,z+nz*d);if(s===SOL.route||s===SOL.trottoir||s===SOL.pieton)return true;}return false;};
  let echelles=0;
  lots.forEach((l,k)=>CA.poser(l.base,()=>{const r=l.r,seed=hasard(r[0][0],r[0][1]),st=l.style,h=l.h;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<r[0].length;i+=2){x0=Math.min(x0,r[0][i]);x1=Math.max(x1,r[0][i]);z0=Math.min(z0,r[0][i+1]);z1=Math.max(z1,r[0][i+1]);}
-  const color=col(st===0||st===1&&seed*37%1<.6?ENDUITS[seed*193%ENDUITS.length|0]:st===1||st===12?MODERNES[seed*157%MODERNES.length|0]:st===2?ENDUITS[(seed*89%4|0)+3]:st===3?'#c4c6c4':st===4?'#cfc4ab':st===5||st===11?'#c2b69c':st===7?'#e6cfa0':st===8?'#e4e4e0':st===9?'#e8c374':st===10?'#b8b2a6':'#d8d4cc');
+  const color=col(l.piliers?BOIGNE[seed*97%BOIGNE.length|0]:st===0||st===1&&seed*37%1<.6?ENDUITS[seed*193%ENDUITS.length|0]:st===1||st===12?MODERNES[seed*157%MODERNES.length|0]:st===2?ENDUITS[(seed*89%4|0)+3]:st===3?'#c4c6c4':st===4?'#cfc4ab':st===5||st===11?'#c2b69c':st===7?'#e6cfa0':st===8?'#e4e4e0':st===9?'#e8c374':st===10?'#b8b2a6':'#d8d4cc');
   const mince=st===0||st===1||st===2||st===9||st===12;
   let fiche=null;const pan=(ax,az,bx,bz,nx,nz,len,y0,haut)=>{let y=y0;const c1=couvert(ax+(bx-ax)*.25+nx*.35,az+(bz-az)*.25+nz*.35,l.col),c2=couvert(ax+(bx-ax)*.75+nx*.35,az+(bz-az)*.75+nz*.35,l.col),c=Math.min(c1,c2);
     if(c>=haut-.5)return;if(c>y)y=c;
@@ -204,7 +206,7 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
      for(let q=0;q<parts;q++){const u=q/parts,v=(q+1)/parts,qx=ax+(bx-ax)*u+nx*o,qz=az+(bz-az)*u+nz*o;
       /* chaque maison : sa couleur, ses volets, sa largeur de travée, ses étages et son rez-de-chaussée */
       const g=n=>hasard(qx*.131+n*3.7,qz*.173-n*1.9),n=Math.max(1,ne-(parts>1&&g(1)>.62?1:0)),ey=haute?libre/(n*3.1):(haut-y)/(4.2+n*3.1),t=g(2),variante=t<.34?0:t<.58?1:t<.82?2:3;
-      G.bati.facade(qx,qz,ax+(bx-ax)*v+nx*o,az+(bz-az)*v+nz*o,{habillage:true,style:'italien',couleur:q?col(ENDUITS[g(3)*ENDUITS.length|0]).getHex():color.getHex(),volets:VOLETS[g(4)*VOLETS.length|0],variante,travee:3.9+g(5)*2,socle:SOCLES[g(6)*SOCLES.length|0],etages:n,toit:'plat',collision:false,appliques:false,stores:g(7)<.4?.45:0,sansRdc:haute,ey,base:haute?y-4.2*ey:y,graine:Math.floor(seed*9973+len*31+q*101)});}}
+      G.bati.facade(qx,qz,ax+(bx-ax)*v+nx*o,az+(bz-az)*v+nz*o,{habillage:true,style:'italien',couleur:q&&!l.piliers?col(ENDUITS[g(3)*ENDUITS.length|0]).getHex():color.getHex(),volets:l.piliers?VOLETS_BOIGNE:VOLETS[g(4)*VOLETS.length|0],variante,travee:3.9+g(5)*2,socle:SOCLES[g(6)*SOCLES.length|0],etages:n,toit:'plat',collision:false,appliques:false,stores:!l.piliers&&g(7)<.4?.45:0,sansRdc:haute,ey,base:haute?y-4.2*ey:y,graine:Math.floor(seed*9973+len*31+q*101)});}}
     };
   if(l.rdc){const g=3.9;for(const a of l.rdc)cotes(a,(ax,az,bx,bz,nx,nz,len)=>pan(ax,az,bx,bz,nx,nz,len,0,g));
    cotes(r,(ax,az,bx,bz,nx,nz,len)=>{pan(ax,az,bx,bz,nx,nz,len,g,h);});plafond(r,g,col('#d9c7a4'),K.LY.plain,true);arcades(l,color);}
@@ -228,7 +230,7 @@ function arcades(l,color){const pierre=K.col(G.bati.pret?'#a9a59c':'#d9c9a6'),P=
     /* le sens du tour dépend du sens de la suite de piliers */
     quad((dx*nz-dz*nx)>0?Q:[Q[1],Q[0],Q[3],Q[2]],[nx,0,nz],color);};
   if(G.bati.pret){ /* la face suit l'arc de la photo ; la rue doit être à droite en allant du premier au second pilier */
-   const A=[x+nx*.31,z+nz*.31],B=[q[0]+nx*.31,q[1]+nz*.31];if((-dz*nx+dx*nz)>0)G.bati.arc(A[0],A[1],B[0],B[1],3.9,'#e3c27d');else G.bati.arc(B[0],B[1],A[0],A[1],3.9,'#e3c27d');}
+   const A=[x+nx*.31,z+nz*.31],B=[q[0]+nx*.31,q[1]+nz*.31];if((-dz*nx+dx*nz)>0)G.bati.arc(A[0],A[1],B[0],B[1],3.9,BOIGNE[0]);else G.bati.arc(B[0],B[1],A[0],A[1],3.9,BOIGNE[0]);}
   else for(let k=0;k<N;k++)face(k/N,(k+1)/N);}}
 
 /* ---------- les lieux du jeu : porte, enseigne, store ; terrains ---------- */
