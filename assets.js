@@ -2,12 +2,12 @@
    Une ressource absente n'arrête rien : le moteur met un aplat ou se passe du détail. */
 'use strict';
 G.assets=(()=>{
-const LISTE=['sol_coul.jpg','sol_nor.jpg','facades_coul.jpg','facades_nor.jpg','facades_mas.png','interieurs.jpg','ciel_jour.jpg','ciel_soir.jpg','ciel_nuit.jpg','ciel_gris.jpg','env_jour.png','env_nuit.png','env_gris.png','env_soir.png','arbre.png','feuilles.png','mobilier.jpg','mobilier_nor.jpg','mobilier_rugo.jpg','colline.jpg','roche.jpg','roche_nor.jpg','kit.glb','bati.bin','bati_ao.jpg','bati_nor.jpg','bati_fer.png','bati_enduit.jpg','photo_facade.jpg','photo_masque.jpg'];
+const LISTE=['sol_coul.jpg','sol_nor.jpg','facades_coul.jpg','facades_nor.jpg','facades_mas.png','interieurs.jpg','ciel_jour.jpg','ciel_soir.jpg','ciel_nuit.jpg','ciel_gris.jpg','env_jour.png','env_nuit.png','env_gris.png','env_soir.png','arbre.png','feuilles.png','mobilier.jpg','mobilier_nor.jpg','mobilier_rugo.jpg','colline.jpg','roche.jpg','roche_nor.jpg','kit.glb','bati.bin','bati_ao.jpg','bati_nor.jpg','bati_fer.png','bati_enduit.jpg','photo_facade.jpg','photo_masque.jpg','fontaine.bin'];
 const IMG={};let kit=null;
 function charger(progres){let fait=0;return Promise.all(LISTE.map(n=>new Promise(fin=>{let clos=false;
  const fini=ok=>{if(clos)return;clos=true;if(!ok)console.warn('ressource absente : '+n);progres&&progres(++fait/LISTE.length);fin();};
  setTimeout(()=>fini(false),30000);
- if(n.endsWith('.bin')){fetch('assets/'+n).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b)G.bati.lire(b);fini(!!b);}).catch(()=>fini(false));return;}
+ if(n.endsWith('.bin')){fetch('assets/'+n).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b)(n==='fontaine.bin'?G.fontaine:G.bati).lire(b);fini(!!b);}).catch(()=>fini(false));return;}
  if(n.endsWith('.glb')){fetch('assets/'+n).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b)kit=lireGLB(b);fini(!!b);}).catch(()=>fini(false));return;}
  const im=new Image();im.onload=()=>{IMG[n.split('.')[0]]=im;fini(true);};im.onerror=()=>fini(false);im.src='assets/'+n;})));}
 /* lecteur GLB réduit à ce que kit.py écrit : un maillage par nom, positions, normales, UV, indices */

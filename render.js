@@ -43,8 +43,8 @@ vec3 skyDir(vec3 d){vec2 uv=vec2(atan(d.z,d.x)*.1591549+.5+uSkyRot,clamp(asin(cl
 let renderer,scene,camera,sun,hemi,sky,pmrem,envs={},envNom='',tex={},sunAz=0,sunAzS=0,brume=0,soirK=0;
 const mats=[];
 /* couleurs par moment : soleil, force, ciel, sol, force, ambiance, exposition, brume */
-const M={jour:['#fff0d6',3.5,'#b9d0f8','#c2b49c',1.35,1.02,.93,'#b6cbe6'],soir:['#ffa45c',3.1,'#a9bce4','#96735a',1.2,1.0,.9,'#a89488'],
- nuit:['#8ea6e8',.55,'#5a6aa8','#4a3840',1.6,.7,1.2,'#1b1d34'],gris:['#dfe6ee',.9,'#c3ccd8','#8a857e',1.45,.85,.9,'#7f8995']};
+const M={jour:['#fff0d6',3.5,'#b9d0f8','#c2b49c',1.35,1.06,1.03,'#b6cbe6'],soir:['#ffa45c',3.1,'#a9bce4','#96735a',1.2,1.04,1.0,'#a89488'],
+ nuit:['#8ea6e8',.55,'#5a6aa8','#4a3840',1.6,.75,1.3,'#1b1d34'],gris:['#dfe6ee',.9,'#c3ccd8','#8a857e',1.45,.9,.99,'#7f8995']};
 
 /* azimut du soleil dans le panorama de jour : la colonne la plus lumineuse */
 function azimut(nom){const d=G.assets.pixels(nom,0,0,2048,400,256,50);if(!d)return 0;let best=0,bx=0;for(let x=0;x<256;x++){let s=0;for(let y=0;y<50;y++){const o=(y*256+x)*4,l=d[o]+d[o+1]+d[o+2];if(l>735)s+=l;}if(s>best){best=s;bx=x;}}return bx/256;}
@@ -210,13 +210,15 @@ const rayons=fsMat({tD:{value:null},t:{value:null},sol:{value:new T.Vector2()},r
  void main(){vec2 d=(sol-v)/float(n);vec2 u=v;float som=0.,poids=1.;vec3 c=vec3(0.);
   for(int i=0;i<64;i++){if(i>=n)break;u+=d*.92;if(texture2D(tD,u).x>.99999){vec2 e=(u-sol)*vec2(ratio,1.);c+=min(texture2D(t,u).rgb,vec3(3.))*max(0.,1.-length(e)*1.7)*poids;}som+=poids;poids*=.965;}
   gl_FragColor=vec4(c/max(som,1.),1.);}`);
-const final=fsMat({brumeK:{value:0},sol:{value:new T.Vector3()},brumeF:{value:new T.Color(1.1,.72,.45)},brumeC:{value:new T.Color(.40,.40,.47)},oeil:{value:new T.Vector3()},tD:{value:null},tAO:{value:null},tR:{value:null},rk:{value:0},aok:{value:0},invVP:{value:new T.Matrix4()},prevVP:{value:new T.Matrix4()},auto:{value:new T.Vector4()},flou:{value:0},nb:{value:8},pao:{value:new T.Vector2()},t:{value:null},b:{value:null},expo:{value:1},halo:{value:.5},nuit:U.uNight,pluie:{value:0},temps:U.uTime,ratio:{value:2}},
- `uniform sampler2D t,b,tD,tAO,tR;uniform float expo,halo,nuit,pluie,temps,ratio,rk,aok,flou,brumeK;uniform vec3 sol,brumeF,brumeC,oeil;uniform mat4 invVP,prevVP;uniform vec4 auto;uniform vec2 pao;uniform int nb;varying vec2 v;
+const final=fsMat({brumeK:{value:0},sol:{value:new T.Vector3()},brumeF:{value:new T.Color(1.1,.72,.45)},brumeC:{value:new T.Color(.40,.40,.47)},oeil:{value:new T.Vector3()},tD:{value:null},tAO:{value:null},tR:{value:null},rk:{value:0},aok:{value:0},invVP:{value:new T.Matrix4()},prevVP:{value:new T.Matrix4()},auto:{value:new T.Vector4()},flou:{value:0},nb:{value:8},pao:{value:new T.Vector2()},t:{value:null},b:{value:null},expo:{value:1},halo:{value:.5},nuit:U.uNight,pluie:{value:0},temps:U.uTime,ratio:{value:2},tx:{value:new T.Vector2()},net:{value:.22}},
+ `uniform sampler2D t,b,tD,tAO,tR;uniform float expo,halo,nuit,pluie,temps,ratio,rk,aok,flou,brumeK;uniform vec3 sol,brumeF,brumeC,oeil;uniform mat4 invVP,prevVP;uniform vec4 auto;uniform vec2 pao,tx;uniform float net;uniform int nb;varying vec2 v;
  vec3 monde(vec2 u){vec4 p=invVP*vec4(u*2.-1.,texture2D(tD,u).x*2.-1.,1.);return p.xyz/p.w;}
  vec3 fit(vec3 x){vec3 a=x*(x+.0245786)-.000090537,c=x*(.983729*x+.432951)+.238081;return a/c;}
  float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
  void main(){vec2 q=v-.5;
   vec3 c=texture2D(t,v).rgb;
+  /* netteté : on accentue l'écart avec les quatre voisins, sans dépasser un halo */
+  {vec3 m=(texture2D(t,v+vec2(tx.x,0.)).rgb+texture2D(t,v-vec2(tx.x,0.)).rgb+texture2D(t,v+vec2(0.,tx.y)).rgb+texture2D(t,v-vec2(0.,tx.y)).rgb)*.25;c=max(c+clamp(c-m,-c*.35,c*.35+.02)*net*2.,0.);}
   /* flou de mouvement : plusieurs instants le long du déplacement de la caméra ; la voiture reste nette */
   if(flou>0.){vec3 w=monde(v);if(distance(w,auto.xyz)>auto.w){vec4 pp=prevVP*vec4(w,1.);vec2 vel=(v-(pp.xy/pp.w*.5+.5))*flou;float l=length(vel);vel*=min(1.,.07/max(l,1e-5));
      if(l>.002){vec3 s=c;float m=1.;float j=h(v*517.+temps)-.5;for(int i=0;i<16;i++){if(i>=nb)break;vec2 u=v-vel*((float(i)+.5+j)/float(nb)-.5);if(distance(monde(u),auto.xyz)>auto.w){s+=texture2D(t,u).rgb;m+=1.;}}c=s/m;}}}
@@ -235,14 +237,14 @@ const final=fsMat({brumeK:{value:0},sol:{value:new T.Vector3()},brumeF:{value:ne
   c=clamp(mat3(1.60475,-.10208,-.00327, -.53108,1.10813,-.07276, -.07367,-.00605,1.07602)*c,0.,1.);
   /* étalonnage : plein jour franc, lumières à peine chaudes, ombres à peine bleues */
   float l=dot(c,vec3(.2126,.7152,.0722));
-  c=mix(vec3(l),c,1.1+nuit*.05);
+  c=mix(vec3(l),c,1.15+nuit*.03);
   c*=mix(vec3(.97,.99,1.035),vec3(1.035,1.005,.955),smoothstep(.015,.5,l));
   c+=vec3(.0006,.0012,.0032)*(1.-smoothstep(0.,.25,l))*(1.+nuit);
   c=clamp(c,0.,1.);
   c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
-  c=mix(c,c*c*(3.-2.*c),.2);
-  c=c*.982+vec3(.012,.012,.014);
-  c*=1.-dot(q,q)*.24;
+  c=mix(c,c*c*(3.-2.*c),.32);
+  c=c*.99+vec3(.006,.006,.008);
+  c*=1.-dot(q,q)*.18;
   c+=(h(v*913.+fract(temps))-.5)/255.;
   gl_FragColor=vec4(c,1.);}`);
 
@@ -308,8 +310,8 @@ function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%6)===0)omb
  F.tD.value=D;prevVP.copy(vp);vpOk=true;
  /* brume : réglage d'après le temps qu'il fait */
  F.brumeK.value=0;if(D){F.invVP.value.copy(vp).invert();F.oeil.value.copy(cam.position);F.sol.value.copy(U.uSunD.value);
-  const n=U.uNight.value;F.brumeK.value=(brume?.012:.0009)*(1-n*.8)*k_brume;F.brumeF.value.setRGB(.82,.86,.94).lerp(cb.set('#2a2440'),n);F.brumeC.value.setRGB(.46,.62,.86).lerp(cb.set('#14182c'),n).lerp(cb.set('#8a929d'),gris*(1-n));F.brumeF.value.lerp(F.brumeC.value,gris);}
- F.t.value=rtMain.texture;F.b.value=rtBloom[0].texture;final.uniforms.expo.value=expo;final.uniforms.halo.value=lerp(.2,.42,U.uNight.value);final.uniforms.ratio.value=W0/H0;
+  const n=U.uNight.value;F.brumeK.value=(brume?.012:.0006)*(1-n*.8)*k_brume;F.brumeF.value.setRGB(.82,.86,.94).lerp(cb.set('#2a2440'),n);F.brumeC.value.setRGB(.46,.62,.86).lerp(cb.set('#14182c'),n).lerp(cb.set('#8a929d'),gris*(1-n));F.brumeF.value.lerp(F.brumeC.value,gris);}
+ F.t.value=rtMain.texture;F.tx.value.set(1/W0,1/H0);F.b.value=rtBloom[0].texture;final.uniforms.expo.value=expo;final.uniforms.halo.value=lerp(.2,.42,U.uNight.value);final.uniforms.ratio.value=W0/H0;
  passe(final,null,true);renderer.autoClear=auto;}
 
 G.render={U,SKY_GLSL,init,ambiance,frame,configurer,suivre,voiture:voiturePBR,sansReflet:[],get stats(){const i=renderer.info.render;return{appels:i.calls,triangles:i.triangles,niveau:G.qualite.niveau};}};
