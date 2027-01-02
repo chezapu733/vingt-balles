@@ -324,18 +324,7 @@ function makeVehicle(def,color){mats();const g=new T.Group(),B=new (W().Builder)
   if(s.neon){for(const sx of[-1,1])N.geo(box(),M(sx*w*.96,y0-.08,0,.05,.05,s.l*.78),C('#23e6ff'));N.geo(box(),M(0,y1+.03,L*.6,.06,.02,s.l*.3),C('#23e6ff'));}
   const r=s.big?.52:.37;for(const sx of[-1,1])for(const z of[L-.85,-L+.85]){wheel(B,sx*(w-.08),r,z,r,.3);B.geo(geo('arch',()=>new T.TorusGeometry(.5,.07,5,12,Math.PI)),M(sx*(w+.01),r,z,r*2.45,r*2.45,1.4,Math.PI/2),black);}
   v.seat={x:0,y:y0,z:cz};v.hidden=true;}
- else if(def.type==='scooter'){v.len=1.8;v.wid=.7;wheel(B,0,.27,.68,.27,.15);wheel(B,0,.27,-.62,.27,.17);
-  B.geo(box(),M(0,.32,.05,.42,.09,.7),black);frustum(B,.25,-.85,-.2,.35,.2,-.75,-.3,.82,col);B.geo(box(),M(0,.88,-.52,.34,.11,.66),black);
-  frustum(B,.24,.42,.62,.3,.17,.5,.58,1.02,col);B.geo(cyl(),M(0,1.05,.56,.08,.3,.08,0,-.2),C('#cfd4e2'));B.geo(box(),M(0,1.18,.52,.66,.05,.06),black);lamp(0,.98,.66,.14,.11,'#fff6d0');lamp(0,.66,-.87,.16,.07,'#ff2f4f');v.seat={x:0,y:.12,z:-.3};}
- else if(def.type==='moto'){v.len=2.2;v.wid=.8;wheel(B,0,.36,.8,.36,.16);wheel(B,0,.36,-.72,.36,.24);
-  frustum(B,.2,-.55,.55,.45,.17,-.3,.4,.98,col);frustum(B,.19,.3,.82,.62,.09,.34,.66,1.17,col);B.geo(box(),M(0,.9,-.45,.3,.11,.55),black);frustum(B,.12,-.95,-.55,.75,.08,-1.05,-.6,1,col);
-  B.geo(box(),M(0,.55,.05,.34,.3,.5),C('#4a5070'));B.geo(cyl(),M(.19,.45,-.55,.13,.7,.13,0,Math.PI/2),C('#cfd4e2'));for(const sx of[-1,1])B.geo(cyl(),M(sx*.11,.7,.72,.07,.75,.07,0,-.4),C('#cfd4e2'));B.geo(box(),M(0,1.1,.58,.72,.05,.06),black);lamp(0,.98,.86,.17,.12,'#fff6d0');lamp(0,.92,-1.02,.14,.06,'#ff2f4f');N.geo(box(),M(.2,.72,0,.012,.04,.7),C('#23e6ff'));N.geo(box(),M(-.2,.72,0,.012,.04,.7),C('#23e6ff'));v.seat={x:0,y:.17,z:-.28};}
- else if(def.type==='boat'){const big=def.id==='eclair';v.len=big?6.4:4.2;v.wid=big?2.4:1.8;const L=v.len/2,w=v.wid/2;
-  frustum(B,w*.55,-L,L*.35,-.25,w,-L,L*.45,.55,col);frustum(B,w*.02,L*.35,L*.8,-.1,w*.03,L*.45,L,.62,col);frustum(B,w*.55,-L*.02+L*.35,L*.352,-.25,w,L*.449,L*.45,.55,col);
-  {const p=(a,b,c,d,n)=>B.quad(a,b,c,d,n,col);p([-w*.55,-.25,L*.35],[-w*.02,-.1,L*.8],[-w*.03,.62,L],[-w,.55,L*.45],[-.8,0,.6]);p([w*.02,-.1,L*.8],[w*.55,-.25,L*.35],[w,.55,L*.45],[w*.03,.62,L],[.8,0,.6]);p([-w,.55,L*.45],[-w*.03,.62,L],[w*.03,.62,L],[w,.55,L*.45],[0,1,0]);}
-  B.geo(box(),M(0,.57,-L*.3,v.wid*.82,.05,L*1.2),C('#d8b98a'));frustum(B,w*.75,L*.08,L*.3,.55,w*.6,L*.05,L*.14,1.05,glass);B.geo(box(),M(0,.75,-L*.55,w*1.3,.35,.55),black);B.geo(box(),M(0,.5,-L-.2,.45,.7,.4),black);
-  N.geo(box(),M(w*.99,.42,-L*.3,.03,.08,L*1.3),C(big?'#23e6ff':'#ffffff'));N.geo(box(),M(-w*.99,.42,-L*.3,.03,.08,L*1.3),C(big?'#23e6ff':'#ffffff'));v.seat={x:0,y:.2,z:-.2};}
- else if(def.type==='kart'){v.len=1.9;v.wid=1.3;for(const sx of[-1,1])for(const z of[.65,-.65])wheel(B,sx*.6,.22,z,.22,.22);B.geo(box(),M(0,.25,0,.95,.12,1.7),col);frustum(B,.45,.45,.95,.25,.2,.6,.85,.5,col);B.geo(box(),M(0,.55,-.55,.55,.55,.12),black);B.geo(box(),M(0,.55,.35,.3,.05,.05),black);v.seat={x:0,y:-.1,z:-.2};}
+ else{carMats();G.legers(g,v,def,color||def.color,[CARLIT,CARGLOW,CARGLASS]);}
  if(def.police){const ry=v.roof?v.roof+.04:1.62;B.geo(box(),M(0,ry,-.2,1,.07,.3),black);N.geo(box(),M(-.3,ry+.08,-.2,.38,.12,.24),C('#2a7bff'));N.geo(box(),M(.3,ry+.08,-.2,.38,.12,.24),C('#ff2f4f'));for(const sx of[-1,1])B.geo(box(),M(sx*(v.wid/2+.014),.72,-.05,.016,.24,1.75),C('#2a5bd0'));}
  if(def.taxi){N.geo(box(),M(0,v.roof?v.roof+.14:1.72,-.2,.6,.22,.24),C('#fff2a0'));for(const sx of[-1,1])for(let i=0;i<7;i++)B.geo(box(),M(sx*(v.wid/2+.014),.76,-.95+i*.3,.016,.14,.15),C(i%2?'#14151c':'#ffffff'));}
  if(B.p.length)g.add(mesh(B));if(N.p.length)g.add(new T.Mesh(N.build(),NEON));
