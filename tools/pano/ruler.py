@@ -1,5 +1,5 @@
-import sys,json,math,numpy as np
-sys.path.insert(0,'/tmp/claude-0/s/007186048996/scratchpad/pano_work')
+import os,sys,json,math,numpy as np
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from ext import *
 from PIL import Image,ImageDraw
 from multiprocessing import Pool

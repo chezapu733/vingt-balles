@@ -1,10 +1,10 @@
-import sys,json,math,numpy as np
-sys.path.insert(0,'/tmp/claude-0/s/007186048996/scratchpad/pano_work')
+import os,sys,json,math,numpy as np
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from ext import *
-from choix import CHOIX
+from choix import CHOIX,RETOUCHES
 from PIL import Image,ImageFilter,ImageEnhance
 from multiprocessing import Pool
-OUT=W+'wt/pano/assets/'
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','')
 R={r['n']:r for r in json.load(open(WK+'cands.json'))}
 PAGE=2048;PPM_MAX=48
 def taille(r,ppm):
@@ -39,10 +39,32 @@ def image_facade(args):
         im.paste(im2.crop((0,y,int(5.2*px),h)),(0,y))
         seg=im.crop((int(18.6*px),y,int(25.6*px),h));im.paste(seg,(int(5.2*px),y))
         im.paste(seg.crop((0,0,int(1.4*px),h-y)),(int(12.2*px),y))
+    px=w/f['L'];py=h/H
+    for op in RETOUCHES.get(n,[]):
+        if op[0]=='bas':
+            y=h-int(op[1]*py);c=np.median(np.asarray(im.crop((0,max(0,y-int(1.5*py)),w,y))),axis=(0,1))*.62
+            # soubassement uni, un peu grainé, à la place des véhicules
+            bruit=np.random.default_rng(n).normal(0,4,(h-y,w,1));b_=np.clip(c+bruit,0,255);b_[:2]*=1.25
+            im.paste(Image.fromarray(b_.astype(np.uint8)),(0,y));continue
+        a0,a1,y0,y1,src,miroir=op
+        x0,x1=int(a0*px),min(w,int(round(a1*px)));t,b=max(0,h-int(round(y1*py))),h-int(y0*py);sx=min(int(src*px),w-(x1-x0))
+        bout=im.crop((sx,t,sx+x1-x0,b))
+        if miroir:bout=bout.transpose(Image.FLIP_LEFT_RIGHT)
+        # bords fondus
+        mq=Image.new('L',bout.size,255);m=np.array(mq,np.float32);k=max(2,int(.18*px))
+        rp=np.linspace(0,1,k)
+        if x0>0:m[:,:k]*=rp[None,:]
+        if x1<w:m[:,-k:]*=rp[None,::-1]
+        if t>0:m[:k]*=rp[:,None]
+        im.paste(bout,(x0,t),Image.fromarray(m.astype(np.uint8)))
     # niveaux : les rues à l'ombre sont éclaircies, sans brûler les façades au soleil
     a=np.asarray(im,np.float32)
     lum=a.mean(2);lo,hi=np.percentile(lum,[1,96])
     g=min(1.35,max(.92,212/max(hi,1)));a=(a-min(lo,18)*.5)*g
+    # façades prises à l'ombre : on ouvre les tons moyens
+    med=np.median(a.mean(2))
+    if med<115:
+        gam=max(.68,math.log(118/255)/math.log(max(med,30)/255));a=255*(np.clip(a,0,255)/255)**gam
     im=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
     im=ImageEnhance.Color(im).enhance(1.08).filter(ImageFilter.UnsharpMask(1.1,45,3))
     return n,im

@@ -23,13 +23,13 @@ function matiere(page){if(mats[page])return mats[page];
  /* la photo porte déjà sa lumière : on la laisse un peu parler d'elle-même, surtout à l'ombre */
  m.onBeforeCompile=sh=>{sh.uniforms.uNight=G.render.U.uNight;
   sh.fragmentShader='uniform float uNight;\n'+sh.fragmentShader
-   .replace('#include <map_fragment>','#include <map_fragment>\nvec3 photo=diffuseColor.rgb;diffuseColor.rgb*=.72;')
-   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=photo*(.2*(1.-uNight)+vec3(.035,.045,.08)*uNight);');};
+   .replace('#include <map_fragment>','#include <map_fragment>\nvec3 photo=diffuseColor.rgb;diffuseColor.rgb*=.55;')
+   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=photo*(.4*(1.-uNight)+vec3(.035,.045,.08)*uNight);');};
  m.customProgramCacheKey=()=>'pano';G.render.suivre(m,.7);return mats[page]=m;}
 const meshes=[];
 function finir(scene){for(const L of lots.values()){const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(L.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(L.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(L.u,2));g.setIndex(L.i);g.computeBoundingSphere();
-  const m=new T.Mesh(g,matiere(L.page));m.matrixAutoUpdate=false;m.userData.ombre=false;m.receiveShadow=true;scene.add(m);meshes.push(m);}
+  const m=new T.Mesh(g,matiere(L.page));m.matrixAutoUpdate=false;m.userData.ombre=false;/* la photo a déjà ses ombres : on n'en rajoute pas */m.receiveShadow=false;scene.add(m);meshes.push(m);}
  lots.clear();}
 return{pan,hauteur,poser,finir,meshes};
 })();
