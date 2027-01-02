@@ -186,8 +186,25 @@ function poser(p,ax,az,bx,bz,nx,nz,y0,h){if(h-y0<.3)return;const key=p[2]+':'+Ma
  const{X0,X1,U,V,N}=A,b=A.bas;
  A.face([[X0,b,0,U(X0),V(b),1],[X1,b,0,U(X1),V(b),1],[X1,0,0,U(X1),V(0),1],[X0,0,0,U(X0),V(0),1]],N);}
 
-function matiere(page){if(mats[page])return mats[page];
- const t=new T.TextureLoader().load('assets/pano'+page+'.jpg');t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+/* mémoire : une page d'atlas n'est entière en mémoire graphique que près de ses façades ; loin, une copie en 256 px */
+const PAGES=[],PRES=260,LOIN=340;
+function texture(img){const t=new T.Texture(img);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;return t;}
+function page(n){if(PAGES[n])return PAGES[n];
+ const P=PAGES[n]={ou:D.pans.filter(q=>q[2]===n).map(q=>[q[0],q[1]]),img:null,petite:null,grande:null,pres:false};
+ const vide=document.createElement('canvas');vide.width=vide.height=4;const c=vide.getContext('2d');c.fillStyle='#b9ad9c';c.fillRect(0,0,4,4);P.petite=texture(vide);
+ new T.ImageLoader().load('assets/pano'+n+'.jpg',img=>{P.img=img;const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(img,0,0,256,256);
+  P.petite.dispose();P.petite=texture(c);poserTexture(n);});
+ return P;}
+function poserTexture(n){const P=PAGES[n],m=mats[n];if(!m)return;
+ if(P.pres&&P.img&&!P.grande)P.grande=texture(P.img);
+ if(!P.pres&&P.grande){P.grande.dispose();P.grande=null;}
+ m.map=m.bumpMap=P.grande||P.petite;}
+let tic=0;
+function maj(x,z){if(tic++%20)return;PAGES.forEach((P,n)=>{let d=1e9;for(const[px,pz]of P.ou)d=Math.min(d,Math.hypot(px-x,pz-z));
+  const pres=P.pres?d<LOIN:d<PRES;if(pres!==P.pres){P.pres=pres;poserTexture(n);}});}
+
+function matiere(page_){if(mats[page_])return mats[page_];
+ const t=page(page_).petite;
  /* bumpMap : la luminance de la photo donne un grain de relief (joints, lames des volets, moulures) */
  const m=new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:1.6,roughness:.93,metalness:0,vertexColors:true});
  /* la photo porte déjà sa lumière : on la laisse un peu parler d'elle-même, surtout à l'ombre ;
@@ -197,11 +214,11 @@ function matiere(page){if(mats[page])return mats[page];
    .replace('#include <map_fragment>','#ifdef USE_MAP\nif(vMapUv.x>=0.)diffuseColor*=texture2D(map,vMapUv);\n#endif')
    .replace('#include <color_fragment>','#include <color_fragment>\nvec3 photo=diffuseColor.rgb;diffuseColor.rgb*=.64;')
    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=photo*(.31*(1.-uNight)+vec3(.035,.045,.08)*uNight);');};
- m.customProgramCacheKey=()=>'pano';G.render.suivre(m,.7);return mats[page]=m;}
+ m.customProgramCacheKey=()=>'pano';G.render.suivre(m,.7);return mats[page_]=m;}
 const meshes=[];
 function finir(scene){for(const L of lots.values()){const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(L.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(L.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(L.u,2));g.setAttribute('color',new T.Float32BufferAttribute(L.c,3));g.setIndex(L.i);g.computeBoundingSphere();
   const m=new T.Mesh(g,matiere(L.page));m.matrixAutoUpdate=false;m.userData.ombre=false;/* réglé ici : le relief porte et reçoit les ombres du soleil */m.castShadow=true;m.receiveShadow=true;scene.add(m);meshes.push(m);}
  lots.clear();}
-return{pan,hauteur,poser,finir,meshes};
+return{pan,hauteur,poser,finir,meshes,maj,pages:PAGES};
 })();

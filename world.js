@@ -498,7 +498,7 @@ function update(dt,time,cam,px,pz){
  weatherT-=dt;if(weatherT<=0){const r=Math.random();weather=r<.62?'clair':r<.8?'nuages':r<.93?'pluie':'brume';weatherT=90+Math.random()*120;}
  const c=cam.position||cam;
  G.render.ambiance(dt,time,cam,px,pz,weather,night);
- G.ville.update(cam,night,scene.fog);G.bati.maj(cam);G.habit.maj(px,pz);G.ambiance&&G.ambiance.update(dt,time,cam,px,pz,night,weather);
+ G.ville.update(cam,night,scene.fog);G.bati.maj(cam);G.habit.maj(px,pz);G.pano.maj(px,pz);G.ambiance&&G.ambiance.update(dt,time,cam,px,pz,night,weather);
  G.relief.brume(scene.fog);G.relief.update(px,pz);
  lampGlow.material.opacity=night*.7;lampGlow.visible=night>.02;
  if(signMat)signMat.color.setScalar(.8+1.5*night);
