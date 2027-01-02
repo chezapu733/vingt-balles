@@ -5,6 +5,8 @@
 import os,sys,json,re,subprocess,wave,numpy as np,sherpa_onnx
 J=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 OUT=os.path.join(J,'assets','voix');os.makedirs(OUT,exist_ok=True)
+# une réplique par fichier, gardée hors du dépôt : seules les nouvelles sont refaites ; le jeu charge un bloc par personnage
+CACHE=os.environ.get('VOIX_CACHE',os.path.join(J,'tools','.voix'));os.makedirs(CACHE,exist_ok=True)
 REP,MOD=sys.argv[1:3]
 MODELES={'jessica':('vits-piper-fr_FR-upmc-medium','fr_FR-upmc-medium',0),'pierre':('vits-piper-fr_FR-upmc-medium','fr_FR-upmc-medium',1),
  'siwis':('vits-piper-fr_FR-siwis-medium','fr_FR-siwis-medium',0),'gilles':('vits-piper-fr_FR-gilles-low','fr_FR-gilles-low',0)}
@@ -27,7 +29,7 @@ def moteur(nom):
 R=[r for r in json.load(open(REP)) if re.search(r'[.!?…»]\s*$',r['text'])]
 faits={}
 for r in R:
-    voix,h,v=PERSOS.get(r['who'],PERSOS['agent']);sortie=os.path.join(OUT,r['k']+'.mp3')
+    voix,h,v=PERSOS.get(r['who'],PERSOS['agent']);sortie=os.path.join(CACHE,r['k']+'.mp3')
     if not os.path.exists(sortie):
         a=moteur(voix).generate(dire(r['text']),sid=MODELES[voix][2],speed=v)
         x=np.asarray(a.samples,np.float32)
@@ -40,9 +42,12 @@ for r in R:
         subprocess.run(['ffmpeg','-v','error','-y','-i',sortie+'.wav','-af',
             'asetrate=%d,aresample=22050,atempo=%.4f,loudnorm=I=-16:TP=-1.5:LRA=11'%(round(sr*h),1/h),'-ac','1','-ar','22050','-b:a','40k',sortie],check=True)
         os.remove(sortie+'.wav')
-    faits[r['k']]=1
+    faits[r['k']]=r['who']
+blocs,table={},{}
+for k,who in faits.items():
+    b=open(os.path.join(CACHE,k+'.mp3'),'rb').read();x=blocs.setdefault(who,bytearray());table[k]=[who,len(x),len(b)];x+=b
 for f in os.listdir(OUT):
-    if f.endswith('.mp3') and f[:-4] not in faits:os.remove(os.path.join(OUT,f))
-open(os.path.join(J,'assets','voix.js'),'w').write('/* Répliques qui ont une voix (tools/voix.py) : clé = personnage + texte. */\nG.VOIX='+json.dumps(faits,separators=(',',':'))+';\n')
-taille=sum(os.path.getsize(os.path.join(OUT,k+'.mp3')) for k in faits)
-print(len(faits),'voix,',round(taille/1e6,1),'Mo')
+    if f.endswith('.bin'):os.remove(os.path.join(OUT,f))
+for who,x in blocs.items():open(os.path.join(OUT,who+'.bin'),'wb').write(x)
+open(os.path.join(J,'assets','voix.js'),'w').write('/* Répliques qui ont une voix (tools/voix.py). Clé = personnage + texte : [bloc assets/voix/<nom>.bin, début, longueur]. */\nG.VOIX='+json.dumps(table,separators=(',',':'))+';\n')
+print(len(table),'voix,',len(blocs),'blocs,',round(sum(map(len,blocs.values()))/1e6,1),'Mo')

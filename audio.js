@@ -135,10 +135,12 @@ function setPaused(p){paused=!!p;if(!ctx)return;if(paused)hush();tick();}
 
 /* ---------- voix des dialogues ---------- */
 /* les répliques écrites ont un fichier (tools/voix.py) ; celles qui contiennent une somme ou un prénom restent muettes */
-const VOIX=new Map();let parle=null,demande=0;
+const VOIX=new Map(),BLOCS={};let parle=null,demande=0;
 const cleVoix=(who,text)=>{let h=2166136261;const s=who+'|'+text;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);};
-function voix(who,text){const k=cleVoix(who,text);if(!G.VOIX||!G.VOIX[k])return null;
- let p=VOIX.get(k);if(!p){p=fetch('assets/voix/'+k+'.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(decode);
+function voix(who,text){const k=cleVoix(who,text),v=G.VOIX&&G.VOIX[k];if(!v)return null;
+ const[nom,debut,long]=v;
+ let p=VOIX.get(k);if(!p){if(!BLOCS[nom]){BLOCS[nom]=fetch('assets/voix/'+nom+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();});BLOCS[nom].catch(()=>{delete BLOCS[nom];});}
+  p=BLOCS[nom].then(b=>decode(b.slice(debut,debut+long)));
   p.catch(()=>VOIX.delete(k));VOIX.set(k,p);if(VOIX.size>16)VOIX.delete(VOIX.keys().next().value);}
  return p;}
 const musique=k=>{if(ctx&&N.musicVol)set(N.musicVol.gain,.8*vol.music*k,.12);};
