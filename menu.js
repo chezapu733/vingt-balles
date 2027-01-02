@@ -62,6 +62,7 @@ function credits(){const s=feuille('#credits','Crédits',()=>cacher('#credits'))
  s.appendChild(el('dl','credits',[['20 Balles','Un jeu en monde ouvert : histoire, boulots et parties entre amis. La ville est inspirée du centre de Chambéry ; commerces, marques et personnages sont inventés.'],
   ['Carte','© contributeurs OpenStreetMap, Overture Maps Foundation. La carte dérivée (assets/chambery.js) est distribuée sous licence ODbL.'],
   ['Façades photographiées','Photos de rue 360° de Panoramax (instance IGN), Licence Ouverte Etalab 2.0 : © IGN, Grand Chambéry et les contributeurs Panoramax. Photos recadrées et redressées, visages et plaques floutés.'],
+  ['Fenêtres, volets, portes et devantures','Découpés dans ces mêmes photos (Panoramax, instance IGN, Licence Ouverte Etalab 2.0) puis recomposés sur les autres bâtiments. Enseignes inventées.'],
   ['Relief','Terrain Tiles (AWS Open Data, format Terrarium), d\'après les données SRTM, EU-DEM et autres sources publiques compilées par Mapzen.'],
   ['Sons des véhicules','Vrais enregistrements sous licence CC0 (freesound.org) : AlexanderChe, Nox_Sound, dezoris, ninebilly, editboy23, Mihacappy, valeriocn, allencote, druki, FRSOUTHDEV, martian, AugustSandberg, audible-edge. Boucles préparées à partir des dépôts mellow-road, betotgas, tidewater et car-engine-sound-library.'],
   ['Conception','Une idée et des retours de joueurs, réalisés avec l\'aide de Claude.'],['Personnages, véhicules et façades','Modélisés pour le jeu avec Blender.'],
