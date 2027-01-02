@@ -128,9 +128,9 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;let nEns=0;
   /* la vue de départ est composée à part (rue.js) : on garde seulement ce qui dépasse de sa zone */
   const parts=G.rue.decoupe(l.r);if(!parts)lots.push(l);else for(const r of parts)lots.push({h:l.h,style:l.style,r,rdc:null,piliers:null});}
  for(const l of lots){
-  if(l.rdc){for(const a of l.rdc)l.col=addPoly(a,l.h);}else l.col=addPoly(l.r,l.h,l.style===4||l.style===5||l.style===11?'monument':'bati');}
+  if(l.rdc){for(const a of l.rdc)l.col=addPoly(a,l.h);/* les étages au-dessus du portique : on passe dessous, on marche dessus */addPoly(l.r,l.h,'voute').y0=3.9;}else l.col=addPoly(l.r,l.h,l.style===4||l.style===5||l.style===11?'monument':'bati');}
  /* un autre volume aussi haut couvre-t-il ce point ? */
- const couvert=(x,z,moi)=>{let h=0;for(const b of G.world.near(x,z,.1))if(b!==moi&&b.p&&b.tag!=='gardecorps'&&b.h>h&&G.world.dedans(b,x,z))h=b.h;return h;};
+ const couvert=(x,z,moi)=>{let h=0;for(const b of G.world.near(x,z,.1))if(b!==moi&&b.p&&b.tag!=='gardecorps'&&b.y0===undefined&&b.h>h&&G.world.dedans(b,x,z))h=b.h;return h;};
  const rue=(x,z,nx,nz)=>{for(const d of[2,4,6.5]){const s=CA.sol(x+nx*d,z+nz*d);if(s===SOL.route||s===SOL.trottoir||s===SOL.pieton)return true;}return false;};
  let echelles=0,boutique=0;
  lots.forEach((l,k)=>{const r=l.r,seed=hasard(r[0][0],r[0][1]),st=l.style,h=l.h;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<r[0].length;i+=2){x0=Math.min(x0,r[0][i]);x1=Math.max(x1,r[0][i]);z0=Math.min(z0,r[0][i+1]);z1=Math.max(z1,r[0][i+1]);}

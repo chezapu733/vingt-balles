@@ -16,19 +16,46 @@ function addBox(x0,z0,x1,z1,h,tag){return ranger({x0,z0,x1,z1,h,tag});}
 function addPoly(p,h,tag){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const r of p)for(let i=0;i<r.length;i+=2){x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);z0=Math.min(z0,r[i+1]);z1=Math.max(z1,r[i+1]);}return ranger({x0,z0,x1,z1,h,tag,p});}
 /* le point (x,z) est-il dans l'emprise du volume, à la marge m près ? */
 function dedans(b,x,z,m){m=m||0;if(!(x>b.x0-m&&x<b.x1+m&&z>b.z0-m&&z<b.z1+m))return false;return!b.p||CA.dansPoly(b.p,x,z)||(m>0&&CA.bord(b.p,x,z).d<m);}
+/* Hauteurs vues du sol au point (x,z), comme le y du joueur. Un volume posé sur le terrain (sans « sol ») le suit ;
+   un bâtiment a un plancher à altitude fixe (sol). « y0 » : dessous d'un volume en surplomb (étages sur arcades). */
+const alt=(x,z)=>CA.alt?CA.alt(x,z):0;
+const haut=(b,x,z)=>b.sol===undefined?b.h:b.sol+b.h-alt(x,z);
+const bas=(b,x,z)=>b.y0===undefined?-1e9:b.sol===undefined?b.y0:b.sol+b.y0-alt(x,z);
+/* le volume gêne-t-il un corps dont les pieds sont à y ? */
+const bloque=(b,x,z,y)=>haut(b,x,z)>y+.55&&(b.y0===undefined||bas(b,x,z)<y+1.7);
 
 function near(x,z,r){const out=new Set();for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++){const l=grid.get(i*1000+j);if(l)for(const b of l)out.add(b);}return out;}
 /* hauteur du sol sous un point, pour un corps dont les pieds sont à y */
-function ground(x,z,y,r){let h=G.relief.H(x,z);const m=r||.25;for(const b of near(x,z,2))if(b.h<=y+.55&&b.h>h&&dedans(b,x,z,m))h=b.h;return h;}
-/* repousse un cercle hors des volumes plus hauts que y ; renvoie le volume touché */
-function collide(o,r,y){let hit=null;for(const b of near(o.x,o.z,r+1)){if(b.h<=y+.55)continue;
-  if(b.p){if(o.x<=b.x0-r||o.x>=b.x1+r||o.z<=b.z0-r||o.z>=b.z1+r)continue;const q=CA.bord(b.p,o.x,o.z),in_=CA.dansPoly(b.p,o.x,o.z);if(!in_&&q.d>=r)continue;
+function ground(x,z,y,r){let h=G.relief.H(x,z);const m=r||.25;for(const b of near(x,z,2)){const t=haut(b,x,z);if(t<=y+.55&&t>h&&dedans(b,x,z,m))h=t;}return h;}
+/* aucun mur à moins de m mètres (m = 0 : le point n'est dans aucun volume) */
+function libre(x,z,m,y){m=m||0;y=y||0;for(const b of near(x,z,m+.1)){if(x<=b.x0-m||x>=b.x1+m||z<=b.z0-m||z>=b.z1+m||!bloque(b,x,z,y))continue;
+  if(b.p){if(CA.dansPoly(b.p,x,z)||m>0&&CA.bord(b.p,x,z).d<m)return false;}
+  else{const dx=Math.max(b.x0-x,0,x-b.x1),dz=Math.max(b.z0-z,0,z-b.z1);if(dx*dx+dz*dz<m*m||!dx&&!dz)return false;}}return true;}
+/* une passe : repousse un cercle hors des volumes qui le gênent ; renvoie le dernier touché */
+function repousser(o,r,y){let hit=null;for(const b of near(o.x,o.z,r+1)){if(!bloque(b,o.x,o.z,y))continue;
+  if(b.p){if(o.x<=b.x0-r||o.x>=b.x1+r||o.z<=b.z0-r||o.z>=b.z1+r)continue;const q=CA.bord(b.p,o.x,o.z),in_=CA.dansPoly(b.p,o.x,o.z);if(!in_&&q.d>=r-1e-6)continue;
    const d=q.d||1e-4,s=in_?-1:1;o.x=q.x+(o.x-q.x)/d*r*s;o.z=q.z+(o.z-q.z)/d*r*s;hit=b;continue;}
   const qx=clamp(o.x,b.x0,b.x1),qz=clamp(o.z,b.z0,b.z1);let dx=o.x-qx,dz=o.z-qz,d=Math.hypot(dx,dz);
-  if(d>=r)continue;if(d<1e-4){const l=o.x-b.x0,rr=b.x1-o.x,t=o.z-b.z0,u=b.z1-o.z,m=Math.min(l,rr,t,u);if(m===l)o.x=b.x0-r;else if(m===rr)o.x=b.x1+r;else if(m===t)o.z=b.z0-r;else o.z=b.z1+r;}
+  if(d>=r-1e-6)continue;if(d<1e-4){const l=o.x-b.x0,rr=b.x1-o.x,t=o.z-b.z0,u=b.z1-o.z,m=Math.min(l,rr,t,u);if(m===l)o.x=b.x0-r;else if(m===rr)o.x=b.x1+r;else if(m===t)o.z=b.z0-r;else o.z=b.z1+r;}
   else{o.x=qx+dx/d*r;o.z=qz+dz/d*r;}hit=b;}return hit;}
+/* Repousse un cercle hors des volumes ; renvoie le volume touché. Avec « de » (la position de départ), le trajet est
+   parcouru par petits pas et le centre ne peut jamais franchir un mur : ni coin entre deux maisons, ni fente. */
+function collide(o,r,y,de){y=y||0;let hit=null;
+ const passes=q=>{for(let i=0;i<3;i++){const h=repousser(q,r,y);if(!h)break;hit=h;}return q;};
+ if(!de){passes(o);return hit;}
+ const dx=o.x-de.x,dz=o.z-de.z,d=Math.hypot(dx,dz);
+ if(d>12){passes(o);return hit;}
+ const m=r*.6,n=Math.max(1,Math.ceil(d/Math.min(.2,m)));let x=de.x,z=de.z,ok=libre(x,z,m,y);
+ for(let i=0;i<n;i++){const sx=dx/n,sz=dz/n;let q=passes({x:x+sx,z:z+sz});
+  if(ok){const bon=p=>Math.hypot(p.x-x,p.z-z)<=d/n+r&&libre(p.x,p.z,m,y);
+   if(!bon(q)){/* bloqué : glisser le long d'un axe, sinon rester */const a=passes({x:x+sx,z}),b=passes({x,z:z+sz});q=bon(a)?a:bon(b)?b:{x,z};}}
+  else ok=libre(q.x,q.z,m,y);
+  x=q.x;z=q.z;}
+ o.x=x;o.z=z;return hit;}
+/* pris dans un volume (apparition, ancienne sauvegarde) : le point libre le plus proche */
+function sortir(o,r,y){if(libre(o.x,o.z,0,y))return o;for(let d=.5;d<60;d+=.5)for(let k=0;k<24;k++){const a=k*.2618,x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d;if(libre(x,z,r,y)&&!isWater(x,z)){o.x=x;o.z=z;return o;}}return o;}
 /* segment libre entre deux points à hauteur y */
-function clear(ax,az,bx,bz,y){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/1.5);for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;for(const b of near(x,z,.1))if(b.h>y&&dedans(b,x,z))return false;}return true;}
+function clear(ax,az,bx,bz,y){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/1.5);for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;for(const b of near(x,z,.1))if(haut(b,x,z)>y&&bas(b,x,z)<y&&dedans(b,x,z))return false;}return true;}
 
 /* ---------- graphe des rues : celui de la carte ---------- */
 const{nodes,adj,nearestNode,route}=CA;
@@ -414,7 +441,7 @@ function init(sc,rd){scene=sc;renderer=rd;
  const ville=G.ville.build({T,B,chunk,cityOf,cbox,walls,devanture,col,soft,tree,meuble,lampadaire,lampeSimple,panneaux,sign,garee,addBox,addPoly,GEO,mtx,LY,rng,builds,boxes,PLACES,herbeRects,herbeNon,greffe,
   city:(b)=>{curB=b;},get niveau(){return G.qualite.niveau;}});
  G.bati.finir(scene);
- for(const b of boxes)if(b.tag!=='bord'&&b.h>2.3&&b.x1-b.x0>2&&b.z1-b.z0>2)shadowBoxes.push(b);
+ for(const b of boxes)if(b.tag!=='bord'&&b.y0===undefined&&b.h>2.3&&b.x1-b.x0>2&&b.z1-b.z0>2)shadowBoxes.push(b);
  lightmap();
  const prof=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});prof.onBeforeCompile=sh=>{sh.uniforms.uHide=U.uHide;sh.vertexShader=HIDE_VS+'\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+HIDE_VP);};prof.customProgramCacheKey=()=>'profVille';
  chunks.forEach(c=>{c.group=new T.Group();const add=(geo,mat,porte,dans)=>{const m=new T.Mesh(serrer(geo),mat);m.matrixAutoUpdate=false;m.userData.ombre=false;m.castShadow=porte;m.receiveShadow=true;(dans||c.group).add(m);return m;};
@@ -481,6 +508,6 @@ function mapImage(){if(mapImg)return mapImg;const S=1600,c=document.createElemen
  for(const lot of CA.tuiles)for(const q of lot){tracer(q.anneaux);g.fillStyle=g.strokeStyle=TON[q.code];g.fill('evenodd');g.lineWidth=.8;g.stroke();}
  for(const b of boxes){if(!b.p)continue;tracer(b.p);g.fillStyle=b.tag==='monument'?'#b08a3e':'rgba(36,40,16,.5)';g.fill('evenodd');}
  return mapImg=c;}
-return{SIZE,HALF,SIDE,init,update,isWater,eauBateau,district,DNAME,boxes,addBox,addPoly,dedans,near,ground,collide,clear,ladders,nodes,adj,nearestNode,route,PLACES,sol:CA.sol,proche:CA.proche,PT:CA.PT,mapImage,Builder,mtx,col,canvas,
+return{SIZE,HALF,SIDE,init,update,isWater,eauBateau,district,DNAME,boxes,addBox,addPoly,dedans,near,ground,collide,clear,libre,sortir,haut,bas,ladders,nodes,adj,nearestNode,route,PLACES,sol:CA.sol,proche:CA.proche,PT:CA.PT,mapImage,Builder,mtx,col,canvas,
  get night(){return night},get weather(){return weather},setWeather(w){weather=w;weatherT=200;}};
 })();

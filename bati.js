@@ -224,20 +224,29 @@ function facade(ax,az,bx,bz,o){o=o||{};hab=o.habillage?1:0;const base=o.base||0,
   hab=avant;}
  /* appliques en fer sous les façades italiennes */
  if(style!=='arcades'&&o.appliques!==false)for(let k=2;k<nb;k+=4)mettre('applique',k,0,1,0,BLANC(),BLANC(),0);
- if(o.collision!==false){const pas=2.5,n=Math.ceil(len/pas),boite=(d0,d1,u0,u1,h)=>{const X=[],Z=[];for(const u of[u0,u1])for(const d of[d0,d1]){X.push(ax+tx*u+nx*d);Z.push(az+tz*u+nz*d);}G.world.addBox(Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z),h);};
-  const droit=Math.abs(tx)<.01||Math.abs(tz)<.01,arc=style==='arcades',d0=arc?-4:-1.2,d1=arc?-3:0;
-  if(droit)boite(d0,d1,0,len,haut);else for(let i=0;i<n;i++)boite(d0,d1,len*i/n,len*(i+1)/n,haut);
+ if(o.collision!==false){/* volumes orientés comme le mur (des boîtes droites débordaient en dents de scie) */
+  const boite=(d0,d1,u0,u1,h)=>{const r=[];for(const[u,d]of[[u0,d0],[u1,d0],[u1,d1],[u0,d1]])r.push(ax+tx*u+nx*d,az+tz*u+nz*d);G.world.addPoly([r],h);};
+  /* les arcades ne sont ouvertes que là où le rez-de-chaussée en est fait : un pignon à boutiques est un mur plein */
+  const arc=style==='arcades'&&!o.rdc;boite(arc?-4:-1.2,arc?-3:0,0,len,haut);
   const na=arcP?np:nb,wa=arcP?pw:bw,demi=arcP?.14*pw:.3;if(arc)for(let k=0;k<=na;k++)boite(-.55,0,k*wa-(k?demi:0),k*wa+(k<na?demi:0),HR);}
  hab=0;return{haut,toit:toit==='mansarde'?haut+.5+TOITS.mansarde.h:toit==='ardoise'?haut+.34+TOITS.ardoise.h:haut+.5};}
 
 /* toits fermés : une dalle par îlot, fondues en un seul maillage à la fin */
-const dalles=[],lueurs=[];
+const dalles=[],lueurs=[],emprises=[];
 function ilot(pts,o){o=o||{};let P=pts.slice(),A=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];}if(A>0)P.reverse();
  const n=P.length,dir=i=>{const a=P[i%n],b=P[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/l,(b[1]-a[1])/l];};
  /* cotangente du demi-angle à chaque sommet */
  const cot=[];for(let i=0;i<n;i++){const d0=dir(i+n-1),d1=dir(i),c=-(d0[0]*d1[0]+d0[1]*d1[1]),th=Math.acos(clamp(c,-1,1));cot.push(clamp(1/Math.tan(th/2||1e-3),-2,3));}
  const style=o.style||'italien',ne=o.etages===undefined?3:o.etages,g=o.graine===undefined?Math.floor(Math.abs(P[0][0]*31+P[0][1]*17)):o.graine,R=rng(g+5);
  const couleur=o.couleur||PALETTE[style][R()*PALETTE[style].length|0],couleur2=o.couleur2||PEINTURES[style][R()*PEINTURES[style].length|0];let r=null;
+ if(o.collision!==false){/* tout l'intérieur est plein : ni dos ouvert ni maison creuse. Sous les arcades, le portique reste ouvert sur 3 m */
+  const arcs=P.map((a,i)=>style==='arcades'&&(o.faces?o.faces(a,P[(i+1)%n]):1)===1),r=[];
+  for(let i=0;i<n;i++){const j=(i+n-1)%n,d0=dir(j),d1=dir(i),r0=arcs[j]?3:0,r1=arcs[i]?3:0,
+    /* intersection des deux côtés rentrés (l'intérieur est à gauche de la façade vue de la rue) */
+    m0=[d0[1],-d0[0]],m1=[d1[1],-d1[0]],det=m0[0]*m1[1]-m0[1]*m1[0],p=P[i];
+   if(Math.abs(det)<.05)r.push(p[0]+m1[0]*Math.max(r0,r1),p[1]+m1[1]*Math.max(r0,r1));else r.push(p[0]+(r0*m1[1]-r1*m0[1])/det,p[1]+(m0[0]*r1-m1[0]*r0)/det);}
+  const h=HR+ne*H,plein=G.world.addPoly([r],h,'bati');emprises.push([r]);
+  if(arcs.some(Boolean)){const voute=G.world.addPoly([P.flat()],h,'voute');voute.y0=HR;}}
  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],vue=o.faces?o.faces(a,b):1;if(!vue)continue;r=facade(a[0],a[1],b[0],b[1],Object.assign({},o,{couleur,couleur2,graine:g+i*13,angle0:cot[i],angle1:cot[(i+1)%n]},vue===2?{rdc:o.rdcBout||['rdc_boutique'],appliques:false}:{}));}
  if(o.chaines!==false)for(let i=0;i<n;i++){if(i===o.tourelle)continue;const d1=dir(i),d0=dir(i+n-1);
   for(let e=0;e<ne;e++){const y=HR+e*H;
@@ -294,6 +303,6 @@ function maj(cam,force){if(!scene||!cam||!cam.getWorldDirection)return;const p=c
    if(d>22){const av=dx*fx+dz*fz,cote=Math.abs(dz*fx-dx*fz);if(cote*cd-av*sd>7)continue;}
    q.m.toArray(E,n*16);q.c.toArray(C,n*3);q.c2.toArray(T2,n*3);I.set(q.i,n*4);n++;}
   im.count=n;im.visible=n>0;for(const[at,t]of[[im.instanceMatrix,16],[im.instanceColor,3],[M.t2,3],[M.inf,4]]){at.clearUpdateRanges();at.addUpdateRange(0,Math.max(1,n)*t);}im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;M.t2.needsUpdate=true;M.inf.needsUpdate=true;}}
-return{lire,facade,ilot,rangee,arc,objet,lueurs,finir,maj,MAT,HAUTEUR_ETAGE:H,HAUTEUR_RDC:HR,get pret(){return!!geos;},
+return{lire,facade,ilot,rangee,arc,objet,lueurs,emprises,finir,maj,MAT,HAUTEUR_ETAGE:H,HAUTEUR_RDC:HR,get pret(){return!!geos;},
  get stats(){const s={instances:0,triangles:0,appels:0};for(const M of meshes)if(M.im.count){s.appels++;s.instances+=M.im.count;s.triangles+=M.im.count*M.im.geometry.index.count/3;}return s;}};
 })();
