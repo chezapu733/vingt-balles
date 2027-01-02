@@ -152,9 +152,18 @@ function matieres(){
      float dos=pow(max(dot(V,uSoleil),0.),2.);lueur=c*uSunC*(vec3(1.3,1.15,.35)*(dos*.34+.045))*(1.-uNight);}
    else if(m<32.5){float n=floor(vI2.z*15.99);vec2 at=vec2(mod(n,2.),floor(n/2.));vec4 f=texture2D(uSig,vec2((at.x+vUvA.x)*.5,1.-(at.y+1.-vUvA.y)*.125));c=f.rgb;rugo=.4;lueur=f.rgb*(.12+.5*uNight);}
    else{ /* façade photographiée : l'enduit (masque) prend la couleur de l'immeuble */
-     vec2 pu=vUvA;if(pu.y>1.-280./608.&&fract(vI2.z*7.31)>.5)pu.x+=.5;
-     c=texture2D(uPho,pu).rgb;vec3 tp=mix(tint,vec3(.642,.448,.237),.3);
-     c=mix(c,tp*dot(c,vec3(.2126,.7152,.0722))/.474,texture2D(uPhoM,pu).r);rugo=.85;
+     /* variantes par maison : 1 persiennes fermées, 2 sans volets et encadrements peints, 3 bandeaux d'étage */
+     vec2 pu=vUvA;bool etage=pu.y>1.-279./608.;if(etage&&fract(vI2.z*7.31)>.5)pu.x+=.5;
+     float vr=floor(vI2.w+.5),demi=floor(pu.x*2.),X=pu.x*1024.-demi*512.,Y=(1.-pu.y)*608.,vol=0.,cadre=0.;vec2 su=pu;
+     if(etage){bool lame=abs(abs(X-256.)-87.5)<29.&&Y>5.&&Y<209.,fen=abs(X-256.)<57.&&Y>8.&&Y<206.;
+       if(abs(vr-2.)<.5){if(lame)su.x+=(X<256.?-95.:95.)/1024.;if(abs(X-256.)<76.&&Y<218.&&!fen)cadre=1.;}
+       else{if(lame)vol=1.;if(fen&&abs(vr-1.)<.5&&bh(vec2(floor(vI2.z*997.),3.))<.5){su.x=(demi*512.+143.+mod(X-200.,56.))/1024.;vol=1.;}}}
+     c=textureGrad(uPho,su,dFdx(vUvA),dFdy(vUvA)).rgb;float lum=dot(c,vec3(.2126,.7152,.0722));
+     vec3 tp=mix(tint,vec3(.642,.448,.237),.06);
+     c=mix(c,tp*lum/.474,texture2D(uPhoM,su).r*(1.-vol));rugo=.85;
+     if(vol>.5){c=vT2*clamp(lum/.17,0.,2.2);rugo=.5;}
+     if(cadre>.5)c=vec3(.68,.62,.5)*(.72+.3*clamp(lum/.47,0.,1.5));
+     if(vr>2.5&&etage&&Y>262.)c=vec3(.62,.56,.45)*(.6+.7*grain);
      if(m>34.5&&m<35.5)c*=.62;if(m>35.5)lueur=c*uNight*2.6;}
    if(carte<.5){c*=mix(1.,ao,.68);lueur*=mix(1.,ao,.4);}
    diffuseColor.rgb=c;`)
@@ -199,7 +208,7 @@ function facade(ax,az,bx,bz,o){o=o||{};hab=o.habillage?1:0;const base=o.base||0,
   poser(nom,m,coul||c,coul2||c2,k===0?k0:-99,k===nb-1?k1:-99,(seed+k*.0731+y*.0137)%1,st===undefined?pierre:st,x+tx*bw/2,z+tz*bw/2);};
  const rdc=o.rdc||RDC[style],haut=HR+ne*H;let ens=R()*16|0;
  /* façade photo : ses propres travées, larges comme sur l'image (environ 5,4 m) */
- const img=style!=='pierre'&&o.photo!==false&&photoOk,arcP=img&&style==='arcades'&&!o.rdc,np=Math.max(1,Math.round(len/5.4)),pw=len/np,px=pw/W;
+ const img=style!=='pierre'&&o.photo!==false&&photoOk,arcP=img&&style==='arcades'&&!o.rdc,np=Math.max(1,Math.round(len/(o.travee||5.4))),variante=o.variante||0,volets=o.volets?col(o.volets):c2,pw=len/np,px=pw/W;
  for(let k=0;k<nb;k++){
   const nom=o.sansRdc?'':typeof rdc==='function'?rdc(k,nb):rdc[R()*rdc.length|0];if(nom&&!(arcP&&nom==='arcade'))mettre(nom,k,0,1,0,o.socle?col(o.socle):c);
   if(k%2===0&&(nom==='rdc_boutique'||nom==='rdc_porte_vitree'||nom==='arcade'))lueurs.push([ax+tx*(k+.5)*bw+nx*1.4,az+tz*(k+.5)*bw+nz*1.4]);
@@ -218,7 +227,7 @@ function facade(ax,az,bx,bz,o){o=o||{};hab=o.habillage?1:0;const base=o.base||0,
  }
  if(img){const m0=o.angle0===undefined?-99:o.angle0/px,m1=o.angle1===undefined?-99:o.angle1/px,avant=hab;hab=0;/* deux triangles par travée : visibles de loin */
   const pose=(nom,k,y,sy)=>{const u=k*pw,x=ax+tx*u,z=az+tz*u,m=new T.Matrix4().set(tx*px,0,nx,x, 0,sy*ey,0,base+y*ey, tz*px,0,nz,z, 0,0,0,1);
-   poser(nom,m,c,c2,k===0?m0:-99,k===np-1?m1:-99,(seed+k*.137+y*.011)%1,0,x+tx*pw/2,z+tz*pw/2);};
+   poser(nom,m,c,volets,k===0?m0:-99,k===np-1?m1:-99,(seed+k*.137+y*.011)%1,variante,x+tx*pw/2,z+tz*pw/2);};
   for(let k=0;k<np;k++){if(arcP&&!o.sansRdc){pose('photo_arcade',k,0,1);if(k%2===0)lueurs.push([ax+tx*(k+.5)*pw+nx*1.4,az+tz*(k+.5)*pw+nz*1.4]);}
    for(let e=0;e<ne;e++)pose('photo_etage',k,HR+e*H,1);pose('photo_corniche',k,haut-.4,.85);}
   hab=avant;}
