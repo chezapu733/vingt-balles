@@ -22,24 +22,31 @@ Monde ouvert « à la GTA, mais dans notre délire » : quartier mixte + ville c
 - Armes et mains nues. Interface propre, boutons affichés seulement quand ils servent.
 - Ton humoristique puis de plus en plus sérieux.
 
-## État actuel (02/01/2027, Version 10)
-- **Carte** : vrai centre de Chambéry (OpenStreetMap / Overture) avec le vrai relief et les montagnes ; fontaine des Éléphants ; 46 façades photo (Panoramax IGN) avec relief ; rue de Boigne et place Saint-Léger retravaillées.
+## État actuel (02/01/2027, Version 11)
+- **Carte** : vrai centre de Chambéry (OpenStreetMap / Overture) avec le vrai relief ; montagnes refaites d'après le relief réel (`montagnes.js`) ; butte et terrasse du château ; fontaine des Éléphants ; 44 façades photo (Panoramax IGN) avec relief, les autres murs habillés avec des éléments découpés dans ces photos (`habillage.js`).
 - **Jeu** : histoire (7 chapitres), missions à deux, défis du jour et de la semaine, boulots, Combine ; à deux avec le même monde et place passager ; montée et descente animées.
 - **Personnages et mouvement** : personnages détaillés de près (peau.js), marche et course réglées sur la vitesse avec chevilles, franchissement des murs, ragdoll.
-- **Ville** : feux tricolores, vent, particules, reflets, nuit et pluie ; occlusion ambiante aussi sur téléphone.
-- **Livraison** : lien privé (artifact) + `20-balles.zip` ; numéro de version sur l'écran titre. GitHub Pages pas activé.
+- **Ambiance** : météo progressive, feux tricolores, vent, particules, reflets, nuit et pluie ; occlusion ambiante aussi sur téléphone ; flou de conduite réduit.
+- **Son** : moteurs et pneus faits d'enregistrements réels (CC0, voir `assets/son/SOURCES.md`) ; sirène, klaxon et sifflement électrique encore synthétiques.
+- **Livraison** : lien privé (artifact, version 1798912461-daff) + `20-balles.zip` ; numéro de version sur l'écran titre. GitHub Pages pas activé.
+- **En cours** : équipe voitures (`lot/voitures3`, worktree scratchpad/wt/voitures) et équipe animations + cinématiques (`lot/anim3`, wt/anim), pas encore fusionnées.
 
 ## À faire / propositions
-- Retour de l'utilisateur sur iPhone : fluidité (beaucoup d'ajouts non mesurés sur un vrai téléphone), marche, occlusion.
-- Doigts des mains raides et écartés (pas d'os de poignet).
-- Les piétons et la police ignorent les feux.
-- Jeu à deux jamais essayé sur un vrai réseau par moi.
+- Fusionner les voitures et les animations, tester, livrer. Attention à la ligne ajoutée dans `mouvement.js` par le relief (pas de franchissement si la réception est plus de 2,5 m plus bas).
+- Fluidité 30–60 images/s : jamais mesurée sur un vrai iPhone ; compter triangles et appels de dessin après fusion ; au besoin baisser le minimum de résolution adaptative (`main.js`, `adapt`).
+- Photos des façades : environ 1 % du linéaire seulement. Les photos 360° d'OpenStreetMap France restent impossibles à télécharger d'ici (connexion coupée). Des photos prises par l'utilisateur seraient utilisables.
+- Bâtiments du château encore génériques ; répétition sur les longs immeubles.
+- Sirène et klaxon réels : demander un enregistrement à l'utilisateur ou trouver une source libre accessible.
+- « les buts » (retour V10) : sens à confirmer (buttes ? ou les fines structures près du château).
+- Texte Notion (économie de tokens) : illisible d'ici, attend que l'utilisateur le colle.
+- Les piétons et la police ignorent les feux ; doigts raides ; jeu à deux jamais essayé par moi sur un vrai réseau.
 - Décider pour les vraies enseignes avant toute vente en boutique.
+- Ménage possible : `G.relief.lointain()` et `assets/colline.jpg`, `roche*.jpg` ne servent plus (~200 Ko).
 
 ## Fichiers
 - `index.html`, `style.css`, `labo.css`, `manifest.webmanifest`, `sw.js`, `icon-*.png`, `fonts/` (Barlow, OFL)
 - `core.js` : G, véhicules, armes, logements, commerces, sauvegarde ; `main.js` : démarrage et boucle
-- `carte.js` (géométrie, graphe, itinéraires), `ville.js` (volumes, arcades, `G.ville.facade(K, pan)`), `monuments.js`, `assets/chambery.js` (généré par `tools/chambery.py`, ODbL)
+- `carte.js` (géométrie, graphe, itinéraires), `montagnes.js` (`tools/montagnes.py`), `habillage.js` (`tools/pano/modules.py`), `ville.js` (volumes, arcades, `G.ville.facade(K, pan)`), `monuments.js`, `assets/chambery.js` (généré par `tools/chambery.py`, ODbL)
 - `world.js`, `render.js`, `relief.js`, `assets.js`, `tex.js`, `assets/` : monde, rendu, textures (Poly Haven CC0, `tools/facades.py`, `kit.py`, `textures.py`)
 - `models.js`, `persos.js`, `sport.js` : générés par Blender (`tools/voitures.py`, `personnages.py`, `sport.py`), ne pas modifier à la main ; `actors.js`, `foule.js` : personnages, véhicules, passants
 - `game.js` : joueur, conduite, combat, police ; `conduite.js`, `fx.js` ; `story.js` : missions ; `labo*.js` : la Combine
@@ -55,7 +62,7 @@ Serveur : `python3 -m http.server <port> --bind 127.0.0.1` dans ce dossier. Play
 Derniers résultats (29/12, Chambéry fusionné) : reach (159 cibles), t3 et t21 sans erreur ; chargement des fichiers livrés sans fichier manquant ni erreur.
 
 ## Livrer
-1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798850123-1225). Mettre à jour avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. Fichiers : tout sauf `tools/`, `docs/`, les `.md`, `sw.js`, `voitures.blend`, `assets/son/generer.py`. Dire « mis à jour », pas « publié ». Si la page est partagée par lien public, `assets/kit.glb` et `assets/bati.bin` ne sont pas servis aux visiteurs.
+1. Lien de test privé : https://claude.ai/artifact/1MFbNszAZ1ex7WZuGdfeDz (slug 02d3de54-8b59-4466-ad36-2066d43b77b5, dernière version 1798912461-daff = Version 11). Mettre à jour avec publish_files + base_version, depuis une copie où `index.html` n'a pas `,viewport-fit=cover` et contient la balise `claude:search`. Fichiers : tout sauf `tools/`, `docs/`, les `.md`, `sw.js`, `voitures.blend`, `assets/son/generer.py`. Dire « mis à jour », pas « publié ». Si la page est partagée par lien public, `assets/kit.glb` et `assets/bati.bin` ne sont pas servis aux visiteurs.
 2. Pour l'ami (sans compte Claude) : zip à glisser sur Netlify (https://app.netlify.com/drop).
    `rm -f 20-balles.zip ../20-balles.zip && zip -qr ../20-balles.zip . -x '*.zip' 'tools/*' 'voitures.blend*' 'docs/*' '.git/*' .gitignore README.md CLAUDE.md NOTES.md AUDIT.md && cp ../20-balles.zip .`
 3. Sauvegarde complète (sources, carnet, outils, tests ; à ne pas mettre sur Netlify) :
@@ -149,4 +156,5 @@ Capture de l'Epic Launcher (Unreal) : « ca pourrait m etre utile? » → non po
 - 02/01/2027 — Fait : météo progressive (render.js `niveaux`/`suivreTemps` : le ciel se couvre en ~14 s, la pluie monte en 18 s, cesse en 12 s avant l'éclaircie, le sol sèche lentement ; brouillard, lumière, vent, sons, gouttes et parapluies suivent les mêmes niveaux, exposés par `G.render.meteo`). Testé : scratchpad/verif/temps.js (niveaux seconde par seconde, sans erreur). Pas testé : à deux en réseau, à l'oreille.
 - 02/01/2027 — Relief : le modèle (Terrain Tiles z15, ~30 m, relissé) efface les petites buttes ; le château n'est surélevé que d'environ 7 m en pente douce. Confié à l'équipe terrain ci-dessous.
 - 02/01/2027 — Nouvelle demande (cité) : « Il y a un peu de progrès, il faudrait ajouter des animations, des cinématiques. Les montagnes, c'est totalement dégueulasse, faut tout retravailler. On ne peut pas voir à travers les bâtiments, faut régler ça. Je pense qu'au niveau des graphismes, des textures, on peut encore faire mieux. T'as pas fait toute la ville aussi, genre avec les photos téléchargées [...] Les animations pour enjamber, tu peux faire bien mieux en découpant avec plusieurs images [...] Tourner entre 30-60 fps pour un peu tout le jeu. Il y a aussi un peu trop de flou au mouvement quand on conduit. [...] au niveau des véhicules, on peut faire mieux. Il faut vraiment que tu récupères des images gratuites de réelles voitures et que d'ailleurs tu les modélises à la perfection dans Blender [...] ultra réaliste et qualitatif. Derrière, on fera d'autres particularités, mais on va se concentrer étape par étape. D'abord [...] les bâtiments, les voitures, les montagnes, les animations, et faire tourner le jeu [...] assez rapidement, mais proprement. N'hésite pas à améliorer le prompt et faire tourner. » Organisation : équipes en parallèle (montagnes+relief, voitures, façades, animations+cinématiques), caméra/flou/fluidité/sons par la session principale. Voitures : formes inspirées de vraies, sans logo ni nom de marque.
+- 02/01/2027 — Version 11 (lien privé 1798912461-daff + zip), en réponse aux retours ci-dessus. Fait : météo progressive ; caméra qui ne traverse plus les murs (recul calculé sur le coin du plan proche, regard sur le personnage quand il est dos au mur) et fentes du sol bouchées (`ambiance.js` `poserFond`) ; flou de vitesse seulement au-delà de 20 m/s et plus faible ; moteurs et pneus en enregistrements réels CC0 (`tools/sons_reels.py`, 23 fichiers) ; montagnes refaites et butte du château (équipe terrain) ; murs habillés sur toute la ville (équipe façades) ; air plus clair par beau temps pour que les coteaux ne virent plus au blanc devant les montagnes (le brouillard s'étire, la distance dessinée reste la même, exposée par `G.render.portee`) ; fond aux couleurs du paysage au-delà ; fond abaissé au pied des murs de soutènement (il dépassait en monticules). Les fines structures blanches près du château sont les barres du parcours d'obstacles et des fils, pas un bug d'affichage ; les vues « à travers » un immeuble de ma série de captures venaient d'une caméra posée dedans par le test. Testé sur la version fusionnée : fumée sans erreur ; collisions 0 traversée (192 072 essais à pied, 24 631 en voiture, 250 essais en jeu) ; caméra (1 500 positions contre les murs) ; sons (chaque type de véhicule) ; météo seconde par seconde. Pas testé : missions (t3) et jeu à deux sur la version fusionnée, images par seconde, iPhone, sons à l'oreille. Connecteurs de sons non utilisés : Epidemic Sound (licence par téléchargement pour une vidéo, pas pour un jeu), Fish Audio (hôte non autorisé).
 
