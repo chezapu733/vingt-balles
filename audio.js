@@ -71,7 +71,7 @@ function init(){if(ctx){resume();return;}const C=window.AudioContext||window.web
  /* musique : un fondu par morceau, puis la mise en sourdine (pause, dialogue) */
  N.duck=gain(1,N.musicVol);N.musicG=gain(.15,N.duck);
  buf('a_rue');
- for(const n of['car','moto','scooter'])for(const i of[1,2])buf('v_'+n+i);buf('v_sirene');buf('v_pneus');}
+ for(const n of['car1','car2','car3','sport1','sport2','sport3','heavy1','heavy2','moto1','moto2','moto3','moto4','moto5','scooter1','scooter3','scooter4','scooter5','kart1','kart3','kart4','kart5','boat1','pneus'])buf('r_'+n);buf('v_sirene');}
 
 function tone(f,dur,type,vol,to,when,out){const t=when||ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
  g.gain.setValueAtTime(vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out||master);o.start(t);o.stop(t+dur+.02);}
@@ -137,14 +137,17 @@ function setPaused(p){paused=!!p;if(!ctx)return;if(paused)hush();tick();}
 const GEARS=[0,.18,.34,.52,.72,1.05];
 const PROFILE={car:{f:1,v:1,sq:.45},sport:{f:1.12,v:1.12,sq:.75},heavy:{f:.66,v:1.1,sq:.55},moto:{f:1.55,v:.85,sq:.3},scooter:{f:2,v:.62,sq:.2},kart:{f:1.75,v:.7,sq:.3},boat:{f:.62,v:1,sq:.6}};
 function engineType(o){const kind=o.kind||'car',id=o.id||kind;return kind==='car'?(id==='fauve'||id==='raijin'?'sport':id==='cargo'||id==='bison'?'heavy':'car'):PROFILE[kind]?kind:'car';}
-function stopEngine(){if(!N.eng)return;stopSrc(N.eng.a,.3);stopSrc(N.eng.b,.3);N.eng=null;}
-/* moteur à partir des fichiers ; faux tant qu'ils ne sont pas là */
-function sampledEngine(type,f0,gas,r,level,shift){const a=buf('v_'+type+'1'),b=buf('v_'+type+'2'),base=IX&&IX.moteurs&&IX.moteurs[type];if(!a||!b||!base)return false;
- if(!N.eng||N.eng.type!==type){stopEngine();N.eng={type,a:loopSrc('v_'+type+'1',N.s1,0),b:loopSrc('v_'+type+'2',N.s2,0)};}
- const x=clamp((f0-base[0])/(base[1]-base[0]),0,1);
- set(N.eng.a.playbackRate,clamp(f0/base[0],.5,2.6),.045);set(N.eng.b.playbackRate,clamp(f0/base[1],.5,2.2),.045);
- set(N.s1.gain,Math.cos(x*1.5708),.06);set(N.s2.gain,Math.sin(x*1.5708),.06);
- set(N.sF.frequency,900+gas*2600+f0*9,.07);set(N.sG.gain,level*(shift?.45:1),shift?.02:.07);return true;}
+function stopEngine(){if(!N.eng)return;for(const c of N.eng.c){stopSrc(c.s,.3);setTimeout(()=>c.g.disconnect(),600);}N.eng=null;}
+/* vrais enregistrements : une boucle par régime (IX.reels), la hauteur suit le régime et on passe de l'une à l'autre en
+   fondu ; faux tant que les fichiers ne sont pas là */
+const CAL={car:1,sport:1.08,heavy:.55,moto:1.3,scooter:1.1,kart:1.7,boat:.55};
+function sampledEngine(type,rpm,gas,r,level,shift){const L=IX&&IX.reels&&IX.reels[type];if(!L)return false;
+ let prets=true;for(const[n]of L)if(!buf(n))prets=false;if(!prets)return false;
+ if(!N.eng||N.eng.type!==type){stopEngine();N.eng={type,c:L.map(([n,t])=>{const g=gain(0,N.sF);return{g,s:loopSrc(n,g,0),t};})};}
+ const c=N.eng.c,v=rpm*(CAL[type]||1);let i=0;while(i<c.length-2&&v>c[i+1].t)i++;
+ const x=c.length<2?0:clamp(Math.log(v/c[i].t)/Math.log(c[i+1].t/c[i].t),0,1),y=clamp((x-.25)/.5,0,1);/* fondu au milieu seulement : chaque boucle reste nette sur son régime */
+ c.forEach((q,k)=>{set(q.s.playbackRate,clamp(v/q.t,.55,1.9),.045);set(q.g.gain,k===i?Math.cos(y*1.5708):k===i+1?Math.sin(y*1.5708):0,.06);});
+ set(N.sF.frequency,2600+gas*5200+v*.5,.07);set(N.sG.gain,level*(shift?.45:1),shift?.02:.07);return true;}
 function synthEngine(o){if(o.engine==null||!on()){set(N.engG.gain,0,.06);set(N.sG.gain,0,.06);set(N.elG.gain,0,.06);gear=0;if(o.engine==null)stopEngine();return;}
  const r=clamp(o.engine,0,1.05),gas=o.gas===undefined?1:clamp(o.gas,0,1),kind=o.kind||'car',id=o.id||kind;
  if(o.electric){set(N.engG.gain,0,.06);set(N.sG.gain,0,.06);const f=130+r*720+gas*40;set(N.el1.frequency,f,.05);set(N.el2.frequency,f*2.02,.05);set(N.elG.gain,.025+.04*gas+.03*r,.07);return;}
@@ -157,7 +160,7 @@ function synthEngine(o){if(o.engine==null||!on()){set(N.engG.gain,0,.06);set(N.s
   if(gear!==g0){shiftAt=ctx.currentTime;if(gear>g0&&gas>.5)play('shift');}
   const lo=GEARS[gear]*.55,hi=GEARS[gear+1];rpm=900+5200*clamp((r-lo)/(hi-lo),0,1)+(r<.04?gas*1800:0);}
  const f0=rpm/30*p.f,shift=ctx.currentTime-shiftAt<.11;
- if(sampledEngine(type,f0,gas,r,(.11+.13*gas+.05*r)*p.v,shift)){set(N.engG.gain,0,.06);return;}
+ if(sampledEngine(type,rpm,gas,r,(.16+.2*gas+.07*r)*p.v,shift)){set(N.engG.gain,0,.06);return;}
  set(N.o1.frequency,f0,.045);set(N.o2.frequency,f0*.5,.045);set(N.o3.frequency,f0*2.012,.045);set(N.nf.frequency,f0*3,.05);set(N.g2.gain,p.sq,.2);
  set(N.lfo.frequency,kind==='boat'?7+r*9:14,.2);set(N.lfoG.gain,kind==='boat'?.3:r<.05&&gas<.1?.16:0,.15);
  set(N.engF.frequency,320+gas*1500+rpm*.16,.07);
@@ -280,7 +283,7 @@ function update(o){if(!ctx)return;lastUpdate=now();last=o;const dt=clamp((lastUp
  const inCar=o.engine!=null;if(inCar&&!wasCar)station++;wasCar=inCar;
  synthEngine(o);
  const slip=on()&&inCar?clamp(o.slip||0,0,1):0;
- if(slip&&!N.skid)N.skid=loopSrc('v_pneus',N.skidG);
+ if(slip&&!N.skid)N.skid=loopSrc('r_pneus',N.skidG);
  if(N.skid){set(N.sqG.gain,0,.05);set(N.skidG.gain,slip*.32,slip?.05:.08);set(N.skid.playbackRate,.9+slip*.16+Math.sin(now()*.011)*.02,.05);}
  else{set(N.sqG.gain,slip*.3,slip?.05:.08);if(slip)set(N.sq1.frequency,1750+slip*350+Math.sin(now()*.02)*60,.05);}
  const sp=Math.abs(o.speed||0),boat=o.kind==='boat';
@@ -292,10 +295,10 @@ function update(o){if(!ctx)return;lastUpdate=now();last=o;const dt=clamp((lastUp
  else{set(N.sirG.gain,sir*.045,.1);set(N.sir.frequency,(ctx.currentTime%1.1)<.55?435:580,.03);}
  const near=on()&&o.near||[];N.voices.forEach((v,i)=>{const e=near[i];if(!e){set(v.g.gain,0,.15);set(v.sg.gain,0,.15);return;}
   if(v.pan)set(v.pan,clamp(e.pan,-1,1)*.8,.1);
-  const kind=e.kind==='moto'||e.kind==='scooter'||e.kind==='boat'?e.kind:'car',base=IX&&IX.moteurs&&IX.moteurs[kind];
+  const kind=e.kind==='moto'||e.kind==='scooter'||e.kind==='boat'?e.kind:'car',voix=IX&&IX.reels&&IX.reels[kind],nom=voix&&voix[Math.min(voix.length-1,kind==='moto'?2:1)][0];
   if(v.kind!==kind){stopSrc(v.src,.05);v.src=null;v.kind=kind;}
-  if(!v.src&&base&&buf('v_'+kind+'1'))v.src=loopSrc('v_'+kind+'1',v.sg);
-  if(v.src){set(v.g.gain,0,.05);set(v.src.playbackRate,clamp(.75+Math.abs(e.v)*.045+Math.max(0,1-e.d/30)*.08,.6,2.2),.15);set(v.sg.gain,.3/(1+e.d/6),.1);}
+  if(!v.src&&nom&&buf(nom))v.src=loopSrc(nom,v.sg);
+  if(v.src){set(v.g.gain,0,.05);set(v.src.playbackRate,clamp(.6+Math.abs(e.v)*.03+Math.max(0,1-e.d/30)*.08,.55,1.6),.15);set(v.sg.gain,.34/(1+e.d/6),.1);}
   else{const k=kind==='moto'?1.7:kind==='scooter'?2.1:kind==='boat'?.7:1,f=(34+Math.abs(e.v)*5)*k;
    set(v.o.frequency,f,.1);set(v.o2.frequency,f*.5,.1);set(v.f.frequency,240+Math.abs(e.v)*35,.1);set(v.g.gain,.11/(1+e.d/7),.1);}});
  /* brasses */

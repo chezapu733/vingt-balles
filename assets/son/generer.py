@@ -724,36 +724,15 @@ def moteur(f0, d, res, cyl=(1, .82, .93, .76), bruit=.25, clac=0.0, drive=2.0, l
     x = filt(x, lo=35, hi=lp, order=2)
     return x / (np.max(np.abs(x)) + 1e-9) * .68
 
-# nom : (fréquences de base graves/aiguës, réglages)
-MOTEURS = {
-    "car":     ((52, 128), dict(res=[(95, .03, 1), (230, .014, .7), (520, .006, .45), (1150, .003, .2)])),
-    "sport":   ((60, 160), dict(res=[(110, .035, 1), (310, .016, .9), (760, .008, .7), (1600, .004, .4)], cyl=(1, .55, .9, .62, 1, .7, .8, .5), bruit=.45, drive=3.2, lp=5200)),
-    "heavy":   ((38, 82), dict(res=[(65, .045, 1), (160, .022, .8), (380, .01, .35)], clac=.7, bruit=.35, lp=3800, grave=.9)),
-    "moto":    ((72, 205), dict(res=[(150, .02, .9), (390, .012, 1), (900, .006, .6), (2000, .003, .35)], cyl=(1, .7), bruit=.35, drive=2.8, lp=5500, grave=.3)),
-    "scooter": ((84, 190), dict(res=[(240, .01, .8), (640, .008, 1), (1500, .004, .7), (2900, .002, .4)], cyl=(1, .9, .95, .86), bruit=.6, drive=2.4, lp=6000, grave=.12)),
-    "kart":    ((66, 150), dict(res=[(180, .016, 1), (470, .01, 1), (1250, .004, .5)], cyl=(1, .8), bruit=.7, clac=.25, drive=2.6, lp=5000, grave=.25)),
-    "boat":    ((34, 76), dict(res=[(70, .05, 1), (170, .025, .9), (340, .012, .3)], bruit=.8, lp=1700, grave=.8)),
-}
-
+# les moteurs et les pneus sont de vrais enregistrements : voir tools/sons_reels.py
 def moteurs():
-    for nom, ((lo, hi), kw) in MOTEURS.items():
-        for suf, f in (("1", lo), ("2", hi)):
-            boucle(moteur(f, 1.6, **kw), f"v_{nom}{suf}", 56)
-            INDEX.setdefault("moteurs", {}).setdefault(nom, []).append(f)
     # sirène française à deux tons (la, ré) telle qu'entendue dans la rue
     def ton(f, d):
         t = t_(d); x = np.tanh(1.8 * additive(f, d, [1, .6, .45, .3, .2, .12, .08], phase0=0)); return x * env(len(t), .012, None, .012)
     s = np.concatenate([ton(435, .55), ton(580, .55)])
     s = filt(s, lo=300, hi=3800) + reverb(np.stack([s, s]), .9, 3000, .05, 9)[0] * .25
     boucle(s / np.max(np.abs(s)) * .6, "v_sirene", 56)
-    L = int(1.5 * SR); t = np.arange(L) / SR
-    x = np.zeros(L)
-    for f, q, g in ((1750, 25, 1), (2350, 30, .7), (3500, 18, .3)):
-        x += filt(noise(L), peak=f, q=q) * g
-    x /= np.std(x); ph = TAU * 1750 * t + 6 * np.sin(TAU * 6 / 1.5 * t)
-    x = x * .6 + np.sin(ph) * .5 + np.sin(ph * 4 / 3) * .25
-    x *= 1 + .25 * np.sin(TAU * 14 / 1.5 * t) + .12 * np.sin(TAU * 31 / 1.5 * t)
-    boucle(x / np.max(np.abs(x)) * .6, "v_pneus", 56)
+
 
 PARTS = {"musique": musique, "bruitages": fx, "ambiances": ambiances, "moteurs": moteurs}
 if __name__ == "__main__":
@@ -762,7 +741,6 @@ if __name__ == "__main__":
     for nom in (sys.argv[1:] or list(PARTS)):
         RNG = np.random.default_rng(20 + len(nom))
         if nom == "bruitages": INDEX["sprites"] = {}
-        if nom == "moteurs": INDEX["moteurs"] = {}
         PARTS[nom]()
     json.dump(INDEX, open(path, "w"), separators=(",", ":"))
     total = sum(os.path.getsize(os.path.join(ICI, f)) for f in os.listdir(ICI) if f.endswith(".mp3"))
