@@ -79,6 +79,25 @@ const ENDUITS=['#e3a83e','#b85a3e','#d98274','#e9b6a0','#ecd07a','#ecdfbf','#dc8
 /* volets peints et socles de pierre ou d'enduit */
 const VOLETS=['#5c7a68','#2f6446','#7895a6','#8c2f27','#9a6636','#e4ddca','#42587c','#a3ab94','#6b4434'],SOCLES=['#c3bcae','#a7a298','#dcd2ba','#b59a7c','#8f8c86'];
 const MODERNES=['#e6e1d6','#d8d2c4','#cbbfae','#e0d2bc','#c2c6c8','#d9c2a6','#b8ada0'];
+/* relief des murs texturés du centre ancien (ni photo, ni habillage, ni modules) : encadrements, appuis, volets et
+   bandeaux posés exactement sur ce que peint la texture (cotes de tools/facades.py), avec la même texture.
+   [x0, z0, x1, z1, saillie] en mètres dans la case ; rangé par carrés de 48 m, affiché seulement de près (world.js) */
+const volets=(a,b,z0,z1)=>[[a,z0,b,z1,.055]];
+const CREUX={home:[3,2.8,[[.86,.72,.95,2.22,.08],[2.05,.72,2.14,2.22,.08],[.86,2.22,2.14,2.355,.11],[.83,.62,2.17,.72,.15],...volets(.36,.9,.72,2.22),...volets(2.1,2.64,.72,2.22),[0,0,3,.12,.05]]],
+ home2:[3,2.8,[[.73,.7,.8,2.25,.07],[2.2,.7,2.27,2.25,.07],[.73,2.25,2.27,2.355,.1],[.68,.6,2.32,.7,.14],[2.42,.75,2.9,1.13,.2]]],
+ stone:[3.1,3.1,[[.81,.2,.95,2.5,.09],[2.15,.2,2.29,2.5,.09],[.81,2.5,2.29,2.71,.1],[.73,2.71,2.37,2.8,.15],[0,0,3.1,.11,.09]]],
+ brick:[3.1,3.1,[[.78,.75,.85,2.35,.06],[2.25,.75,2.32,2.35,.06],[.73,.66,2.37,.75,.12],[.75,2.35,2.35,2.59,.07]]]};
+function creux(s,y0,y1,couleur,layer,bay,etage,ao){const M=CREUX[G.tex.LAYERS[layer]];if(!M||y1-y0<2)return;
+ const[W,H,E]=M,nf=Math.max(1,Math.round((y1-y0)/etage)),fh=(y1-y0)/nf,len=Math.hypot(s.bx-s.ax,s.bz-s.az),nb=Math.max(1,Math.round(len/bay)),bw=len/nb,tx=(s.bx-s.ax)/len,tz=(s.bz-s.az)/len,nx=-tz,nz=tx,sd=s.seed+nx*.31+nz*.17;
+ if(fh<2||bw<1.5)return;
+ for(let k=0;k<nb;k++){const mx=s.ax+tx*(k+.5)*bw,mz=s.az+tz*(k+.5)*bw,b=K.cityOf(K.chunk(mx,mz),'~'+Math.floor(mx/48)+','+Math.floor(mz/48));
+  for(let f=0;f<nf;f++){const A=lerp(ao,1,(f+.5)/nf);for(const[x0,z0,x1,z1,d]of E){
+    const P=(x,z,e)=>{const u=(k+x/W)*bw;return[s.ax+tx*u+nx*(e+.004),y0+(f+z/H)*fh,s.az+tz*u+nz*(e+.004)];},U=(x,z)=>[k+x/W,f+z/H];
+    const face=(q,n,o)=>b.face(P(...q[0]),P(...q[1]),P(...q[2]),P(...q[3]),n,couleur,q.map(v=>U(v[0],v[1])),layer,sd,0,[A*o,A*o,A*o,A*o]);
+    face([[x0,z0,d],[x1,z0,d],[x1,z1,d],[x0,z1,d]],[nx,0,nz],1.06);
+    if(x0>0){face([[x0,z0,0],[x0,z0,d],[x0,z1,d],[x0,z1,0]],[-tx,0,-tz],.6);face([[x1,z0,d],[x1,z0,0],[x1,z1,0],[x1,z1,d]],[tx,0,tz],.75);}
+    face([[x0,z0,0],[x1,z0,0],[x1,z0,d],[x0,z0,d]],[0,-1,0],.45);
+    if(x1-x0>.5&&z1-z0<.4)face([[x0,z1,d],[x1,z1,d],[x1,z1,0],[x0,z1,0]],[0,1,0],1.15);}}}}
 /* bandeau saillant le long d'un pan (corniche, appui d'étage) */
 function bandeau(s,y0,y1,ep,color){fin=true;const ax=s.ax+s.nx*ep,az=s.az+s.nz*ep,bx=s.bx+s.nx*ep,bz=s.bz+s.nz*ep;
  quad([[ax,y0,az],[bx,y0,bz],[bx,y1,bz],[ax,y1,az]],[s.nx,0,s.nz],color);
@@ -98,11 +117,11 @@ function facade(K,s){const{LY,walls,soft,col}=K,b=ville(s.ax,s.az),pts=[[s.ax,s.
  if(st===5||st===11){const haut=4.2;mur(s.y0,h,c,LY.stone,3.4,haut,.72);bandeau(s,h-.45,h,.35,col('#d8d0bd'));if(s.y0<1)bandeau(s,0,.9,.18,soft(c,.3));return;}
  const gh=Math.min(st===2?2.8:3.6,h),ancien=(st===0||st===1)&&CA.district(s.ax,s.az)==='centre';
  if(s.y0<gh){
-  if(st===0||st===1){if(s.rue&&s.l>3)mur(s.y0,gh,soft(c,.45),K.devanture,4.2,gh,.78);else mur(s.y0,gh,soft(c,.25),ancien?LY.home:st?LY.brick:LY.stone,3.2,gh,.7);}
+  if(st===0||st===1){if(s.rue&&s.l>3)mur(s.y0,gh,soft(c,.45),K.devanture,4.2,gh,.78);else{const l=ancien?LY.home:st?LY.brick:LY.stone;mur(s.y0,gh,soft(c,.25),l,3.2,gh,.7);if(s.nu)creux(s,s.y0,gh,soft(c,.25),l,3.2,gh,.7);}}
   else if(st===9)mur(s.y0,gh,soft(c,.3),LY.lobby,3.4,gh,.6);
   else mur(s.y0,gh,soft(c,.2),st===2?LY.home:st===8?LY.lobby:LY.stone,3,gh,.75);}
  if(h>gh+1.2){const layer=st===0?[LY.home,LY.home2,LY.home,ancien?LY.home2:LY.stone][sd*97%4|0]:st===2?(sd<.5?LY.home:LY.home2):st===1?(ancien?(sd<.5?LY.home:LY.home2):[LY.home,LY.office,LY.stone,LY.home2,LY.brick][sd*71%5|0]):st===8?LY.tverre:LY.stone;
-  mur(Math.max(gh,s.y0),h,c,layer,st===0?2.7:3.1,st===2?2.8:3.1,.95);}
+  mur(Math.max(gh,s.y0),h,c,layer,st===0?2.7:3.1,st===2?2.8:3.1,.95);if(s.nu&&h>gh+1.2)creux(s,Math.max(gh,s.y0),h,c,layer,st===0?2.7:3.1,3.1,.95);}
  if(st===2){bandeau(s,h-.18,h,.2,col('#6a4a38'));return;}
  if(s.rue&&!s.habille&&h>gh+1.2)bandeau(s,gh-.08,gh+.16,.16,col('#d8d0bf'));
  if(h>7)bandeau(s,h-.34,h,st===0||st===9?.45:.25,col(st===0?'#cbbda4':'#d8d2c6'));}
@@ -176,9 +195,10 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
     const haute=y>1,libre=haut-y-(haute?0:4.2),ne=Math.round(libre/3.1);
     /* centre ancien : volets, balcons, fenêtres et devantures devant chaque mur sur rue */
     const pose=st===0&&len>=4.5&&y<4.5&&!lieu&&G.bati.pret&&ne>=1&&ne<=5&&(sr||haute&&rue((ax+bx)/2,(az+bz)/2,nx,nz));
-    if(!pose&&sr&&mince&&builds.length<4090){if(!fiche){fiche={id:builds.length+1,x0,z0,x1,z1,bays:[],mesh:null};builds.push(fiche);}K.city(fiche);}
+    const kit=!pose&&sr&&mince&&builds.length<4090;
+    if(kit){if(!fiche){fiche={id:builds.length+1,x0,z0,x1,z1,bays:[],mesh:null};builds.push(fiche);}K.city(fiche);}
     const bas=pose&&!haute?4.2*haut/(4.2+ne*3.1):0;
-    api.facade(K,{ax,az,bx,bz,nx,nz,l:len,y0:Math.max(y,bas),h:haut,style:st,seed,color,rue:sr,habille:pose});K.city(null);
+    api.facade(K,{ax,az,bx,bz,nx,nz,l:len,y0:Math.max(y,bas),h:haut,style:st,seed,color,rue:sr,habille:pose,nu:!pose&&!kit&&len>2.2&&(st===0||st===1)&&CA.district(ax,az)==='centre'});K.city(null);
     if(pose){const o=.16,parts=len>15&&!haute?Math.round(len/10):1;
      for(let q=0;q<parts;q++){const u=q/parts,v=(q+1)/parts,qx=ax+(bx-ax)*u+nx*o,qz=az+(bz-az)*u+nz*o;
       /* chaque maison : sa couleur, ses volets, sa largeur de travée, ses étages et son rez-de-chaussée */
