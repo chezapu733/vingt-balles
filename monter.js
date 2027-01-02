@@ -32,29 +32,34 @@ function place(v,def,rang){const t=def.type;
 
 /* ---------- pose ---------- */
 const V=new T.Vector3(),M=new T.Matrix4();
-const sqOf=ch=>ch.sq;
+/* le squelette, lu sur les os (indépendant de la marche) */
+function squelette(ch){if(ch.assise)return ch.assise;const body=ch.body,aL=ch.armL,aR=ch.armR,lL=ch.legL,lR=ch.legR,wr=[ch.gun.position.y-.267,ch.gun.position.z];
+ const jambe=(h,s)=>{const ky=h.position.y+s.position.y;return{haut:h,bas:s,s1:[s.position.y,s.position.z],s2:[CHEV-ky,-s.position.z],cote:Math.sign(h.position.x)||1};};
+ const bras=(h,f)=>({haut:h,bas:f,s1:[f.position.y,f.position.z],s2:wr,cote:Math.sign(h.position.x)||1});
+ const fL=aL.children[0],fR=aR.children[0],sL=lL.children[0],sR=lR.children[0];
+ return ch.assise={jambes:[jambe(lL,sL),jambe(lR,sR)],bras:[bras(aL,fL),bras(aR,fR)],membres:[aL,fL,aR,fR,lL,sL,lR,sR],hy:lL.position.y};}
 /* cible (repère du groupe) -> jambe ou bras, par l'IK de mouvement.js */
-function vers(sq,m,x,y,z,signe,w){const b=sq.body;b.updateMatrix();M.copy(b.matrix).invert();V.set(x,y,z).applyMatrix4(M).sub(m.haut.position);G.mouv.ik(m.haut,m.bas,m.s1,m.s2,V.x,V.y,V.z,signe,w);}
+function vers(b,m,x,y,z,signe,w){b.updateMatrix();M.copy(b.matrix).invert();V.set(x,y,z).applyMatrix4(M).sub(m.haut.position);G.mouv.ik(m.haut,m.bas,m.s1,m.s2,V.x,V.y,V.z,signe,w);}
 /* les membres sont indexés par leur côté : 0 = -x, 1 = +x, quel que soit l'ordre du squelette */
 const cotes=l=>l[0].cote<l[1].cote?l:[l[1],l[0]];
 const haut=(ch,sq)=>{const g=ch.body.children.length&&ch.group.children.find(o=>o.isSkinnedMesh),t=g&&g.geometry.userData.info&&g.geometry.userData.info.tete;return t?t[1][1]+t[0][1]+.03:1.78;};
 /* q : {h,r,p,m,wm,toit} */
-function poser(ch,q){if(!ch.sq)return;const sq=ch.sq,b=sq.body,sy=b.scale.y,hj=sq.hy*sy;let r=q.r,hx=q.h[0],hy=q.h[1],hz=q.h[2];
+function poser(ch,q){const sq=squelette(ch),b=ch.body,sy=b.scale.y,hj=sq.hy*sy;let r=q.r,hx=q.h[0],hy=q.h[1],hz=q.h[2];
  if(q.toit){const L=ch.torse||(ch.torse=haut(ch,sq)*sy-hj);let dep=hy+Math.cos(r)*L-q.toit;
   if(dep>0){r=-Math.min(.62,Math.max(-r,Math.acos(clamp((q.toit-hy)/L,-1,1))));dep=hy+Math.cos(r)*L-q.toit;if(dep>0)hy-=Math.min(.12,dep);}}
  b.rotation.set(r,0,0);b.position.set(hx,hy-Math.cos(r)*hj,hz-Math.sin(r)*hj);
  const J=cotes(sq.jambes),B=cotes(sq.bras);
- for(let i=0;i<2;i++){const p=q.p[i];vers(sq,J[i],p[0],p[1],p[2],1,1);
-  const s=i?1:-1,m=q.m?q.m[i]:[hx+s*.13,hy+.13,hz+.24],w=q.wm===undefined?1:q.wm;if(w>0)vers(sq,B[i],m[0],m[1],m[2],-1,w);}
+ for(let i=0;i<2;i++){const p=q.p[i];vers(b,J[i],p[0],p[1],p[2],1,1);
+  const s=i?1:-1,m=q.m?q.m[i]:[hx+s*.13,hy+.13,hz+.24],w=q.wm===undefined?1:q.wm;if(w>0)vers(b,B[i],m[0],m[1],m[2],-1,w);}
  ch.head.rotation.x=-r*.75;ch.head.rotation.z=0;}
 /* on quitte la place : les axes que les gestes ne touchent pas sont remis à zéro */
-function lever(ch){ch.siege=null;const sq=sqOf(ch);ch.body.position.set(0,0,0);ch.body.rotation.set(0,0,0);if(sq)sq.tous.forEach((o,i)=>{if(i<2)return;o.rotation.y=0;o.rotation.z=0;});}
+function lever(ch){ch.siege=null;ch.body.position.set(0,0,0);ch.body.rotation.set(0,0,0);for(const o of squelette(ch).membres){o.rotation.y=0;o.rotation.z=0;}}
 function cibles(ch,sg,vit){const S=sg.S;let p=S.p,h=S.h,r=S.r;
  /* à l'arrêt en deux-roues : le pied gauche au sol */
  if(S.arret){const k=sg.k===undefined?(sg.k=vit<.6?1:0):sg.k;if(k>0){const sol=[-.34,CHEV,-.08],a=p[0];p=[[lerp(a[0],sol[0],k),lerp(a[1],sol[1],k),lerp(a[2],sol[2],k)],p[1]];h=[h[0]-.05*k,h[1]-.04*k,h[2]];r=lerp(r,Math.min(r,.12),k);}}
  return{h,r,p,m:S.m,toit:S.toit};}
 /* installe le personnage à sa place ; faux si ce véhicule n'en a pas pour lui (il reste caché) */
-function installer(ch,v,def,rang){if(ch.group.parent!==v.group)v.group.add(ch.group);G.mouv.os(ch);
+function installer(ch,v,def,rang){if(ch.group.parent!==v.group)v.group.add(ch.group);
  const S=place(v,def,rang),g=ch.group;
  if(!S){if(ch.siege)lever(ch);g.position.set(0,0,0);g.rotation.set(0,0,0);g.visible=false;return false;}
  g.visible=true;const neuf=!ch.siege||ch.siege.v!==v||ch.siege.rang!==rang;
@@ -97,26 +102,30 @@ const solY=(x,z)=>(G.world.isWater(x,z)?0:G.mouv.sol(x,z));
 function finir(ch){const t=ch.trans;if(!t)return;ch.trans=null;ch.marche=null;actifs.delete(ch);if(t.v.porte)fermer(t.v);
  if(t.sens<0)lever(ch);}
 /* départ / arrivée : debout à côté de la place, sur le sol */
-function dehors(ch,v,def,S,x,z){const sq=ch.sq,hj=sq.hy*sq.body.scale.y,l=local(v,x,solY(x,z),z),s=l[0]===0?S.cote:Math.sign(l[0]),bord=def.type==='car'?v.wid/2+.34:def.type==='boat'?v.wid/2+.25:def.type==='kart'?.85:.52;
- const dz=S.C?clamp((S.C.porte[0]+S.C.porte[1])/2,S.h[2]-.35,S.h[2]+.45):S.h[2]+.05,sw=monde(v,[s*bord,0,dz]),g=local(v,sw[0],solY(sw[0],sw[2]),sw[2])[1];
+function dehors(ch,v,def,S,x,z){const hj=squelette(ch).hy*ch.body.scale.y,l=local(v,x,solY(x,z),z),s=l[0]===0?S.cote:Math.sign(l[0]),bateau=def.type==='boat',bord=def.type==='car'?v.wid/2+.34:bateau?v.wid/2-.16:def.type==='kart'?.85:.52;
+ const dz=S.C?clamp((S.C.porte[0]+S.C.porte[1])/2,S.h[2]-.35,S.h[2]+.45):S.h[2]+.05,sw=monde(v,[s*bord,0,dz]),
+ /* en bateau on enjambe le plat-bord : le départ est dessus, pas sur l'eau */
+ g=bateau?.57:local(v,sw[0],solY(sw[0],sw[2]),sw[2])[1];
  return{s,h:[s*bord,g+hj-.015,dz],p:[[s*bord-.11,g+CHEV,dz],[s*bord+.11,g+CHEV,dz]]};}
-function entrer(ch,v,def,depuis){if(!ch.siege||!ch.sq)return;const S=ch.siege.S;finir(ch);if(def.type==='boat'&&!depuis)return;
+function entrer(ch,v,def,depuis){if(!ch.siege)return;const S=ch.siege.S;finir(ch);if(def.type==='boat'&&!depuis)return;
  const D=dehors(ch,v,def,S,depuis.x,depuis.z),d=local(v,depuis.x,depuis.y||solY(depuis.x,depuis.z),depuis.z);
  /* on part de là où l'on était, sans que ce soit trop loin */
  const ex=clamp(d[0]-D.h[0],-1.2,1.2),ez=clamp(d[2]-D.h[2],-1.2,1.2);ch.trans={sens:1,t:0,v,def,D,ex,ez};actifs.add(ch);image(ch,0);}
-function sortir(ch,v,def,rang,vers_){const S=place(v,def,rang);G.mouv.os(ch);if(!S||!ch.sq||!v.group.parent)return;finir(ch);
+function sortir(ch,v,def,rang,vers_){const S=place(v,def,rang);if(!S||!v.group.parent)return;finir(ch);
  const D=dehors(ch,v,def,S,vers_.x,vers_.z);ch.trans={sens:-1,t:0,v,def,S,D,vers:vers_};actifs.add(ch);}
 /* k : 0 debout dehors, 1 assis */
 function melange(t,S,k,ex,ez){const D=t.D,type=t.def.type,car=type==='car',deux=type==='moto'||type==='scooter',bat=type==='boat';
  const m=entre(k,.18,.85),h=[lerp(D.h[0],S.h[0],m)+ex,lerp(D.h[1],S.h[1],car?entre(k,.15,.65):m),lerp(D.h[2],S.h[2],m)+ez];
  const arc=Math.sin(Math.PI*clamp((k-.15)/.75,0,1));
- if(deux)h[1]+=.13*arc;if(bat)h[1]+=.26*arc;
+ if(deux)h[1]+=.13*arc;if(bat)h[1]+=.08*arc;
  /* on baisse la tête sous le toit, on se penche pour enjamber */
  const r=lerp(0,S.r,entre(k,.3,.9))+(car?.62:deux?.22:.3)*arc;
  const pied=i=>{const premier=(i?1:-1)!==D.s,u=premier?entre(k,.2,.58):entre(k,.45,.88),a=[D.p[i][0]+ex,D.p[i][1],D.p[i][2]+ez],b=S.p[i],w=Math.sin(Math.PI*u);
   const q=[lerp(a[0],b[0],u),lerp(a[1],b[1],u),lerp(a[2],b[2],u)];
-  if(deux&&premier){/* la jambe passe par-dessus l'arrière de la selle */q[1]+=w*(1.08-Math.max(a[1],b[1]));q[2]-=w*.55;}else q[1]+=w*(car?Math.max(.14,(S.C?S.C.y0+.26:.4)-Math.max(a[1],b[1])):bat?.62:.16);return q;};
- return{h,r,p:[pied(0),pied(1)],m:S.m,wm:entre(k,.6,.95),toit:k>.92?S.toit:0};}
+  if(deux&&premier){/* la jambe passe par-dessus l'arrière de la selle */q[1]+=w*(1.08-Math.max(a[1],b[1]));q[2]-=w*.55;}else q[1]+=w*(car?Math.max(.14,(S.C?S.C.y0+.26:.4)-Math.max(a[1],b[1])):bat?.2:.16);return q;};
+ /* les bras pendent tant qu'on est debout, puis vont au volant, au guidon ou sur les cuisses */
+ const j=entre(k,.5,.92),mains=[0,1].map(i=>{const s=i?1:-1,a=[h[0]+s*.25,h[1]-.06+.1*arc,h[2]+.03],b=S.m?S.m[i]:[h[0]+s*.13,h[1]+.13,h[2]+.24];return a.map((v,n)=>lerp(v,b[n],j));});
+ return{h,r,p:[pied(0),pied(1)],m:mains,toit:k>.92?S.toit:0};}
 function image(ch,dt){const t=ch.trans;if(!t)return;const v=t.v,def=t.def;
  if(!v.group.parent||ch.rag||!ch.group.parent||(t.sens>0&&(!ch.siege||ch.siege.v!==v||ch.group.parent!==v.group))){finir(ch);return;}
  t.t+=dt;const dur=def.type==='car'?DUR+.1:DUR,u=t.t/dur;
@@ -132,7 +141,7 @@ function image(ch,dt){const t=ch.trans;if(!t)return;const v=t.v,def=t.def;
  g.position.set(lx,ly,lz);g.rotation.set(0,la,0);
  /* à l'arrivée, les hauteurs se comptent depuis le sol où l'on se tient */
  const off=(t.D.p[0][1]-CHEV)*(1-arr),rel=p=>[p[0]-h[0],p[1]-off,p[2]-h[2]],hy=h[1]-off;
- poser(ch,{h:[0,hy,0],r:q.r,p:q.p.map(rel),m:q.m&&q.wm>.05?q.m.map(rel):[[-.24,hy-.1,.05],[.24,hy-.1,.05]],wm:q.m&&q.wm>.05?q.wm:1});}
+ poser(ch,{h:[0,hy,0],r:q.r,p:q.p.map(rel),m:q.m.map(p=>rel(p))});}
 /* après le jeu et le mouvement, à chaque image */
 function apres(dt){for(const ch of[...actifs])image(ch,dt);
  const gm=G.game;if(!gm||!gm.scene)return;const P=gm.P,vitesse=(sg,c)=>{const t=sg.def.type;if(t!=='moto'&&t!=='scooter')return;sg.k=clamp((sg.k===undefined?1:sg.k)+(Math.abs(c.speed||0)<.6?dt*5:-dt*5),0,1);};
