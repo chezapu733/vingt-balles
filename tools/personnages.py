@@ -105,6 +105,7 @@ class Human:
         tr[2]=-cz
         f=lambda p:(p+tr)*k+np.array([0,.022,0])
         self.V=f(V); self.P={n:f(p) for n,p in P.items()}; self.k=k
+        self.proportions()
         self.faces=GF['body']
         self._bvh=None
         P=self.P
@@ -113,6 +114,36 @@ class Human:
         self.y_hip=(P['upper-leg1'][1]+P['upper-leg-1'][1])/2; self.y_kn=(P['knee1'][1]+P['knee-1'][1])/2; self.y_an=(P['ankle1'][1]+P['ankle-1'][1])/2
         self.sx=abs(P['shoulder1'][0]); self.hx=abs(P['upper-leg1'][0])
         self.waist=self.y_hip+.085
+    def proportions(self):
+        """retouche des proportions : tête un peu plus petite, épaules plus larges, jambes plus longues,
+        mains à la taille du visage ; les pivots suivent"""
+        P=self.P; male=self.g=='m'
+        yn=P['neck'][1]; ncz=P['neck'][2]; ysh=(P['shoulder1'][1]+P['shoulder-1'][1])/2
+        yhip=(P['upper-leg1'][1]+P['upper-leg-1'][1])/2; sx=abs(P['shoulder1'][0])
+        W={1:P['hand1'].copy(),-1:P['hand-1'].copy()}
+        d=(.055 if male else .022)*sx; leg=1.028
+        def warp(p,arm):
+            x,y,z=p
+            # mains
+            if arm>.5:
+                w=W[1 if x>0 else -1]; k=1+.09*smooth(w[1]+.025,w[1]-.035,y)
+                x,y,z=w[0]+(x-w[0])*k,w[1]+(y-w[1])*k,w[2]+(z-w[2])*k
+            # tête
+            h=smooth(yn-.03,yn+.08,y)*(1-arm)
+            if h>0:
+                k=1-.05*h; x*=k; y=yn+(y-yn)*k; z=ncz+(z-ncz)*k
+            # épaules
+            wy=smooth(yhip+.08,ysh-.10,y)*(1-smooth(yn-.04,yn+.03,y))
+            t=wy*min(abs(x),sx)/sx*d
+            x+=math.copysign(arm*d+(1-arm)*t,x) if abs(x)>1e-6 else 0
+            # jambes
+            if y<yhip: y*=leg
+            elif y<yn: y=lerp(yhip*leg,yn,(y-yhip)/(yn-yhip))
+            return np.array([x,y,z])
+        arm=np.clip(W10[:,2:6].sum(1),0,1)
+        self.V=np.array([warp(v,a) for v,a in zip(self.V,arm)])
+        for n in list(P):
+            P[n]=warp(P[n],1.0 if n.startswith(('shoulder','elbow','hand')) else 0.0)
     def bvh(self):
         if self._bvh is None: self._bvh=BVHTree.FromPolygons([Vector(v) for v in self.V],self.faces)
         return self._bvh
@@ -184,6 +215,15 @@ class Piece:
                 if len(out)>=3: F.append(out)
         q=Piece.compact(np.array(V),F,np.array(W))
         bm=q.bm(); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1.5e-3); return Piece.frombm(bm)
+    def refine(self,pred,times=1):
+        """subdivise les arêtes dont le milieu vérifie pred : découpes nettes"""
+        q=self
+        for _ in range(times):
+            bm=q.bm(); bmesh.ops.triangulate(bm,faces=bm.faces)
+            E=[e for e in bm.edges if pred((e.verts[0].co+e.verts[1].co)/2)]
+            if E: bmesh.ops.subdivide_edges(bm,edges=E,cuts=1,use_grid_fill=True)
+            bmesh.ops.triangulate(bm,faces=bm.faces); q=Piece.frombm(bm)
+        return q
     def above(self,y): return self.cut((0,y,0),(0,-1,0))      # ne garde que ce qui est au-dessus de y
     def below(self,y): return self.cut((0,y,0),(0,1,0))
     def __add__(self,o):
@@ -351,6 +391,11 @@ def landmarks(H,p):
     for y,t in ext:
         if t=='min' and y_nose-.048<y<y_nose-.02:
             if slit is None or front(0,y)<front(0,slit): slit=y
+    # de préférence le premier creux sous la lèvre haute (le pli du menton est parfois plus profond)
+    haute=False
+    for y,t in ext:
+        if t=='max' and y<y_nose-.012: haute=True
+        elif t=='min' and haute and y>y_nose-.048: slit=y; break
     if slit is None: slit=y_nose-.033
     return {'eye_y':eye[1],'eye_x':ex,'eye_z':eye[2],'slit':slit,'nose_y':y_nose,'ext':ext,'front':front,'bvh':bvh}
 
@@ -358,24 +403,27 @@ def eyeballs(H):
     out={}
     for sx,n in((1,'helper-l-eye'),(-1,'helper-r-eye')):
         V=H.V[GV[n]]; c=(V.max(0)+V.min(0))/2; r=(V.max(0)-V.min(0))[0]/2*1.0
-        def cap(a0,a1,rr,seg=10):
+        def cap(a0,a1,rr,seg=14):
             rows=[]
             for a in(a1,a0) if a0 else (a1,):
                 rows.append([Vector((c[0]+rr*math.sin(a)*math.cos(i*TAU/seg),c[1]+rr*math.sin(a)*math.sin(i*TAU/seg),c[2]+rr*math.cos(a))) for i in range(seg)])
             if a0: return fix_normals(grid(rows,closed=True,bone=1))
             V_=rows[0]+[Vector((c[0],c[1],c[2]+rr))]
             return mk(V_,[[i,(i+1)%seg,seg] for i in range(seg)],bone=1)
-        rows=[[Vector((c[0]+r*math.sin(a)*math.cos(i*TAU/10),c[1]+r*math.sin(a)*math.sin(i*TAU/10),c[2]+r*math.cos(a))) for i in range(10)] for a in(1.45,.95,.54)]
+        rows=[[Vector((c[0]+r*math.sin(a)*math.cos(i*TAU/10),c[1]+r*math.sin(a)*math.sin(i*TAU/10),c[2]+r*math.cos(a))) for i in range(14)] for a in(1.45,.95,.54)]
         for m,q in(('white',grid(rows,closed=True,bone=1)),('iris',cap(.21,.54,r*1.002)),('black',cap(0,.21,r*1.006))):
             out.setdefault(m,[]).append(q)
-        g=(c[0]+r*.2,c[1]+r*.25,c[2]+r*1.02); s_=r*.09
-        out.setdefault('white',[]).append(mk([(g[0]-s_,g[1],g[2]),(g[0],g[1]-s_,g[2]),(g[0]+s_,g[1],g[2]),(g[0],g[1]+s_,g[2])],[[0,1,2,3]],bone=1))
     return {m:sum(l[1:],l[0]) if len(l)==1 else merge(l) for m,l in out.items()}
 def merge(l):
     V=np.vstack([p.V for p in l]); W=np.vstack([p.W for p in l]); F=[]; n=0
     for p in l: F+=[[n+i for i in f] for f in p.F]; n+=len(p.V)
     return Piece(V,F,W)
 
+def face_pts(H,L):
+    """[x,y,z,rayon de l'œil droit (x>0), hauteur et avant de la bouche] pour les expressions du jeu"""
+    V=H.V[GV['helper-l-eye']]; c=(V.max(0)+V.min(0))/2; r=(V.max(0)-V.min(0))[0]/2
+    z=max(L['front'](0,L['slit']+.005),L['front'](0,L['slit']-.005))
+    return [round(float(a),4) for a in(abs(c[0]),c[1],c[2],r,L['slit'],z)]
 # ---------- visage peint (atlas) ----------
 AW,AH,CELL=1024,512,256
 ATLAS=np.zeros((AH,AW,3),np.uint8); ATLAS[:,:,2]=255
@@ -475,7 +523,7 @@ def head_uv(V,inf):
 def q16(v,s): return max(-32767,min(32767,int(round(v*s))))
 def b64(f,L): return base64.b64encode(struct.pack('<%d%s'%(len(L),f),*L)).decode()
 TRIS={}
-def export(groups,occl,uvf=None,aok=.62,tag=None,recalc=False,sharp=62):
+def export(groups,occl,uvf=None,aok=.62,tag=None,recalc=False,sharp=80):
     """groups : {matériau:Piece} ; occl : BVH servant à l'occlusion ambiante"""
     out={}
     for m,p in groups.items():
@@ -580,8 +628,25 @@ def body_parts(bid,H):
                 for i,n in enumerate(N_):
                     x,y,z=V[i]
                     if ysh-.24<y<ysh-.05 and z>0 and abs(x)<H.sx*.8 and n: q.V[i]=V[i]*.4+V[n].mean(0)*.6; q.V[i][2]=max(q.V[i][2],V[i][2]-.004)
+            # pointes effacées : lissage franc de la poitrine, puis le tissu est redécollé
+            zone=[i for i,(x,y,z) in enumerate(q.V) if ysh-.22<y<ysh-.07 and z>0 and abs(x)<H.sx*.8]
+            for _ in range(14):
+                V=q.V.copy()
+                for i in zone:
+                    if N_[i]: q.V[i]=V[i]*.4+V[N_[i]].mean(0)*.6
+            for i in zone: q.V[i][2]+=.007*smooth(H.sx*.8,H.sx*.4,abs(q.V[i][0]))
     tee.decimate(900); long.decimate(1100)
-    tee=neckline(tee,.012); long=neckline(long,.016)
+    if not male:
+        for q in(tee,long):                # sommets saillants de la poitrine rabotés après décimation
+            N_=q.neighbors()
+            for _ in range(3):
+                V=q.V.copy()
+                for i,(x,y,z) in enumerate(V):
+                    if ysh-.22<y<ysh-.06 and z>.03 and abs(x)<H.sx*.85 and N_[i]:
+                        m_=V[N_[i]].mean(0)[2]
+                        if z>m_: q.V[i][2]=(z+m_)/2+.002
+    nk=lambda drop: (lambda co: co[1]>floor(co[2],drop)-.018 and co[1]<yn+.08 and abs(math.hypot(co[0],co[2]-ncz)-.072)<.017)
+    tee=neckline(tee.refine(nk(.012)),.012); long=neckline(long.refine(nk(.016)),.016)
     # peau des avant-bras (manches courtes) et mains
     fore=arms.below(sleeve+.035).above(ywr-.012)
     fore.decimate(300)
@@ -647,7 +712,7 @@ def body_parts(bid,H):
         x0,x1=V[:,0].min(),V[:,0].max(); z0,z1=V[:,2].min(),V[:,2].max()
         xm=(x0+x1)/2; w=(x1-x0)/2+.002; heel=z0-.006; toe=z1+.006
         L=toe-heel
-        def sec(z,wk,y0,y1,e=2.6,seg=10,xm=xm):
+        def sec(z,wk,y0,y1,e=2.6,seg=14,xm=xm):
             cy=(y0+y1)/2; ry=(y1-y0)/2
             return [Vector((xm+w*wk*math.copysign(abs(math.sin(a))**(2/e),math.sin(a)),cy+ry*math.copysign(abs(math.cos(a))**(2/e),math.cos(a)),z)) for a in(i*TAU/seg for i in range(seg))]
         S=lambda t: heel+L*t
@@ -657,7 +722,8 @@ def body_parts(bid,H):
                  sec(S(.72),1.02,.022,.070),sec(S(.86),.95,.022,.060),sec(S(.955),.66,.026,.050),sec(S(.99),.30,.030,.042)],bone=bone)
         sole=loft([sec(S(-.005),.55,0,.030,4),sec(S(.04),.95,0,.030,4),sec(S(.3),.98,0,.028,4),sec(S(.6),1.04,0,.028,4),sec(S(.86),1.08,.002,.028,4),sec(S(.97),.78,.006,.030,4),sec(S(1.01),.36,.012,.030,4)],bone=bone)
         laces=[tube([(xm-w*.5,yy-.008,S(t)),(xm,yy+.003,S(t)),(xm+w*.5,yy-.008,S(t))],.0035,3,bone=bone) for t,yy in((.46,ya-.03),(.58,.090))]
-        shoes.setdefault('shoes',[]).append(up); shoes.setdefault('sole',[]).append(merge([sole]+laces))
+        eyelets=[ell((xm+w*.52*q,yy-.008,S(t)),(.0045,.0045,.0045),5,3,bone=bone) for q in(-1,1) for t,yy in((.46,ya-.03),(.58,.090))]
+        shoes.setdefault('shoes',[]).append(up); shoes.setdefault('sole',[]).append(merge([sole]+laces)); shoes.setdefault('metal',[]).append(merge(eyelets))
     shoes={m:merge(l) for m,l in shoes.items()}
     # --- ceinture, bord des vêtements
     def band(p,yy,h=.028,off=.006,name=None):
@@ -713,16 +779,18 @@ def body_parts(bid,H):
             out+=[P_(lerp(x,x2,i/n),lerp(y,y2,i/n),bvh,o) for i in range(n)]
         out.append(P_(pts[-1][0],pts[-1][1],bvh,o)); return out
     def collar(p,drop,rad,off=.0):
-        """bord-côte le long de l'encolure"""
-        bvh=bvh_of([p]); pts=[]
-        for i in range(17):
-            a=i*TAU/16; d=Vector((math.sin(a),0,math.cos(a))); r=.072
-            y=floor(ncz+d.z*r,drop)
-            h=bvh.ray_cast(Vector((0,y-.01,ncz))+d*.3,-d,.3)
-            if h[0]: r=clamp(math.hypot(h[0].x,h[0].z-ncz),.05,.092)
-            y=floor(ncz+d.z*r,drop)
-            pts.append((d.x*(r+off),y,ncz+d.z*(r+off)))
-        return tube(pts,rad,4,cap0=False,cap1=False,bone=0)
+        """bord-côte posé sur le vrai bord de l'encolure"""
+        E=[p.V[i] for i in p.boundary() if p.V[i][1]>yn-.17 and math.hypot(p.V[i][0],p.V[i][2]-ncz)<.115]
+        N=28; R=[None]*N; Yb=[None]*N
+        A=[(math.atan2(v[0],v[2]-ncz)%TAU,math.hypot(v[0],v[2]-ncz),v[1]) for v in E]
+        for i in range(N):
+            a=i*TAU/N; near=[(r,y) for t,r,y in A if abs((t-a+PI)%TAU-PI)<TAU/N*.75]
+            if not near: near=[min(((abs((t-a+PI)%TAU-PI),(r,y)) for t,r,y in A))[1]]
+            R[i]=sum(q[0] for q in near)/len(near); Yb[i]=sum(q[1] for q in near)/len(near)
+        for _ in range(3):
+            R=[(R[i-1]+2*R[i]+R[(i+1)%N])/4 for i in range(N)]; Yb=[(Yb[i-1]+2*Yb[i]+Yb[(i+1)%N])/4 for i in range(N)]
+        pts=[(math.sin(i*TAU/N)*(R[i]+off),Yb[i],ncz+math.cos(i*TAU/N)*(R[i]+off)) for i in range(N)]
+        return tube(pts+pts[:1],rad*1.15,6,cap0=False,cap1=False,bone=0)
     deco={}
     deco['tee']={'topD':collar(tee,.014,.006)}
     ex=lambda x: x*K
@@ -741,10 +809,12 @@ def body_parts(bid,H):
                       tube(line([(ex(-.10),hem+.05),(ex(-.092),hem+.09),(ex(-.052),hem+.16),(ex(.052),hem+.16),(ex(.092),hem+.09),(ex(.10),hem+.05)],lbvh,.004,3),.004,3),
                       band(long,hem+.02,.042,.006)]),
         'shirt':merge([tube(line([(s*.028,yn-.06),(s*.034,yn-.14),(s*.038,yn-.22)],lbvh,.010),.0036,5) for s in(-1,1)])}
-    deco['jacket']={'shirt':patch(fine([(hem+.012,-.040,.040),(Y(1.17),-.038,.038),(Y(1.28),-.046,.046),(Y(1.40),-.052,.052),(Y(1.49),-.040,.040)]),lbvh),
-        'topD':merge([tube(line([(s*.043,hem+.012),(s*.041,Y(1.16)),(s*.050,Y(1.29)),(s*.056,Y(1.40)),(s*.043,Y(1.49))],lbvh,.006),.0085,5,flat=.55) for s in(-1,1)]+
-                     [tube(line([(s*.045,yn-.045),(s*.070,Y(1.455)),(s*.083,Y(1.425))],lbvh,.004),[.006]+[.012]*7+[.004],5,flat=.25) for s in(-1,1)]+[band(long,hem+.018,.036,.004)]),
-        'dark':merge([patch([(Y(1.09),s*.075,s*.125),(Y(1.104),s*.075,s*.125)],lbvh,.006,3) for s in(-1,1)])}
+    deco['jacket']={'shirt':patch(fine([(hem+.012,-.040,.040),(Y(1.17),-.038,.038),(Y(1.28),-.046,.046),(Y(1.40),-.052,.052),(Y(1.455),-.040,.040)]),lbvh),
+        'topD':merge([tube(line([(s*.043,hem+.012),(s*.041,Y(1.16)),(s*.050,Y(1.29)),(s*.056,Y(1.40)),(s*.043,Y(1.455))],lbvh,.006),.0085,5,flat=.55) for s in(-1,1)]+
+                     [tube(line([(s*.046,Y(1.455)),(s*.068,Y(1.43)),(s*.080,Y(1.40))],lbvh,.004),[.006]+[.012]*7+[.004],5,flat=.25) for s in(-1,1)]+[band(long,hem+.018,.036,.004)]),
+        'dark':merge([patch([(Y(1.09),s*.075,s*.125),(Y(1.104),s*.075,s*.125)],lbvh,.006,3) for s in(-1,1)]),
+        'top':collar(long,.016,.007),
+        'metal':merge([tube(line([(.036,hem+.015),(.034,Y(1.16)),(.043,Y(1.29)),(.049,Y(1.38))],lbvh,.010),.0026,4),box(P_(.049,Y(1.36),lbvh,.014),(.008,.02,.004),.0015)])}
     # --- sac à dos
     yb=ysh-.04
     zk=Zb(0,yb-.14,lbvh)
@@ -760,9 +830,9 @@ def body_parts(bid,H):
     parts['pants']=E({'pants':pants},occ_long); parts['shorts']=export({'pants':shorts},occ_tee)
     parts['shin']=export({'skin':shin},bvh_of([shorts,shin]),aok=.45)
     parts['skirt']=export({'pants':skirt},bvh_of([skirt,long]),aok=.4)
-    parts['shoes']=export(shoes,bvh_of(list(shoes.values())+[pants]),aok=.4,sharp=45,tag=bid)
+    parts['shoes']=export(shoes,bvh_of(list(shoes.values())+[pants]),aok=.4,sharp=65,tag=bid)
     parts['belt']=export(belt,None)
-    for k,v in deco.items(): parts['d_'+k]=export(v,bvh_of([long]),aok=.25,sharp=45)
+    for k,v in deco.items(): parts['d_'+k]=export(v,bvh_of([long]),aok=.25,sharp=62)
     parts['bag']=export(bag,bvh_of([long]),aok=.35)
     return parts
 
@@ -952,7 +1022,7 @@ for g in 'mf':
         occ=bvh_of([full])
         piv=H.pivots()
         parts=export(grp,occ,uvf=lambda V,inf=inf: head_uv(V,inf),aok=.42,tag=g+'h'+k,sharp=75)
-        data['heads'][g+k]={'c':[round(float(a),4) for a in c],'r':[round(float(a),4) for a in r],'neck':piv['neck'],'parts':parts}
+        data['heads'][g+k]={'c':[round(float(a),4) for a in c],'r':[round(float(a),4) for a in r],'neck':piv['neck'],'parts':parts,'face':face_pts(H,L)}
         print('tête',g+k,TRIS.get(g+'h'+k),'tri',flush=True)
         if k=='0': refs[g]=(H,full,L,c,r)
 # cheveux et accessoires : sur la tête de référence de chaque sexe, puis ajustés à chaque tête par le jeu
