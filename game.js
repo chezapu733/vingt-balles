@@ -428,7 +428,9 @@ function vivre(dt){
   pose(c,dt);
   if(!Number.isFinite(c.y))c.y=c.def.type==='boat'?-.85:0;
   if(c===P.car||P.ride&&P.ride.veh===c){c.v.group.visible=true;if(!c.v.group.parent)scene.add(c.v.group);}
-  c.v.group.position.set(c.x,c.y,c.z);c.v.group.rotation.y=c.ang;G.vehicles.roll(c.v,c.speed,c===P.car?input.steer||0:0,dt);
+  /* les pneus posés sur la chaussée (au-dessus du sol de jeu de quelques centimètres), sans à-coup sur les bordures */
+  if(c.def.type==='car'){const h=G.mouv.sol(c.x,c.z);c.gy=c.gy===undefined?h:c.gy+(h-c.gy)*Math.min(1,dt*12);}
+  c.v.group.position.set(c.x,c.y+(c.gy||0),c.z);c.v.group.rotation.y=c.ang;G.vehicles.roll(c.v,c.speed,c===P.car?input.steer||0:0,dt);
   if(c.kind!=='player'||copie)c.v.group.visible=dist(c.x,c.z,P.x,P.z)<300;}
  squad();for(const n of[...peds])if(!n.distant)pedUpdate(n,dt);
  if(!invite()){policeUpdate(dt);populate(dt);}}

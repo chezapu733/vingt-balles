@@ -387,25 +387,19 @@ function meubles(ix0,iz0,ix1,iz1){const NOMS=['painted_wooden_bench','metal_tras
 
 let GEO;
 const COULEURS_AUTO=['#c8ccd2','#23262d','#e9e9ec','#8a2b2b','#1f4e8c','#2f6b55','#c9a227','#6b7078'];
-/* téléphone : une voiture à l'arrêt est allégée en regroupant les sommets voisins (même face, même teinte) par petites cases */
-function alleger(L,v0,i0,pas){const cle=new Map(),vers=[],p=[],n=[],c=[],sh=[];
- for(let k=v0;k<L.p.length/3;k++){const a=k*3,nx=L.n[a],ny=L.n[a+1],nz=L.n[a+2],ax=Math.abs(nx),ay=Math.abs(ny),az=Math.abs(nz),face=ax>ay&&ax>az?(nx>0?0:1):ay>az?(ny>0?2:3):(nz>0?4:5),
-   id=Math.round(L.p[a]/pas)+','+Math.round(L.p[a+1]/pas)+','+Math.round(L.p[a+2]/pas)+','+face+','+Math.round(L.c[a]*12)+','+Math.round(L.c[a+1]*12)+','+Math.round(L.c[a+2]*12);
-  let j=cle.get(id);if(j===undefined){j=v0+sh.length;cle.set(id,j);p.push(L.p[a],L.p[a+1],L.p[a+2]);n.push(nx,ny,nz);c.push(L.c[a],L.c[a+1],L.c[a+2]);sh.push(L.s[k]);}vers[k-v0]=j;}
- const tri=[];for(let k=i0;k<L.i.length;k+=3){const a=vers[L.i[k]-v0],b=vers[L.i[k+1]-v0],d=vers[L.i[k+2]-v0];if(a!==b&&b!==d&&a!==d)tri.push(a,b,d);}
- L.p.length=L.n.length=L.c.length=v0*3;L.s.length=v0;L.i.length=i0;
- for(const[src,dst]of[[p,L.p],[n,L.n],[c,L.c],[sh,L.s],[tri,L.i]])for(let k=0;k<src.length;k++)dst.push(src[k]);}
-/* voiture garée : le modèle Blender, fondu dans un seul maillage par quartier */
+/* matière d'un modèle de voiture ([rugosité, métal, vernis]) traduite dans l'attribut « shine » du matériau des autos garées */
+const brillance=(r,m,v)=>m>.9?(r<.2?.65:.3):r<.1?.45:v>.5&&m>.3?.19:r<.6?.07:0;
+/* voiture garée : le modèle Blender allégé, fondu dans un seul maillage par quartier */
 function garee(x,z,ang,F,modele,teinte){const c=chunk(x,z),id=modele||['puce','puce','ampere','ampere','bison','cargo','fauve','raijin'][F()*8|0],coul=teinte||COULEURS_AUTO[F()*COULEURS_AUTO.length|0];
  {const s=Math.sin(ang),k=Math.cos(ang),r=[];for(const[u,v]of[[-1,-2.2],[1,-2.2],[1,2.2],[-1,2.2]])r.push(x+k*u+s*v,z-s*u+k*v);addPoly([r],1.4,'garee');}
- if(!G.MODELS||!G.MODELS[id])return;const v=G.vehicles.make({id,type:'car',color:coul,name:'',shape:{l:4.2,w:1.85,h:.7,cab:[-.3,2.1,.65]}},coul);
+ if(!G.MODELS||!G.MODELS[id])return;const v=G.vehicles.make({id,type:'car',color:coul,name:'',shape:{l:4.2,w:1.85,h:.7,cab:[-.3,2.1,.65]}},coul,true);
  const g=v.group;g.position.set(x,.08,z);g.rotation.y=ang;g.updateMatrixWorld(true);const L=c.voit||(c.voit={p:[],n:[],c:[],s:[],i:[]}),P=new T.Vector3(),N=new T.Matrix3(),v0=L.p.length/3,i0=L.i.length,niv=G.qualite.niveau;
  /* on garde les sommets partagés du modèle (index) : quatre à six fois moins de mémoire qu'en les dépliant */
  g.traverse(o=>{const geo=o.isMesh&&o.geometry,vitre=geo&&o.material.transparent&&o.material.opacity>.3&&o.material.roughness<.2;if(!geo||(!geo.attributes.color&&!vitre)||!geo.attributes.normal||(o.material.transparent&&!o.material.depthWrite&&o.material.roughness>.2))return;
-  const pos=geo.attributes.position,nor=geo.attributes.normal,col_=geo.attributes.color,sh=geo.attributes.shine,ix=geo.index,n0=L.p.length/3;N.getNormalMatrix(o.matrixWorld);
-  for(let i=0;i<pos.count;i++){P.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);L.p.push(P.x,P.y,P.z);P.fromBufferAttribute(nor,i).applyMatrix3(N).normalize();L.n.push(P.x,P.y,P.z);if(vitre){/* vitres d'une voiture à l'arrêt : sombres et lisses, fondues avec la carrosserie */L.c.push(.02,.028,.042);L.s.push(.45);}else{L.c.push(col_.getX(i),col_.getY(i),col_.getZ(i));L.s.push(sh?sh.getX(i):.12);}}
+  const pos=geo.attributes.position,nor=geo.attributes.normal,col_=geo.attributes.color,sh=geo.attributes.shine,pb=geo.attributes.pbr,ix=geo.index,n0=L.p.length/3;N.getNormalMatrix(o.matrixWorld);
+  for(let i=0;i<pos.count;i++){P.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);L.p.push(P.x,P.y,P.z);P.fromBufferAttribute(nor,i).applyMatrix3(N).normalize();L.n.push(P.x,P.y,P.z);if(vitre){/* vitres d'une voiture à l'arrêt : sombres et lisses, fondues avec la carrosserie */L.c.push(.02,.028,.042);L.s.push(.45);}else{L.c.push(col_.getX(i),col_.getY(i),col_.getZ(i));L.s.push(sh?sh.getX(i):pb?brillance(pb.getX(i),pb.getY(i),pb.getZ(i)):.12);}}
   const nb=ix?ix.count:pos.count;for(let k=0;k<nb;k++)L.i.push(n0+(ix?ix.getX(k):k));});
- if(niv!=='high')alleger(L,v0,i0,niv==='mid'?.11:.16);for(let k=v0*3;k<L.p.length;k+=3)L.p[k+1]+=CA.dy(L.p[k],L.p[k+2]);}
+ for(let k=v0*3;k<L.p.length;k+=3)L.p[k+1]+=CA.dy(L.p[k],L.p[k+2]);}
 /* les maillages fixes de la ville pèsent lourd : normales sur 4 octets, couleurs sur 6 au lieu de 12 chacune */
 function serrer(g){const a=g.attributes;
  if(a.normal&&a.normal.array instanceof Float32Array){const s=a.normal.array,n=a.normal.count,d=new Int8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<3;k++)d[i*4+k]=Math.round(clamp(s[i*3+k],-1,1)*127);g.setAttribute('normal',new T.BufferAttribute(d,4,true));}
