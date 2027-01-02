@@ -61,7 +61,7 @@ function sculpter(A,F,haut){
  /* boîte saillante : devant en photo, quatre côtés */
  function boite(x0,y0,x1,y1,d0,d1,c){photo(x0,y0,x1,y1,d1,1,1);
   if(x0>X0+.5)cote(x0,y0,y1,d0,d1,-1,x0,x0+m,.68*c);if(x1<X1-.5)cote(x1,y0,y1,d0,d1,1,x1-m,x1,.68*c);
-  dessus(x0,x1,y0,d0,d1,y0,y0+m,1.04*c);dessous(x0,x1,y1,d0,d1,y1-m,y1,.48*c);}
+  if(A.Y(y0)<5)dessus(x0,x1,y0,d0,d1,y0,y0+m,1.04*c);dessous(x0,x1,y1,d0,d1,y1-m,y1,.48*c);}
  /* ombre de contact peinte sous une saillie */
  const ombre=(x0,x1,y,dy,force)=>{if(dy>1&&y<bas-2)photo(x0,y,x1,Math.min(bas,y+dy),.007,force,1);};
 
@@ -88,16 +88,16 @@ function sculpter(A,F,haut){
    /* encadrement : anneau en avant du mur */
    if(fd){photo(x0,y0,x1,o.y0,fd,1.03,1.03);photo(x0,o.y1,x1,y1,fd,1.03,1.03);photo(x0,o.y0,o.x0,o.y1,fd,1.03,1.03);photo(o.x1,o.y0,x1,o.y1,fd,1.03,1.03);
     if(x0>X0+.5)cote(x0,y0,y1,0,fd,-1,x0,x0+m,.66);if(x1<X1-.5)cote(x1,y0,y1,0,fd,1,x1-m,x1,.66);
-    dessus(x0,x1,y0,0,fd,y0,y0+3,1.05);dessous(x0,x1,y1,0,fd,y1-3,y1,.5);}
+    if(A.Y(y0)<5)dessus(x0,x1,y0,0,fd,y0,y0+3,1.05);dessous(x0,x1,y1,0,fd,y1-3,y1,.5);}
    /* tableaux, du fond à la face de l'encadrement */
    cote(o.x0,o.y0,o.y1,-r,fd,1,o.x0-m,o.x0,.55);cote(o.x1,o.y0,o.y1,-r,fd,-1,o.x1,o.x1+m,.68);
    dessous(o.x0,o.x1,o.y0,-r,fd,o.y0-m,o.y0,.42);dessus(o.x0,o.x1,o.y1,-r,fd,o.y1,o.y1+m,.88);
    /* le fond : vitrage ou vantail, assombri sous le linteau */
-   const ym=o.y0+Math.min((o.y1-o.y0)*.35,.5*ppm);photo(o.x0,o.y0,o.x1,ym,-r,bois?.7:.55,bois?.95:.9);photo(o.x0,ym,o.x1,o.y1,-r,bois?.95:.9,1);
+   photo(o.x0,o.y0,o.x1,o.y1,-r,bois?.75:.6,1);
    /* appui saillant sous les fenêtres */
    if((c==='f'||c==='h')&&y1<bas-6&&!miroir((x0+x1)/2,y1+2)){const a=Math.max(X0,x0-3),b=Math.min(X1,x1+3);boite(a,y1-1,b,y1+.14*ppm,0,.14,1.02);ombre(a,b,y1+.14*ppm,.2*ppm,.68);}}
   else if(c==='a'){ /* arcade creusée : cintre, voûte, fond en retrait */
-   const r=CREUX.a,rise=Math.min(w/2*(e.x1-e.x0>0?1:1),ht*.36),ys=y0+rise,n=8,X=i=>x0+w*i/n,C=i=>{const t=i/n*2-1;return ys-rise*Math.sqrt(Math.max(0,1-t*t));};
+   const r=CREUX.a,rise=Math.min(w/2,ht*.36),ys=y0+rise,n=6,X=i=>x0+w*i/n,C=i=>{const t=i/n*2-1;return ys-rise*Math.sqrt(Math.max(0,1-t*t));};
    for(let i=0;i<n;i++){const a=X(i),b=X(i+1),ca=C(i),cb=C(i+1),ma=(a+b)/2;
     /* écoinçon au nu du mur */
     face([[a,ca,0,ua(a),va(ca),1],[b,cb,0,ua(b),va(cb),1],[b,y0,0,ua(b),va(y0),1],[a,y0,0,ua(a),va(y0),1]],N);
@@ -137,10 +137,10 @@ function gardeCorps(A,{c,x0,y0,x1,y1}){
  const{k,face,ua,va,N,GA,DR,HAUT,BAS,ppm,Y}=A,plein=c==='b',prof=!plein?.11:Y(y1)<2.7?.36:.58,
   yf=plein?y1-.05*ppm:y1,yr=Math.min(y0+.06*ppm,yf-.8*ppm),e=.015/k,nul=[-1,-1];
  const q=(P,n)=>face(P.map(([px,py,d])=>[px,py,d,nul[0],nul[1],1]),n,FER);
- const barre=(px,a,b,d)=>{q([[px-e,b,d],[px+e,b,d],[px+e,a,d],[px-e,a,d]],N);q([[px+e,b,d],[px-e,b,d],[px-e,a,d],[px+e,a,d]],[-N[0],0,-N[2]]);};
- const lisse=(y,ep,d)=>{const h=ep*ppm;q([[x0,y+h,d],[x1,y+h,d],[x1,y,d],[x0,y,d]],N);q([[x0,y,d],[x1,y,d],[x1,y,d-.04],[x0,y,d-.04]],HAUT);q([[x0,y+h,d-.04],[x1,y+h,d-.04],[x1,y+h,d],[x0,y+h,d]],BAS);
-  q([[x1,y+h,d-.04],[x0,y+h,d-.04],[x0,y,d-.04],[x1,y,d-.04]],[-N[0],0,-N[2]]);};
- const d=prof-.025,n=Math.max(3,Math.round((x1-x0)*k/.14));
+ const barre=(px,a,b,d)=>q([[px-e,b,d],[px+e,b,d],[px+e,a,d],[px-e,a,d]],N);
+ const lisse=(y,ep,d)=>{const h=ep*ppm;q([[x0,y+h,d],[x1,y+h,d],[x1,y,d],[x0,y,d]],N);if(Y(y)<5)q([[x0,y,d],[x1,y,d],[x1,y,d-.04],[x0,y,d-.04]],HAUT);q([[x0,y+h,d-.04],[x1,y+h,d-.04],[x1,y+h,d],[x0,y+h,d]],BAS);
+  };
+ const d=prof-.025,n=Math.max(3,Math.round((x1-x0)*k/.17));
  lisse(yr,.055,d);lisse(yr+.16*ppm,.025,d);lisse(yf-.1*ppm,.03,d);
  for(let i=0;i<=n;i++)barre(x0+e+(x1-x0-2*e)*i/n,yr,yf,d-.012);
  /* retours sur les côtés */
