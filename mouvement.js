@@ -119,7 +119,7 @@ function franchir(P){const o=devant(P);if(!o||o.h>3.6)return null;const w=W(),{d
   const[x,z]=pt(D);y1=w.ground(x,z,top-.6);
   let ok=libre(D,y1,.3)&&!w.isWater(x,z)&&y1<top-.15;for(let d=0;ok&&d<=D;d+=.2)ok=libre(d,top,.18);
   if(ok){const type=h<=.7?'saut':h<=1.35?'passe':'escalade';G.audio.play('jump');return{mv:type,t:0,u:0,d:0,x:P.x,z:P.z,y:P.y,fx,fz,d0,d1,h,D,y1,passe:true,dur:type==='saut'?.62:type==='passe'?.9:2.1};}}
- if(h>1.15){const d=d0+.42;if(!libre(d,top,.2))return null;G.audio.play('jump');return{mv:'escalade',t:0,u:0,d:0,x:P.x,z:P.z,y:P.y,fx,fz,d0,d1,h,D:d,y1:top,passe:false,dur:1.75};}
+ if(h>1.15){const d=d0+.42,[x,z]=pt(d);if(!libre(d,top,.2)||w.ground(x,z,top+.1)<top-.1)return null;/* il faut de quoi se tenir dessus */G.audio.play('jump');return{mv:'escalade',t:0,u:0,d:0,x:P.x,z:P.z,y:P.y,fx,fz,d0,d1,h,D:d,y1:top,passe:false,dur:1.75};}
  return null;}
 /* avance le franchissement : place le joueur ; les os sont calés ensuite (apres) */
 function avancer(P,ch,dt){const k=P.climb;k.t+=dt;const u=clamp(k.t/k.dur,0,1),{d0,d1,h,D}=k;let d,y;

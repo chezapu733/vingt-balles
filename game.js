@@ -172,7 +172,7 @@ function exitCar(silent){const c=P.car;if(!c){if(P.ride)descendre(silent);return
  if(c.def.type==='boat'){/* à quai si possible */for(let r=1.5;r<9;r+=1){let found=false;for(let k=0;k<12;k++){const u=c.x+Math.cos(k*.524)*r,w=c.z+Math.sin(k*.524)*r;if(!WD().isWater(u,w)){x=u;z=w;found=true;break;}}if(found)break;}}
  P.car=null;P.mode='foot';c.speed=0;c.vx=c.vz=0;c.kind=c.owned?'parked':'parked';c.free=true;scene.add(meCh.group);meCh.group.visible=true;meCh.shadow.visible=true;P.x=x;P.z=z;P.y=0;P.vy=0;meCh.lean=0;meCh.stop();if(!silent){G.audio.play('door');meCh.play('reach');}G.story.emit('exit',c);if(invite())G.monde.laisse(c);}
 /* passager du véhicule d'un autre joueur : il conduit, on suit */
-function monter(id){if(P.car||P.ride||P.dead||P.climb)return;const veh=G.monde.vehicule(id);if(!veh)return;
+function monter(id){if(P.car||P.ride||P.dead||P.climb||P.rag)return;const veh=G.monde.vehicule(id);if(!veh)return;
  P.ride={id,veh};P.mode='pass';P.emote=null;P.pending=null;P.punch=0;P.vy=0;meCh.stop();meCh.lean=0;meCh.shadow.visible=false;G.monde.moiAssis(meCh,veh);cam.drag=9;cam.yaw=veh.ang;G.audio.play('door');}
 function descendre(silent){const r=P.ride;if(!r)return;const c=G.monde.vehicule(r.id)||r.veh;P.ride=null;P.mode='foot';const[a,b]=FWD(c.ang);
  /* de l'autre côté que le conducteur */
