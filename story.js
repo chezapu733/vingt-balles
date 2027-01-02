@@ -251,7 +251,7 @@ async function offrirReprise(m){if(cur||nextMain()!==m)return;
 function abort(){if(!cur)return;const m=cur.m;cleanup();cur=null;if(story(m)){S().active='';G.persist();}ui().objective('','');hudT=2;refreshPeople();ui().toast(story(m)?'Mission mise de côté : ton point de reprise est gardé':'Mission abandonnée');}
 async function start(m,opt){const o=opt||{};if(cur){ui().toast('Termine d\'abord la mission en cours');return false;}
  const cp=S().cp[m.id],reprise=!!cp&&!o.reset&&(cp.i>0||o.skip);
- if(!reprise&&m.intro&&!o.skip)await ui().dialog(m.intro);if(cur)return false;
+ if(!reprise&&!o.skip){if(story(m))await G.cine.chapitre(m);if(m.intro)await G.cine.dialogue('intro:'+m.id,m.intro);}if(cur)return false;
  if(reprise){const g=GM();g.setWanted(0);if(g.P.car)g.exitCar(true);g.tp(cp.x,cp.z);ui().banner('REPRISE',m.title,'good');}
  if(m.nuit)GM().state.time=23;
  cur={m,i:reprise?Math.min(cp.i,m.steps.length-1)-1:-1,ents:[],t:0,data:{}};advance(true);return true;}
@@ -273,7 +273,7 @@ async function finish(remote){const m=cur.m;cleanup();cur=null;ui().objective(''
  let saisi=0;if(S().late>0&&S().debt>0){saisi=Math.min(S().debt,Math.round(reward*.25));S().debt-=saisi;}
  S().money+=reward-saisi;if(story(m)&&m.done)m.done();
  G.audio.play('win');GM().celebrate();ui().banner('MISSION RÉUSSIE','+ '+euro(reward-saisi)+(saisi?` · ${euro(saisi)} pour Varga`:''),'good');hudT=4;G.persist();refreshPeople();refreshWorld();
- if(m.outro)await ui().dialog(m.outro);
+ if(m.outro)await G.cine.dialogue('outro:'+m.id,m.outro);
  refreshPeople();const nx=nextMain();if(story(m)&&nx)setTimeout(()=>{G.audio.play('ring');ui().toast(`📱 ${PEOPLE[nx.giver].name} a un truc pour toi`);},3500);}
 
 function addEnt(kind,o,step){cur.ents.push({kind,o,step});return o;}
@@ -281,7 +281,7 @@ function prop(x,z,icon,y){const c=document.createElement('canvas');c.width=c.hei
  const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));sp.scale.set(1.5,1.5,1);sp.position.set(x,y||1.1,z);GM().scene.add(G.relief.suivre(sp));return sp;}
 function setup(s){const p=s.at?pos(s.at):null;
  if(s.lend&&(!partenaire()||cur.role==='A'))lend(s.lend);if(s.t==='follow')lend('zig');if(s.t==='chase')lend('ampere');if(s.t==='pickup')lend('ampere');
- for(const a of s.acteurs||[]){const q=typeof a.at==='string'?devant(PL()[a.at],2.5,0):libre(...a.at),who=PEOPLE[a.id];const n=GM().addPed(q[0],q[1],{role:'story',state:'stand',look:who.look,name:who.name});n.keep=true;n.face=typeof a.at==='string'?PL()[a.at].ang:0;addEnt('ped',n,true);}
+ for(const a of s.acteurs||[]){const q=typeof a.at==='string'?devant(PL()[a.at],2.5,0):libre(...a.at),who=PEOPLE[a.id];const n=GM().addPed(q[0],q[1],{role:'story',state:'stand',look:who.look,name:who.name});n.keep=true;n.qui=a.id;n.face=typeof a.at==='string'?PL()[a.at].ang:0;addEnt('ped',n,true);}
  if(s.t==='pick'){cur.data.items=s.items.map(([x,z])=>({x,z,sp:addEnt('obj',prop(x,z,s.icon||'📦',W().isWater(x,z)?-.2:1.1),true),got:false}));}
  else if(s.t==='chicken'){const q=libre(p[0]+3,p[1]-3),n=GM().addPed(q[0],q[1],{look:G.chars.random(),state:'run',speed:6.1,role:'story'});n.home={x:p[0],z:p[1]};n.keep=true;addEnt('ped',n,true);
    /* le corps humain reste caché : on n'affiche que le poulet, porté par le même groupe */

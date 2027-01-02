@@ -37,14 +37,14 @@ function begin(){G.audio.init();G.mobile.volumes();G.mobile.keep();G.ui.askTilt(
 function create(then){G.ui.close();mode='creator';G.game.tp(G.CARTE.pts.depart[0]-2,G.CARTE.pts.depart[1]);G.game.P.ang=0;orbit=0;G.ui.creator(()=>{play(true);then&&then();});}
 async function play(first){G.ui.close();mode='play';started=true;document.body.classList.add('playing');G.game.state.running=true;G.game.makeMe();G.ui.equip(G.save.weapon);G.game.cam.yaw=G.game.P.ang=2.237;
  for(let i=0;i<12;i++)G.game.spawnCivil(true);for(let i=0;i<7;i++)G.game.spawnTraffic(true);
- if(first){G.audio.play('ring');await G.ui.dialog([{who:'zo',text:'Allô ? T\'es descendu du bus ? Ici tu débarques avec ce que t\'as dans les poches.'},{who:'moi',text:'Vingt balles. Et Varga à mes trousses.'},{who:'zo',text:'Parfait. Viens chez moi : suis la balise dorée, elle est sur ta carte. Et pique un truc à manger en route. Non, je rigole.'}]);
+ if(first){await G.cine.intro();G.audio.play('ring');await G.ui.dialog([{who:'zo',text:'Allô ? T\'es descendu du bus ? Ici tu débarques avec ce que t\'as dans les poches.'},{who:'moi',text:'Vingt balles. Et Varga à mes trousses.'},{who:'zo',text:'Parfait. Viens chez moi : suis la balise dorée, elle est sur ta carte. Et pique un truc à manger en route. Non, je rigole.'}]);
   G.mobile.startTutorial(0);}
  else if(!G.save.tuto&&G.save.tutoStep!==undefined)G.mobile.startTutorial(G.save.tutoStep);}
 function loop(t){requestAnimationFrame(loop);adapt(t-last);const dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);G.render.frame(scene,camera);}
 function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
- if(mode==='play'){if(!gm.state.paused&&!held)gm.update(dt);else if(G.ui.speaker&&!held)gm.talk(dt,G.ui.speaker);else if(held)G.mobile.idle(dt);
+ if(mode==='play'){const cine=G.cine.actif;if(cine){if(!held)G.cine.step(dt);}else if(!gm.state.paused&&!held)gm.update(dt);else if(G.ui.speaker&&!held)gm.talk(dt,G.ui.speaker);else if(held)G.mobile.idle(dt);
   /* l'hôte en pause, en dialogue ou dans un local : la ville continue pour les invités */
-  if((gm.state.paused||held||G.labo&&G.labo.inside)&&G.monde.doitTourner())gm.mondeSeul(dt);G.net.tick(dt);G.ui.tick(dt);
+  if(!cine&&(gm.state.paused||held||G.labo&&G.labo.inside)&&G.monde.doitTourner())gm.mondeSeul(dt);G.net.tick(dt);G.ui.tick(dt);if(G.cine.actif)G.cine.camera();else if(!held)G.cine.guetter(dt);
   saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&!P.ride&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
  else{orbit+=dt;gm.me.anim(dt,mode==='creator'?'idle':'wave',0);gm.me.group.rotation.y=P.ang;
   if(mode==='creator'){const a=P.ang+Math.sin(orbit*.5)*.5,wide=camera.aspect;const h=G.carte.alt(P.x,P.z);camera.position.set(P.x+Math.sin(a)*3.4,h+P.y+1.5,P.z+Math.cos(a)*3.4);
@@ -52,7 +52,8 @@ function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
   /* écran titre : lent travelling au-dessus du canal, à la tombée de la nuit, tours allumées en face */
   else{const x=985+Math.sin(orbit*.05)*45;const h=G.carte.alt(x,766);camera.position.set(x,h+20,766);camera.lookAt(x-210,h+9,742);}}
  G.mouv.apres(mode==='play'&&gm.state.paused?0:dt);
- G.world.update(held?0:dt,mode==='title'?20.2:gm.state.time,camera,mode==='title'?987:P.x,mode==='title'?850:P.z);}
+ const foc=mode==='play'&&G.cine.focus;
+ G.world.update(held?0:dt,mode==='title'?20.2:gm.state.time,camera,mode==='title'?987:foc?foc[0]:P.x,mode==='title'?850:foc?foc[1]:P.z);if(foc)G.cine.brume();}
 G.debug={step,get mode(){return mode},render:()=>G.render.frame(scene,camera),get renderer(){return renderer},get scene(){return scene},get camera(){return camera}};
 addEventListener('load',()=>setTimeout(()=>charger().catch(e=>{const l=$('#loading');if(l)l.textContent='Erreur au démarrage : '+e.message;console.error(e);}),30));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(started)G.audio.init();}else if(started)G.persist();});
