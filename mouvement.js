@@ -45,7 +45,7 @@ function ik(haut,bas,seg1,seg2,x,y,z,signe,k01){const a=Math.hypot(seg1[0],seg1[
 const chars=new Set();
 function os(ch){if(ch.sq)return ch.sq;const body=ch.body,head=ch.head,aL=ch.armL,aR=ch.armR,lL=ch.legL,lR=ch.legR,fL=aL.children[0],fR=aR.children[0],sL=lL.children[0],sR=lR.children[0];
  const wr=[ch.gun.position.y-.267,ch.gun.position.z];
- const jambe=(h,s)=>{const ky=h.position.y+s.position.y;return{haut:h,bas:s,s1:[s.position.y,s.position.z],s2:[CHEVILLE-ky,-s.position.z],long:Math.hypot(s.position.y,s.position.z)+Math.hypot(CHEVILLE-ky,s.position.z),cote:Math.sign(h.position.x)||1};};
+ const jambe=(h,s)=>{const ky=h.position.y+s.position.y;return{haut:h,bas:s,pied:s.children[0],s1:[s.position.y,s.position.z],s2:[CHEVILLE-ky,-s.position.z],long:Math.hypot(s.position.y,s.position.z)+Math.hypot(CHEVILLE-ky,s.position.z),cote:Math.sign(h.position.x)||1};};
  const bras=(h,f)=>({haut:h,bas:f,s1:[f.position.y,f.position.z],s2:wr,cote:Math.sign(h.position.x)||1});
  return ch.sq={body,head,jambes:[jambe(lL,sL),jambe(lR,sR)],bras:[bras(aL,fL),bras(aR,fR)],tous:[body,head,aL,fL,aR,fR,lL,sL,lR,sR],hx:Math.abs(lL.position.x),hy:lL.position.y};}
 /* position du personnage dans le monde (y : hauteur de jeu, sans le relief) */
@@ -69,41 +69,45 @@ function brasVers(sq,br,P,x,y,z,w){const b=sq.body;b.updateMatrix();MI.copy(b.ma
 /* ---------- marcher, courir, rester debout : les pieds posés ---------- */
 const DEBOUT=new Set(['idle','walk','run','panic','talk','call','shop','hips','phone','radio','film','cross','wave','aim','handsup']);
 const solDe=(x,z,y)=>W().ground(x,z,y+.12,.04);
+/* Cycle de marche et de course réglé sur la vitesse réelle : à l'appui le pied recule exactement à la vitesse du sol
+   (il ne glisse pas), talon puis pointe grâce à la cheville ; en l'air il passe en arc. Le bassin monte et descend peu. */
 function pieds(ch,P,dt){const sq=os(ch),b=sq.body;let m=ch.marche;
- if(!m||dist(m.x,m.z,P.x,P.z)>1.5||Math.abs(m.y-P.y)>1){m=ch.marche={x:P.x,z:P.z,y:P.y,vx:0,vz:0,ph:0,by:null,w:0,f:[{s:true},{s:true}]};for(let i=0;i<2;i++)poser(sq,P,m,i);}
- if(dt>0){const k=Math.min(1,dt*12);m.vx=lerp(m.vx,(P.x-m.x)/dt,k);m.vz=lerp(m.vz,(P.z-m.z)/dt,k);}m.x=P.x;m.z=P.z;m.y=P.y;
- const v=Math.hypot(m.vx,m.vz),actif=!ch.act&&DEBOUT.has(ch.etat)&&!(ch.guard>0&&v<.3);m.w=clamp(m.w+(actif?dt*8:-dt*10),0,1);
- const c=Math.cos(P.a),s=Math.sin(P.a),lat=i=>sq.jambes[i].cote*(sq.hx*b.scale.x+.015);
- const bouge=v>.35,court=v>4,S=clamp(.34+.2*v,.4,.84),beta=court?.3:.58,Tc=bouge?S/(v*beta):.6;
- if(bouge){m.ph=(m.ph+dt/Tc)%1;}
- for(let i=0;i<2;i++){const f=m.f[i],p=(m.ph+i*.5)%1,lx=c*lat(i),lz=-s*lat(i);
-  if(bouge){const appui=p<beta;
-   if(appui){if(!f.s){f.s=true;f.x=f.cx;f.z=f.cz;f.g=solDe(f.x,f.z,P.y);}
-    /* trop loin (demi-tour) : on repose le pied */
-    if(dist(f.x,f.z,P.x+lx,P.z+lz)>.8){f.x=P.x+lx;f.z=P.z+lz;f.g=solDe(f.x,f.z,P.y);}f.cx=f.x;f.cz=f.z;f.cg=f.g;}
-   else{if(f.s){f.s=false;f.ox=f.x;f.oz=f.z;f.og=f.g;f.p0=p;}
-    const u=clamp((p-f.p0)/(1-f.p0||1),0,1),av=(1-p)*Tc,dx=m.vx*(av+Tc*beta*.5),dz=m.vz*(av+Tc*beta*.5),tx=P.x+lx+dx,tz=P.z+lz+dz,tg=solDe(tx,tz,P.y),k=doux(u);
-    f.cx=lerp(f.ox,tx,k);f.cz=lerp(f.oz,tz,k);
-    /* une marche devant : le pied monte avant d'avancer */
-    f.cg=Math.max(lerp(f.og,tg,tg>f.og?doux(u*1.8):doux(u*1.8-.8)),solDe(f.cx,f.cz,P.y))+Math.sin(Math.PI*u)*(court?.24:.075);}}
-  else{/* à l'arrêt : un pied ne bouge que s'il est trop loin de sa place, un seul à la fois */
-   const ix=P.x+lx,iz=P.z+lz;
-   if(f.s){f.cx=f.x;f.cz=f.z;f.cg=f.g;if(m.f[1-i].s&&(dist(f.x,f.z,ix,iz)>.17)){f.s=false;f.u=0;f.ox=f.x;f.oz=f.z;f.og=f.g;}}
-   else{f.u=(f.u||0)+dt/.24;const u=clamp(f.u,0,1),g=solDe(ix,iz,P.y);f.cx=lerp(f.ox,ix,doux(u));f.cz=lerp(f.oz,iz,doux(u));f.cg=lerp(f.og,g,doux(u))+Math.sin(Math.PI*u)*.06;if(u>=1){f.s=true;f.x=ix;f.z=iz;f.g=g;f.cg=g;}}}}
- /* les bras suivent la même cadence */
- const p0=m.ph;ch.phase=bouge&&actif?(p0<beta?Math.PI*p0/beta:Math.PI*(1+(p0-beta)/(1-beta)))-Math.PI/2:undefined;
- /* le bassin : à la hauteur du sol, abaissé pour que les deux pieds portent */
- const base=bouge?solDe(P.x,P.z,P.y):Math.min(m.f[0].cg,m.f[1].cg),bond=court?Math.abs(Math.sin(m.ph*6.283))*.05:0;
- let cible=base+bond-.012;if(P.y>solDe(P.x,P.z,P.y)+.3)m.w=0;
+ if(!m||dist(m.x,m.z,P.x,P.z)>1.5||Math.abs(m.y-P.y)>1)m=ch.marche={x:P.x,z:P.z,y:P.y,v:0,ph:0,k:0,w:0,base:null,g:[null,null],tw:0};
+ if(dt>0){m.v=lerp(m.v,Math.min(9,dist(m.x,m.z,P.x,P.z)/dt),Math.min(1,dt*10));}m.x=P.x;m.z=P.z;m.y=P.y;
+ const v=m.v,actif=!ch.act&&DEBOUT.has(ch.etat)&&!(ch.guard>0&&v<.3);m.w=clamp(m.w+(actif?dt*8:-dt*10),0,1);
+ const bouge=v>.3;m.k=clamp(m.k+(bouge?dt*6:-dt*6),0,1);const k=doux(m.k);
+ const r=doux((v-2)/1.4),S=lerp(clamp(.36+.2*v,.36,.72),clamp(.5+.065*v,.66,.93),r),beta=lerp(.6,.32,r),T=clamp(S/(Math.max(v,.8)*beta),.34,1.1);
+ if(bouge)m.ph=(m.ph+dt/T)%1;else if(m.k<=0)m.ph=0;
+ const c=Math.cos(P.a),s=Math.sin(P.a),pied=[];
+ for(let i=0;i<2;i++){const p=(m.ph+i*.5)%1,cote=sq.jambes[i].cote;let f,h=0,tang=0;const bout=lerp(.09,.15,r),pointe=lerp(.55,.8,r),talon=-lerp(.3,.08,r);
+  if(p<beta){const u=p/beta;f=S*(.42-u);
+   if(u<.15){tang=talon*(1-u/.15);h=.018*(1-u/.15);}
+   if(u>.55){const q=(u-.55)/.45;tang=pointe*q*q;}if(u>.6){const q=(u-.6)/.4;h=bout*q*q;}}
+  else{const u=(p-beta)/(1-beta);f=S*(-.58+doux(u))-Math.sin(Math.PI*u)*(1-u)*r*.2;
+   h=bout*(1-u)*(1-u)+Math.sin(Math.PI*u)*lerp(.085,.3,r)+(u>.8?(u-.8)/.2*.018:0);
+   tang=u<.5?lerp(pointe,r*.5,u*2):lerp(r*.5,talon,(u-.5)*2);}
+  f*=k;h*=k;tang*=k;const l=cote*(sq.hx*b.scale.x+.012)*lerp(1,.78,r*k),x=P.x+s*f+c*l,z=P.z+c*f-s*l,g=solDe(x,z,P.y);
+  m.g[i]=m.g[i]===null?g:lerp(m.g[i],g,Math.min(1,dt*22));
+  pied.push({x,z,g:m.g[i],y:m.g[i]+CHEVILLE*b.scale.y+h,tang,appui:p<beta||!bouge});}
+ ch.phase=bouge&&actif?m.ph*6.2832-Math.PI/2:undefined;/* les bras suivent la même cadence */
+ /* le bassin : suit le sol sans à-coups, avec le balancement du pas, et ne dépasse jamais la portée des jambes à l'appui */
+ const sol0=k>.5?solDe(P.x,P.z,P.y):Math.min(pied[0].g,pied[1].g);m.base=m.base===null?sol0:lerp(m.base,sol0,Math.min(1,dt*14));
+ const c4=Math.cos(12.566*(m.ph-beta/2));let cible=m.base+lerp(-.006,lerp(-.03+.016*c4,-.062-.028*c4,r),k);
+ if(P.y>solDe(P.x,P.z,P.y)+.3)m.w=0;
  b.updateMatrix();
- for(let i=0;i<2;i++){const f=m.f[i],j=sq.jambes[i];if(bouge&&!f.s&&court)continue;
-  V2.copy(j.haut.position).multiply(b.scale).applyQuaternion(b.quaternion);local(V,P,f.cx,f.cg+CHEVILLE,f.cz);
-  const h=Math.hypot(V.x-V2.x-b.position.x,V.z-V2.z-b.position.z),R=j.long*b.scale.y*.992,max=P.y+V.y+Math.sqrt(Math.max(R*R*.5,R*R-h*h))-V2.y;if(max<cible)cible=max;}
- m.by=m.by===null?cible:lerp(m.by,cible,Math.min(1,dt*(bouge?18:10)));
- if(m.w<=0)return;
- const w=m.w;b.position.y=lerp(b.position.y,m.by-P.y,w);b.position.z=lerp(b.position.z,0,w);
- for(let i=0;i<2;i++){const f=m.f[i];jambeVers(sq,sq.jambes[i],P,f.cx,f.cg,f.cz,w);}}
-function poser(sq,P,m,i){const b=sq.body,lx=sq.jambes[i].cote*(sq.hx*b.scale.x+.015),f=m.f[i];f.x=f.cx=P.x+Math.cos(P.a)*lx;f.z=f.cz=P.z-Math.sin(P.a)*lx;f.g=f.cg=solDe(f.x,f.z,P.y);f.s=true;}
+ for(let i=0;i<2;i++){const f=pied[i],j=sq.jambes[i];if(!f.appui)continue;V2.copy(j.haut.position).multiply(b.scale).applyQuaternion(b.quaternion);local(V,P,f.x,f.y,f.z);
+  const h=Math.hypot(V.x-V2.x-b.position.x,V.z-V2.z-b.position.z),R=j.long*b.scale.y*.996,max=P.y+V.y+Math.sqrt(Math.max(R*R*.6,R*R-h*h))-V2.y;if(max<cible)cible=max;}
+ m.by=m.by===undefined?cible:lerp(m.by,cible,Math.min(1,dt*30));
+ if(m.w<=0)return;const w=m.w;
+ /* transfert du poids et léger mouvement des hanches */
+ const c0=sq.jambes[0].cote,tw=-c0*Math.cos(6.2832*m.ph)*lerp(.06,.09,r)*k;
+ b.position.y=lerp(b.position.y,m.by-P.y,w);b.position.z=lerp(b.position.z,0,w);b.position.x=lerp(b.position.x,c0*Math.sin(6.2832*m.ph)*.016*(1-r)*k,w);
+ b.rotation.y=lerp(b.rotation.y,tw,w);sq.head.rotation.y-=(tw-m.tw)*w;m.tw=tw;
+ for(let i=0;i<2;i++){const f=pied[i];cheville(sq,sq.jambes[i],P,f.x,f.y,f.z,f.tang,w);}}
+/* jambe jusqu'à la cheville, puis le pied orienté par rapport au sol */
+function cheville(sq,j,P,x,y,z,tang,w){const b=sq.body;b.updateMatrix();MI.copy(b.matrix).invert();local(V,P,x,y,z).applyMatrix4(MI).sub(j.haut.position);
+ ik(j.haut,j.bas,j.s1,j.s2,V.x,V.y,V.z,1,w);const a=b.rotation.x+j.haut.rotation.x+j.bas.rotation.x;
+ j.pied.rotation.set(lerp(j.pied.rotation.x,tang-a,w),0,lerp(j.pied.rotation.z,-j.haut.rotation.z-b.rotation.z,w));}
 
 /* ---------- franchir ---------- */
 /* que trouve-t-on devant ? (distance d'entrée, de sortie, hauteur au-dessus des pieds) */
@@ -135,7 +139,7 @@ function avancer(P,ch,dt){const k=P.climb;k.t+=dt;const u=clamp(k.t/k.dur,0,1),{
  P.x=k.x+k.fx*d;P.z=k.z+k.fz*d;P.y=k.y+y;P.vy=0;P.speed=D/k.dur;P.ang=Math.atan2(k.fx,k.fz);k.d=d;k.u=u;
  ch.anim(dt,'idle',0);/* pose de fond ; les os sont calés ensuite par caler() */
  if(u>=1){redresser(os(ch));P.climb=null;P.y=k.passe?k.y1:k.y+h;ch.marche=null;if(k.passe&&k.y+h-k.y1>.8){ch.play('land');G.audio.play('land');}else G.audio.play('step');}}
-function caler(ch,k){const P=pose(ch);if(!P)return;const sq=os(ch),b=sq.body,{d0,d1,h,D,u}=k,base=k.y,top=k.y+h;ch.marche=null;ch.phase=undefined;
+function caler(ch,k){const P=pose(ch);if(!P)return;const sq=os(ch),b=sq.body,{d0,d1,h,D,u}=k,base=k.y,top=k.y+h;ch.marche=null;ch.phase=undefined;for(const j of sq.jambes)j.pied.rotation.set(0,0,0);
  const pt=(d,lat)=>[k.x+k.fx*d+k.fz*lat,k.z+k.fz*d-k.fx*lat];
  const pied=(i,d,lat,g)=>{const[x,z]=pt(d,lat);jambeVers(sq,sq.jambes[i],P,x,g,z,1);},
   main=(i,d,lat,y,w)=>{const[x,z]=pt(d,lat);brasVers(sq,sq.bras[i],P,x,y,z,w);};

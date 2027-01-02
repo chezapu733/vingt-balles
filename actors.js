@@ -130,7 +130,9 @@ function charGeo(l){const col=palette(l),S_=pieces(l),list=S_.list,hat=l.outfit=
     else if(g.m==='tie')w4=.45*clamp((piv.sh[1]-y)/.3,0,1);
     SF[b]=rug;SF[b+1]=sf[1];SF[b+2]=tis;SF[b+3]=w4;if(po){PO[a]=po.r;PO[a+1]=po.g;PO[a+2]=po.b;}
     if(g.u){UV[(v+j)*2]=g.u[j*2]/65535;UV[(v+j)*2+1]=g.u[j*2+1]/65535;}
-    const w=g.w[j*3+2]/255,q=(v+j)*4;SI[q]=g.w[j*3];SI[q+1]=g.w[j*3+1];SW[q]=1-w;SW[q+1]=w;}
+    const w=g.w[j*3+2]/255,q=(v+j)*4;SI[q]=g.w[j*3];SI[q+1]=g.w[j*3+1];SW[q]=1-w;SW[q+1]=w;
+    /* sous la cheville, le tibia passe la main à l'os du pied */
+    if(y<.14){const t=clamp((.125-y)/.06,0,1);if(t>0)for(const s of[0,1]){const os=SI[q+s];if(os===7||os===9){const p=SW[q+s]*t,l=os===7?10:11,lib=SI[q+2]===l||!SW[q+2]?2:3;SI[q+lib]=l;SW[q+lib]+=p;SW[q+s]-=p;}}}}
    for(let j=0;j<g.i.length;j++)I[o+j]=g.i[j]+v;
    v+=m;o+=g.i.length;}}
  const geo=new T.BufferGeometry();const at=(n,a,k)=>geo.setAttribute(n,new T.BufferAttribute(a,k));
@@ -154,8 +156,9 @@ function makeChar(look){mats();const l=Object.assign({},DEF,look),mat=G.peau.mat
  const arm=s=>{const a=bone(body,s*sh[0],sh[1],sh[2]);return[a,bone(a,s*(el[0]-sh[0]),el[1]-sh[1],el[2]-sh[2])];};
  const leg=s=>{const a=bone(body,s*hip[0],hip[1],0);return[a,bone(a,s*(kn[0]-hip[0]),kn[1]-hip[1],kn[2])];};
  const[armL,foreL]=arm(-1),[armR,foreR]=arm(1),[legL,shinL]=leg(-1),[legR,shinR]=leg(1);
+ const pied=(s,t)=>bone(t,0,.085-hip[1]-(kn[1]-hip[1]),-kn[2]),footL=pied(-1,shinL),footR=pied(1,shinR);
  const high=charGeo(l),info=high.userData.info,skin=new T.SkinnedMesh(high,mat);skin.add(body);group.add(skin);group.updateMatrixWorld(true);
- skin.bind(new T.Skeleton([body,head,armL,foreL,armR,foreR,legL,shinL,legR,shinR]));
+ skin.bind(new T.Skeleton([body,head,armL,foreL,armR,foreR,legL,shinL,legR,shinR,footL,footR]));
  /* volume fixe et large : un personnage couché ne doit pas disparaître au bord de l'écran */
  skin.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),2.3);
  if(l.h)body.scale.set(l.h*(l.w||1),l.h,l.h*(l.w||1));
@@ -179,7 +182,7 @@ function makeChar(look){mats();const l=Object.assign({},DEF,look),mat=G.peau.mat
  const P0={},AUSOL=new Set(['jump','swim','climb','sit','sitphone','sittalk','ride','sitfloor','pushup']);
  ch.anim=(dt,state,speed)=>{ch.t+=dt;const t=ch.t;const p=P0;for(const k of KEYS)p[k]=0;p.oL=p.oR=.07;p.eL=p.eR=-.12;
   const S1=Math.sin,A=Math.abs;
-  if(state==='walk'||state==='run'||state==='panic'){const run=state!=='walk',v=speed||2,a=run?1:clamp(.3+v*.17,.35,.7);ch.swing+=dt*clamp(v*1.6/Math.sin(a),2.5,13);if(ch.phase!==undefined)ch.swing=ch.phase;/* cadence des pieds posés (mouvement.js) */const sn=S1(ch.swing),cs=Math.cos(ch.swing);p.lL=sn*a;p.lR=-sn*a;p.kL=.06+Math.max(0,-cs)*a*(run?1.9:1.3);p.kR=.06+Math.max(0,cs)*a*(run?1.9:1.3);p.aL=-sn*a*.85;p.aR=sn*a*.85;p.eL=p.eR=run?-1.5:-.35;p.bx=run?.18:.03;p.by=sn*(run?.12:.06);p.py=A(cs)*(run?.08:.03);p.hy=-p.by*.8;p.bz=ch.lean;
+  if(state==='walk'||state==='run'||state==='panic'){const run=state!=='walk',v=speed||2,a=run?1:clamp(.3+v*.17,.35,.7);ch.swing+=dt*clamp(v*1.6/Math.sin(a),2.5,13);if(ch.phase!==undefined)ch.swing=ch.phase;/* cadence des pieds posés (mouvement.js) */const sn=S1(ch.swing),cs=Math.cos(ch.swing);p.lL=sn*a;p.lR=-sn*a;p.kL=.06+Math.max(0,-cs)*a*(run?1.9:1.3);p.kR=.06+Math.max(0,cs)*a*(run?1.9:1.3);const tr=clamp((v-2)/1.4,0,1),amp=lerp(.45*a,.7,tr);p.aL=-sn*amp+lerp(.04,.24,tr);p.aR=sn*amp+lerp(.04,.24,tr);p.eL=-lerp(.22,.85,tr)-Math.max(0,sn)*lerp(.25,.55,tr);p.eR=-lerp(.22,.85,tr)-Math.max(0,-sn)*lerp(.25,.55,tr);p.bx=run?.18:lerp(.03,.1,tr);p.by=sn*(run?.12:.05);p.py=A(cs)*(run?.08:.03);p.hy=-p.by*.8;p.bz=ch.lean;
    if(state==='panic'){p.aL=-2.7+S1(t*13)*.55;p.aR=-2.7-S1(t*13)*.55;p.oL=p.oR=.45;p.eL=p.eR=-.5;p.hy=S1(t*5)*.7;}
    else if(ch.style==='phone'&&!run){p.aR=-.55;p.eR=-1.85;p.oR=-.15;p.hx=.36;}
    else if(!run)p.hy+=S1(t*.55)*.22;}
@@ -228,7 +231,7 @@ function makeChar(look){mats();const l=Object.assign({},DEF,look),mat=G.peau.mat
    p.py=-Math.min(pied(p.lL,p.kL),pied(p.lR,p.kR))+(state==='run'||state==='panic'||state==='cheer'?Math.max(0,p.py)*.6:0);}
   const k=Math.min(1,dt*rate),to=(o,q,v)=>o[q]+=(v-o[q])*k;
   to(armL.rotation,'y',p.tL);to(armR.rotation,'y',p.tR);to(armL.rotation,'x',p.aL);to(armR.rotation,'x',p.aR);to(armL.rotation,'z',-p.oL);to(armR.rotation,'z',p.oR);to(foreL.rotation,'x',p.eL);to(foreR.rotation,'x',p.eR);
-  to(legL.rotation,'x',p.lL);to(legR.rotation,'x',p.lR);to(shinL.rotation,'x',p.kL);to(shinR.rotation,'x',p.kR);to(body.rotation,'x',p.bx);to(body.rotation,'y',p.by);to(body.rotation,'z',p.bz);to(body.position,'y',p.py);to(body.position,'z',p.pz);const kh=Math.min(1,dt*(a?30:9)),th=(q,v)=>head.rotation[q]+=(v-head.rotation[q])*kh;th('x',p.hx);th('y',p.hy);th('z',p.hz);
+  to(legL.rotation,'x',p.lL);to(legR.rotation,'x',p.lR);to(shinL.rotation,'x',p.kL);to(shinR.rotation,'x',p.kR);for(const f of[footL,footR]){to(f.rotation,'x',0);to(f.rotation,'y',0);to(f.rotation,'z',0);}to(body.rotation,'x',p.bx);to(body.rotation,'y',p.by);to(body.rotation,'z',p.bz);to(body.position,'y',p.py);to(body.position,'z',p.pz);const kh=Math.min(1,dt*(a?30:9)),th=(q,v)=>head.rotation[q]+=(v-head.rotation[q])*kh;th('x',p.hx);th('y',p.hy);th('z',p.hz);
   if(ch.flashT>0){ch.flashT-=dt;if(ch.flashT<=0)group.traverse(o=>{if(o.isMesh&&o.material===FLASH)o.material=o.userData.mat;});}};
  ch.dispose=()=>{high.dispose();group.traverse(o=>{if(o.geometry&&o.geometry!==shadowGeo&&!o.isSkinnedMesh)o.geometry.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();});if(group.parent)group.parent.remove(group);};
  /* matières, détails de près, expressions : peau.js */
