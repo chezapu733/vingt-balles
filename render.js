@@ -180,7 +180,9 @@ function ambiance(dt,time,cam,px,pz,meteo,night){
  melange(W,2,hemi.color);melange(W,3,hemi.groundColor);hemi.intensity=nombre(W,4);
  expo=nombre(W,6);renderer.toneMappingExposure=expo;
  melange(W,7,scene.fog.color);scene.fog.color.multiplyScalar(1-.15*mp);U.uHor.value.copy(scene.fog.color);
- const P=G.qualite.profil,k=P.brouillard;scene.fog.near=lerp(lerp((P.post?230:90)*k,60,mp),25,mb);scene.fog.far=lerp(lerp(780*k,430,mp),230,mb);
+ const P=G.qualite.profil,k=P.brouillard;/* par beau temps l'air est clair : les coteaux lointains gardent leurs couleurs devant les montagnes. Ce qu'on dessine
+   (portee), lui, ne change pas : seule la pluie ou la brume referment la vue */
+ scene.fog.near=lerp(lerp(P.post?330:150,60,mp),25,mb);scene.fog.far=lerp(lerp(P.post?1650:900,430,mp),230,mb);G.render.portee=lerp(lerp(780*k,430,mp),230,mb);
  /* ambiance HDR */
  const nom=night>.55?'nuit':gris>.5?'gris':soir>.55?'soir':'jour';if(envs[nom]&&envNom!==nom){envNom=nom;scene.environment=envs[nom];}
  const ei=nombre(W,5);for(const o of mats)o.m.envMapIntensity=ei*o.k;
@@ -324,7 +326,7 @@ function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%6)===0)omb
  F.tD.value=D;prevVP.copy(vp);vpOk=true;
  /* brume : réglage d'après le temps qu'il fait */
  F.brumeK.value=0;if(D){F.invVP.value.copy(vp).invert();F.oeil.value.copy(cam.position);F.sol.value.copy(U.uSunD.value);
-  const n=U.uNight.value;F.brumeK.value=lerp(.0006,.012,brume)*(1-n*.8)*k_brume;F.brumeF.value.setRGB(.82,.86,.94).lerp(cb.set('#2a2440'),n);F.brumeC.value.setRGB(.46,.62,.86).lerp(cb.set('#14182c'),n).lerp(cb.set('#8a929d'),gris*(1-n));F.brumeF.value.lerp(F.brumeC.value,gris);}
+  const n=U.uNight.value;F.brumeK.value=lerp(.0004,.012,brume)*(1-n*.8)*k_brume;F.brumeF.value.setRGB(.82,.86,.94).lerp(cb.set('#2a2440'),n);F.brumeC.value.setRGB(.46,.62,.86).lerp(cb.set('#14182c'),n).lerp(cb.set('#8a929d'),gris*(1-n));F.brumeF.value.lerp(F.brumeC.value,gris);}
  F.t.value=rtMain.texture;F.tx.value.set(1/W0,1/H0);F.b.value=rtBloom[0].texture;final.uniforms.expo.value=expo;final.uniforms.halo.value=lerp(.2,.42,U.uNight.value);final.uniforms.ratio.value=W0/H0;
  passe(final,null,true);renderer.autoClear=auto;}
 

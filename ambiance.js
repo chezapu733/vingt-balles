@@ -225,14 +225,20 @@ function creerVoile(){const L=G.render.lampes;if(!L)return;const g=new T.BufferG
 
 /* ---------- fond de sécurité sous le sol ---------- */
 /* Les sols de la carte laissent par endroits des fentes entre deux polygones : on y voyait le ciel à travers la rue et au
-   pied des immeubles. Un pavage sombre, 25 cm dessous et absent de la rivière, les bouche. Un morceau par carré de 200 m. */
-function poserFond(){const C=20,N=160,mat=new T.MeshStandardMaterial({color:0x5f5b55,roughness:1,metalness:0});
+   pied des immeubles. Un fond 25 cm dessous, absent de la rivière, les bouche. Au-delà de la distance d'affichage, c'est lui
+   qu'on voit : il prend les couleurs du paysage (bois sur les coteaux, prés, toits et rues en ville). Un morceau par 200 m. */
+function poserFond(){const C=20,N=160,mat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0});
+ const teinte=h=>new T.Color(h),BOIS=['#2f4a24','#3d5a2a','#4a6230'].map(teinte),PRE=['#5e7336','#6d7c3e'].map(teinte),VILLE=['#6e625a','#8a5a46','#77706a','#9a8a78','#5f5b55'].map(teinte);
+ const hasard=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5;return v-Math.floor(v);};
+ const couleur=(i,j)=>{const x=i*10,z=j*10,h=hasard(i,j);if(CA.alt(x,z)>22+hasard(j>>2,i>>2)*10)return BOIS[h*3|0];return CA.sol(x,z)===CA.SOL.herbe?PRE[h*2|0]:VILLE[h*5|0];};
  const eau=(x,z)=>{for(let j=0;j<=4;j++)for(let i=0;i<=4;i++){const s=CA.sol(x+i*2.5,z+j*2.5);if(s===CA.SOL.eau)return true;}return false;};
- for(let J=0;J<N;J+=C)for(let I=0;I<N;I+=C){const p=[],n=[];
+ /* hauteur du fond : le plus bas du terrain autour du sommet, pour ne jamais dépasser au pied d'un mur de soutènement */
+ const bas=new Map(),fond=(x,z)=>{const k=x*4096+z;let v=bas.get(k);if(v===undefined){v=1e9;for(let a=-10;a<=10;a+=2.5)for(let b=-10;b<=10;b+=2.5)v=Math.min(v,CA.alt(x+a,z+b));bas.set(k,v-=.25);}return v;};
+ for(let J=0;J<N;J+=C)for(let I=0;I<N;I+=C){const p=[],n=[],co=[];
   for(let j=J;j<J+C;j++)for(let i=I;i<I+C;i++){const x=i*10,z=j*10;if(eau(x,z))continue;
-   const a=[x,CA.alt(x,z)-.25,z],b=[x+10,CA.alt(x+10,z)-.25,z],c=[x,CA.alt(x,z+10)-.25,z+10],d=[x+10,CA.alt(x+10,z+10)-.25,z+10];
-   for(const v of[a,c,b,b,c,d]){p.push(...v);n.push(0,1,0);}}
-  if(!p.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.computeBoundingSphere();
+   const a=[x,fond(x,z),z],b=[x+10,fond(x+10,z),z],c=[x,fond(x,z+10),z+10],d=[x+10,fond(x+10,z+10),z+10];
+   for(const v of[a,c,b,b,c,d]){p.push(...v);n.push(0,1,0);const k=couleur(Math.round(v[0]/10),Math.round(v[2]/10));co.push(k.r,k.g,k.b);}}
+  if(!p.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(co,3));g.computeBoundingSphere();
   const m=new T.Mesh(g,mat);m.receiveShadow=true;m.userData.ombre=false;m.matrixAutoUpdate=false;m.renderOrder=1;scene.add(m);(G.render.sansReflet||[]).push(m);}}
 
 /* ---------- mise en place et image par image ---------- */

@@ -505,7 +505,7 @@ function update(dt,time,cam,px,pz){
  const mp=G.render.meteo.pluie,wet=mp>.01;
  rain.visible=wet;if(wet){rain.material.opacity=.28*Math.min(1,mp*1.6);rain.geometry.setDrawRange(0,Math.ceil(700*mp)*2);const p=rain.geometry.attributes.position.array,D=rain.userData.drops;for(let j=0;j<700;j++){const d=D[j];d[1]-=dt*26;if(d[1]<0){d[1]+=22;d[0]=Math.random()*50-25;d[2]=Math.random()*50-25;}const o=j*6;p[o]=c.x+d[0];p[o+1]=c.y-10+d[1];p[o+2]=c.z+d[2];p[o+3]=p[o]+.05;p[o+4]=p[o+1]+.8;p[o+5]=p[o+2];}rain.geometry.attributes.position.needsUpdate=true;}
  /* on n'affiche que les quartiers proches */
- const P=G.qualite.profil;chunks.forEach(q=>{const dx=Math.abs(q.cx-px),dz=Math.abs(q.cz-pz),loin=G.qualite.niveau==='high'?scene.fog.far+120:scene.fog.far*.7+60;q.group.visible=dx<loin&&dz<loin;
+ const P=G.qualite.profil;chunks.forEach(q=>{const dx=Math.abs(q.cx-px),dz=Math.abs(q.cz-pz),portee=G.render.portee||600,loin=G.qualite.niveau==='high'?portee+120:portee*.7+60;q.group.visible=dx<loin&&dz<loin;
   const pres=Math.hypot(Math.max(dx-CH/2,0),Math.max(dz-CH/2,0))<P.mobilier;if(q.det)q.det.visible=pres;q.proche.visible=pres;if(q.autos)q.autos.visible=Math.hypot(Math.max(dx-CH/2,0),Math.max(dz-CH/2,0))<P.autos;});
  if((image++%6)===0||premier)detail(px,pz);}
 
