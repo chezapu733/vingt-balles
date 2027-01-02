@@ -27,13 +27,13 @@ body.cine #hud,body.cine #toasts{display:none}body.cine #dlg{z-index:26}`;
  return dom={d,b,titre:d.querySelector('.titre'),sous:d.querySelector('.titre small'),nom:d.querySelector('.titre b'),noir:d.querySelector('.noir')};}
 function ouvrir(){const e=ecran();G.ui.releaseAll();document.body.classList.add('cine');e.d.classList.add('on');e.b.classList.add('on');void e.d.offsetWidth;e.d.classList.add('vu');}
 function fermer(){if(!dom)return;C=null;document.body.classList.remove('cine');dom.d.classList.remove('vu','on');dom.b.classList.remove('on');dom.titre.classList.remove('on');dom.noir.style.opacity=0;G.ui.releaseAll();
- const g=gm(),cam=G.debug.camera;if(cam&&Number.isFinite(g.cam.fov)){cam.fov=g.cam.fov;cam.updateProjectionMatrix();}g.cam.cur=undefined;}
+ const g=gm(),cam=G.debug.camera;g.state.arrest=0;g.P.iframes=Math.max(g.P.iframes||0,1.5);if(cam&&Number.isFinite(g.cam.fov)){cam.fov=g.cam.fov;cam.updateProjectionMatrix();}g.cam.cur=undefined;}
 function carton(t){if(!t){dom.titre.classList.remove('on');return;}dom.sous.textContent=t[1]||'';dom.nom.textContent=t[0];dom.titre.classList.add('on');}
 
 /* ---------- jamais dans un mur ---------- */
 /* (x, y absolu, z) est-il dans un bâtiment, un mur ou le sol ? */
 function plein(x,y,z,m){const w=G.world,r=y-alt(x,z);if(r<.25)return true;
- for(const b of w.near(x,z,m+.1)){const t=w.haut(b,x,z);if(t>1.2&&r<t+m&&r>w.bas(b,x,z)-m&&w.dedans(b,x,z,m))return true;}return false;}
+ for(const b of w.near(x,z,m+.1)){const t=w.haut(b,x,z);if(t>.3&&r<t+m&&r>w.bas(b,x,z)-m&&w.dedans(b,x,z,m))return true;}return false;}
 /* de la caméra au sujet, rien en travers (les derniers mètres ne comptent pas : le sujet s'appuie parfois à un mur) */
 function voit(p,v,marge){const d=p.distanceTo(v),n=Math.ceil(d/.7);for(let i=1;i<n;i++){const u=i/n;if((1-u)*d<(marge||1.5))break;
   if(plein(lerp(p.x,v.x,u),lerp(p.y,v.y,u),lerp(p.z,v.z,u),.05))return false;}return true;}
@@ -76,7 +76,7 @@ function camera(){if(!C)return;const cam=G.debug.camera;let p,v,fov;
  else{const s=C.plans[C.i];if(!s||!s.cam)return;const u=clamp(C.t/s.dur,0,1),e=s.lineaire?u:lerp(u,doux(u),.75);
   p=s.cam(e);v=s.vise(e);const n=s.haut.length-1,a=e*n,i=Math.min(n-1,Math.floor(a));p.y+=lerp(s.haut[i],s.haut[i+1],a-i);fov=s.fov||50;}
  cam.position.copy(p);cam.lookAt(v);if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix();}
- C.focus=[v.x,v.z];}
+ C.focus=[v.x,v.z];G.story.sansBalise();}
 /* vue lointaine : la brume recule le temps du plan (world.update la recalcule à chaque image) */
 function brume(){if(!C||C.brume===1)return;const f=G.debug.scene.fog;if(f){f.far*=C.brume;f.near*=C.brume;}}
 
@@ -93,8 +93,9 @@ function plan(who){const g=gm(),P=g.P,n=trouver(who),m=moi(),proche=who!=='moi'?
  const autre=who==='moi'?proche&&tete(proche):n&&m,sujet=who==='moi'||!n?m:tete(n),voiture=!!P.car;
  let r=null,fov=38;
  if(!voiture&&autre&&sujet.distanceTo(autre)<9&&sujet.distanceTo(autre)>.6){/* champ, contrechamp : par-dessus l'épaule de celui qui écoute */
-  const vers=Math.atan2(autre.x-sujet.x,autre.z-sujet.z),d=Math.hypot(autre.x-sujet.x,autre.z-sujet.z)+1.15;
-  r=placer(sujet,vers,d,.12,[.3,-.3,.5,-.5,.85,-.85,1.3,-1.3]);fov=34;}
+  const vers=Math.atan2(autre.x-sujet.x,autre.z-sujet.z),d=Math.hypot(autre.x-sujet.x,autre.z-sujet.z)+1.5;
+  /* l'épaule de l'autre au bord du cadre : un demi-mètre à côté de lui */
+  const a=Math.asin(clamp(.55/(d-1.5),.08,.7));r=placer(sujet,vers,d,.16,[a,-a,a*1.4,-a*1.4,a*2.2,-a*2.2,1.3,-1.3]);fov=34;}
  if(!r){/* gros plan (au téléphone, ou personne en face) ; en voiture, on tourne autour d'elle */
   const dir=who==='moi'||!n?P.ang:n.ang;r=placer(sujet,dir,voiture?6.5:2.5,voiture?1.1:.06,[.45,-.45,.8,-.8,1.4,-1.4,2.3,-2.3,3.14]);}
  if(!r)r={ang:P.ang,k:.3,p:sujet.clone().add(new T.Vector3(0,2.2,.1))};
@@ -105,7 +106,7 @@ function cadre(who){if(!who)who='moi';C.dernier=who;
  /* les deux se font face */
  if(q.n&&!P.car&&!P.ride&&dist(q.n.x,q.n.z,P.x,P.z)<9){const a=Math.atan2(q.n.x-P.x,q.n.z-P.z);P.ang=wrap(P.ang+wrap(a-P.ang)*.08);gm().me.group.rotation.y=P.ang;}
  /* léger travelling avant pendant la réplique */
- const u=1-Math.exp(-k*.35),p=q.p.clone().lerp(q.sujet,u*.1),v=q.sujet.clone();v.y-=.12;
+ const u=1-Math.exp(-k*.35),p=q.p.clone().lerp(q.sujet,u*.1),v=q.sujet.clone();v.y-=P.car?.3:.42;/* la boîte de dialogue prend le bas : le visage reste au-dessus */
  return{p,v,fov:q.fov};}
 async function dialogue(id,lines){if(C||vu(id))return G.ui.dialog(lines);
  const important=IMPORTANT.has(id.split(':')[1]||id);if(!important)return G.ui.dialog(lines);
@@ -132,10 +133,12 @@ function chapitre(m){const id='ch'+m.ch;if(C||vu(id))return Promise.resolve();ma
 
 /* ---------- la police arrive (la première fois, à pied, hors mission) ---------- */
 function police(c){marquer('police');const g=gm(),P=g.P,d=Math.atan2(c.x-P.x,c.z-P.z),s=[Math.cos(d),-Math.sin(d)],f=[Math.sin(d),Math.cos(d)];
- const pres=(back,cote,y)=>[P.x-f[0]*back+s[0]*cote,y,P.z-f[1]*back+s[1]*cote];
+ const pres=(back,cote,y)=>[P.x-f[0]*back+s[0]*cote,y,P.z-f[1]*back+s[1]*cote],loin=dist(c.x,c.z,P.x,P.z),
+  /* au ras du sol, devant la voiture de police, tournée vers le héros */
+  ras=(av,cote,y)=>[c.x-f[0]*av+s[0]*cote,y,c.z-f[1]*av+s[1]*cote];
  return jouer([
-  {dur:2.6,fov:42,titre:['Police !','Ils t’ont repéré'],p:[pres(2.4,1.5,1.1),pres(1.9,1.7,1.35)],v:()=>[c.x,1.1,c.z]},
-  {dur:2,fov:46,p:[pres(-3.5,2.6,1.2),pres(-3,3,1.6)],v:()=>[P.x,1.2,P.z]},
+  {dur:2.4,fov:clamp(520/loin,20,34),titre:['Police !','Ils t’ont repéré'],p:[pres(2.7,1.8,1.75),pres(2,1.6,1.7)],v:()=>[c.x,.9,c.z]},
+  {dur:2.2,fov:36,p:[ras(5.5,2.6,.7),ras(4.5,2.2,.8)],v:()=>[P.x,1.1,P.z]},
  ]);}
 function guetter(dt){veille-=dt;if(veille>0)return;veille=.4;const g=gm();
  if(C||vu('police')||!g.state.wanted||g.state.paused||G.story.cur)return;const P=g.P;

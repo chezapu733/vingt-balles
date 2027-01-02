@@ -536,6 +536,8 @@ function goal(){const P=GM().P;if(waypoint)return waypoint;
   if(s.t==='escape'||s.t==='heat')return null;if(s.at)return pos(s.at);return null;}
  const m=nextMain(),n=m&&giverNpc[m.giver];return n?[n.x,n.z]:null;}
 function setWaypoint(p){waypoint=p;}
+/* pendant une cinématique, ni colonne de lumière ni flèche */
+function sansBalise(){if(beacon)beacon.visible=false;if(eggs.beam)eggs.beam.visible=false;}
 function updateBeacon(){if(!beacon){beacon=new T.Group();const c=new T.Mesh(new T.CylinderGeometry(1.1,1.1,60,16,1,true),new T.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.11,depthWrite:false,side:T.DoubleSide,fog:false}));c.position.y=30;beacon.add(c);
   arrow=new T.Mesh(new T.OctahedronGeometry(.45),new T.MeshBasicMaterial({color:0xffd166,fog:false}));beacon.add(arrow);GM().scene.add(G.relief.suivre(beacon));}
  const P=GM().P;if(waypoint&&dist(P.x,P.z,waypoint[0],waypoint[1])<6)waypoint=null;const g=goal();beacon.visible=!!g;if(!g)return;const d=dist(P.x,P.z,g[0],g[1]);beacon.position.set(g[0],0,g[1]);beacon.children[0].visible=d>8;arrow.position.y=3+Math.sin(GM().state.clock*4)*.25;arrow.rotation.y+=.05;}
@@ -566,5 +568,5 @@ function teamEnd(id,ok,why,name){if(invite&&invite.id===id){invite=null;ui().toa
 
 function init(){migrate();const s=S();if(!s.cp)s.cp={};if(!s.rangs)s.rangs={};if(!s.defis)s.defis={};monde='';refreshPeople();setupSecrets();refreshWorld();const m=nextMain();ui().objective(m?`Va voir ${PEOPLE[m.giver].name} (❗)`:'Ville libre : ouvre ton téléphone',m?CHAPTERS[m.ch]:'Fin');}
 return{init,update,emit,drive,context,start,startJob,startTeam,syncStep,teamEnd,abort,busy,goal,setWaypoint,refreshGivers,nextMain,chapter,income,found,barks,rappelDette,
- PEOPLE,MAIN,JOBS,TEAM,CHAPTERS,DEFIS,VEH_CH,get cur(){return cur},get role(){return cur&&cur.role},partenaire,hasPerk:k=>!!F()[k]||(k==='cardio'&&S().jobs>=25)};
+ sansBalise,PEOPLE,MAIN,JOBS,TEAM,CHAPTERS,DEFIS,VEH_CH,get cur(){return cur},get role(){return cur&&cur.role},partenaire,hasPerk:k=>!!F()[k]||(k==='cardio'&&S().jobs>=25)};
 })();
