@@ -250,15 +250,16 @@ function finir(sc,uniformes){if(!D)return;scene=sc;U=uniformes;
  for(const L of lots.values()){if(!L.p.length)continue;const m=new T.Mesh(L.geo(),matiere());m.matrixAutoUpdate=false;m.userData.ombre=false;m.castShadow=true;m.receiveShadow=true;stats.loin+=L.i.length/3;scene.add(m);loin.push(m);}
  lots.clear();}
 const PORTEE={low:28,mid:44,high:68};
-let tic=0,premier=true;
+let tic=0,vu=null;
 /* construit le relief des quartiers proches (un par appel, tout d'un coup au premier passage) et libère les autres */
-function maj(x,z){if(!scene||(tic++%4&&!premier))return;const R=PORTEE[G.qualite.niveau]||44;let pres=[];
+function maj(x,z){if(!scene)return;const saut=!vu||Math.hypot(x-vu[0],z-vu[1])>30;if(!saut&&tic++%4)return;vu=[x,z];const R=PORTEE[G.qualite.niveau]||44;let pres=[];
  for(const c of cases.values()){const d=Math.hypot(Math.max(Math.abs(c.x-x)-CASE/2,0),Math.max(Math.abs(c.z-z)-CASE/2,0));
   if(c.m){if(d>R+25){scene.remove(c.m);c.m.geometry.dispose();stats.pres-=c.tris;c.m=null;}else c.m.visible=d<R+6;}
   else if(d<R)pres.push([d,c]);}
  pres.sort((a,b)=>a[0]-b[0]);
- for(const[,c]of pres.slice(0,premier||pres.length>5?20:1)){const L=new Lot();for(const m of c.murs)G.carte.poser(m.dy,()=>sculpter(L,m));if(!L.p.length)continue;
+ /* un quartier à la fois pendant qu'on avance ; tout d'un coup seulement à l'arrivée quelque part */
+ for(const[,c]of pres.slice(0,saut?24:1)){const L=new Lot();for(const m of c.murs)G.carte.poser(m.dy,()=>sculpter(L,m));if(!L.p.length)continue;
   c.m=new T.Mesh(L.geo(),matiere());c.m.matrixAutoUpdate=false;c.m.userData.ombre=false;c.m.castShadow=G.qualite.niveau==='high';c.m.receiveShadow=true;c.tris=L.i.length/3;stats.pres+=c.tris;scene.add(c.m);}
- premier=false;}
+ }
 return{recette,poser,finir,maj,stats,murs,get pret(){return!!D;}};
 })();
