@@ -27,8 +27,8 @@ function build(K,O){const CA=G.carte,sur=(y,f)=>CA.poser(y,f),{obox,cyl,quad,rec
      face(a,b,k,a.lo-.7,b.lo-.7,a.haut-.14,b.haut-.14,mortier,1);
      face(a,b,k,a.haut-.14,b.haut-.14,a.haut+.02,b.haut+.02,couronne,1.18);
      const y0=Math.min(a.lo,b.lo)-.1,y1=Math.max(a.haut,b.haut)-.14,mi=t=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,s:a.s+(b.s-a.s)*t,lo:a.lo+(b.lo-a.lo)*t,haut:a.haut+(b.haut-a.haut)*t});
-     for(let r=Math.floor(y0/AS);r*AS<y1;r++){const d=(Math.abs(r*7+i*3)%5+2)/10,coupes=[0,d,d+.45,1];
-      for(let c=0;c<3;c++){const u=mi(coupes[c]),v=mi(Math.min(1,coupes[c+1])-.012),cl=o=>[clamp(r*AS+.025,o.lo-.7,o.haut-.14),clamp((r+1)*AS,o.lo-.7,o.haut-.14)],[ua,ub]=cl(u),[va,vb]=cl(v);
+     for(let r=Math.floor(y0/AS);r*AS<y1;r++){const coupes=[0,(Math.abs(r*7+i*3)%5+3)/10,1];
+      for(let c=0;c<2;c++){const u=mi(coupes[c]),v=mi(coupes[c+1]-.012),cl=o=>[clamp(r*AS+.025,o.lo-.7,o.haut-.14),clamp((r+1)*AS,o.lo-.7,o.haut-.14)],[ua,ub]=cl(u),[va,vb]=cl(v);
        if(ub-ua<.04&&vb-va<.04)continue;face(u,v,k,ua,va,ub,vb,moellon[Math.abs(r*11+i*5+c*3+(k>0?0:2))%moellon.length],1.05);}}}
     quad([P(p,p.haut+.02,1.18),P(q,q.haut+.02,1.18),P(q,q.haut+.02,-1.18),P(p,p.haut+.02,-1.18)],[0,1,0],couronne,LY.plain);
     for(const[o,k,on]of[[p,-1,i===0],[q,1,i===n-1]])if(on){const a=P(o,0,k),b=P(o,0,-k);quad([[a[0],o.lo-.7,a[2]],[b[0],o.lo-.7,b[2]],[b[0],o.haut,b[2]],[a[0],o.haut,a[2]]],[tx*k,0,tz*k],moellon[i%5],LY.plain);}
