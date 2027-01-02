@@ -593,7 +593,8 @@ def body_parts(bid,H):
     ncz=H.P['neck'][2]+.006
     floor=lambda z,drop: yn-drop-.022-.28*(z-ncz)
     def neckline(p,drop):
-        return p.carve(lambda v: max(min(v[1]-floor(v[2],drop),.072-math.hypot(v[0],v[2]-ncz)),v[1]-floor(v[2],drop)-.026))
+        # chez les femmes, l'étoffe monte plus haut sur les épaules : sans cela l'encolure baille en carré
+        return p.carve(lambda v: max(min(v[1]-floor(v[2],drop),.072-math.hypot(v[0],v[2]-ncz)),v[1]-floor(v[2],drop)-.026-(0 if male else .05*smooth(.04,.075,abs(v[0])))))
     def arms_part(lo): return arms.above(lo)
     def fold_top(p):
         x,y,z=p
@@ -1017,7 +1018,11 @@ for g in 'mf':
         vis.decimate(1200)
         eyes=eyeballs(H)
         yn,ncz=H.y_neck,H.P['neck'][2]+.006
-        vis=vis.carve(lambda v: min((yn-.026-.28*(v[2]-ncz))-v[1],math.hypot(v[0],v[2]-ncz)-.069))
+        vis=vis.carve(lambda v: min((yn-.026-.28*(v[2]-ncz))-v[1],math.hypot(v[0],v[2]-ncz)-(.069 if g=='m' else .086)))
+        # femmes : la tête vient d'une carrure moyenne ; le haut de sa poitrine est rentré, sinon il ressort
+        # à travers le vêtement des carrures minces
+        if g=='f':
+            for v in vis.V: v[2]-=.017*smooth(yn-.005,yn-.045,v[1])*smooth(ncz+.02,ncz+.055,v[2])
         grp={'skin':vis}; grp.update(eyes)
         occ=bvh_of([full])
         piv=H.pivots()

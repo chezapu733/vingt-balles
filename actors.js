@@ -174,7 +174,7 @@ function makeChar(look){mats();const l=Object.assign({},DEF,look),mat=G.peau.mat
  ch.play=(name,dur)=>{const a=ACTIONS[name];if(!a)return;if(ch.act&&ch.act.name==='fall'&&name!=='fall'&&name!=='getup')return;ch.act={name,t:0,dur:dur||a.dur,frames:a.frames,hold:a.hold,jitter:a.jitter};if(a.guard)ch.guard=2.5;};
  ch.busy=()=>!!ch.act;
  ch.stop=()=>{ch.act=null;ch.guard=0;};
- ch.flash=sec=>{ch.flashT=sec;group.traverse(o=>{if(o.isMesh&&(o.userData.peau||o.material===MAT)){o.userData.mat=o.material;o.material=FLASH;}});};
+ ch.flash=sec=>{ch.flashT=sec;group.traverse(o=>{if(o.isMesh&&((o.userData.peau&&o.material!==FLASH)||o.material===MAT)){o.userData.mat=o.material;o.material=FLASH;}});};
  /* poses : idle, walk, run, jump, swim, climb, sit, ride, aim, wave */
  const P0={},AUSOL=new Set(['jump','swim','climb','sit','sitphone','sittalk','ride','sitfloor','pushup']);
  ch.anim=(dt,state,speed)=>{ch.t+=dt;const t=ch.t;const p=P0;for(const k of KEYS)p[k]=0;p.oL=p.oR=.07;p.eL=p.eR=-.12;

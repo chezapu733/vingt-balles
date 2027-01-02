@@ -193,7 +193,7 @@ function vouloir(ch,t){const a=ch.act&&ch.act.name,e=ch.etat,f=ch.force&&t<ch.fo
   joie=f==='sourire'||(!f&&!peur&&!colere&&(JOIE.has(a)||e==='cheer'||e==='dance'||e==='wave')),parle=f==='parole'||e==='talk'||e==='sittalk'||e==='call';
  if(ch.prochain===undefined)ch.prochain=t+1+Math.random()*3;if(t>ch.prochain+.16)ch.prochain=t+2+Math.random()*3.5;
  const cligne=f==='clignement'||a==='fall'?1:t>ch.prochain?1:0;
- return[joie?1:0,peur?1:0,colere?1:0,cligne,parle&&!peur?Math.abs(Math.sin(t*9.5)*.75+Math.sin(t*3.7)*.35):0];}
+ return[joie?1:0,peur?1:0,colere?1:0,cligne,parle&&!peur?Math.min(1,Math.abs(Math.sin(t*9.5)*.75+Math.sin(t*3.7)*.35)):0];}
 /* ---------- niveaux de détail ---------- */
 const PRES=new Set();
 function habiller(ch,skin,moyen,info){const bas=G.save.quality==='low',loin=bas?10:20,pres=bas?4.5:7,MAX=bas?1:3;
