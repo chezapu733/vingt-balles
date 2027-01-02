@@ -126,7 +126,7 @@ class Human:
             x,y,z=p
             # mains
             if arm>.5:
-                w=W[1 if x>0 else -1]; k=1+.09*smooth(w[1]+.025,w[1]-.035,y)
+                w=W[1 if x>0 else -1]; k=1+.04*smooth(w[1]+.025,w[1]-.035,y)
                 x,y,z=w[0]+(x-w[0])*k,w[1]+(y-w[1])*k,w[2]+(z-w[2])*k
             # tête
             h=smooth(yn-.03,yn+.08,y)*(1-arm)

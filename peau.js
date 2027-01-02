@@ -161,7 +161,9 @@ function visage(geo,info){const f=info.face;if(!f)return geo;const[ex,ey,ez,er,s
 function meches(geo,info){const at=geo.attributes,P=at.position.array,N=at.normal.array,K=at.color.array,SI=at.skinIndex.array,SW=at.skinWeight.array,liste=info.poils;if(!liste||!liste.length)return null;
  const st=info.style,[hr,hc]=info.tete,r=alea(31+st),pris=new Map(),pos=[],nor=[],uv=[],col=[],si=[],sw=[],vent=[],I=[];
  const L=[.034,.075,.105,.036,.026,0,.068,.02][st]||.04,pas=st===7?.019:.0145,longue=st===1||st===2||st===6;let nb=0;
- for(const v of liste){if(nb>=260)break;const x=P[v*3],y=P[v*3+1],z=P[v*3+2];
+ /* ordre brassé : sinon le quota s'épuise sur le dessus du crâne avant d'arriver aux longueurs */
+ const ordre=liste.slice();for(let i=ordre.length-1;i>0;i--){const j=r()*(i+1)|0,a=ordre[i];ordre[i]=ordre[j];ordre[j]=a;}
+ for(const v of ordre){if(nb>=300)break;const x=P[v*3],y=P[v*3+1],z=P[v*3+2];
   const cx=Math.floor(x/pas),cy=Math.floor(y/pas),cz=Math.floor(z/pas);let libre=true;
   for(let a=-1;a<2&&libre;a++)for(let b=-1;b<2&&libre;b++)for(let c=-1;c<2&&libre;c++){const q=pris.get((cx+a)+','+(cy+b)+','+(cz+c));if(q&&Math.hypot(q[0]-x,q[1]-y,q[2]-z)<pas*.82)libre=false;}
   if(!libre)continue;
@@ -177,7 +179,7 @@ function meches(geo,info){const at=geo.attributes,P=at.position.array,N=at.norma
   /* au-dessus des yeux, la mèche suit la rondeur du crâne au lieu de partir tout droit */
   const ov=(a,b,c)=>Math.hypot(a/hr[0],(b-hc[1])/hr[1],(c-hc[2])/hr[2]),e0=ov(x,y,z);
   const long=L*(.75+r()*.55),col4=(r()*4|0)*.25,teinte=.85+r()*.65*(r()<.25?1:.4),base=pos.length/3;
-  for(let k=0;k<3;k++){const u=[-.22,.3,.82][k],lift=[.001,.0055+r()*.003,.0042][k],chute=longue&&k===2?.008:0,j=(k===2?(r()-.5)*.008:0);
+  for(let k=0;k<3;k++){const u=[-.22,.3,.82][k],lift=[.001,.0055+r()*.003,.0042][k]*(st===0||st===3?.6:1),chute=longue&&k===2?.008:0,j=(k===2?(r()-.5)*.008:0);
    let px=x+dx*long*u+tx*j*40,py=y+dy*long*u-chute,pz=z+dz*long*u;const e=k===2?.72:1;
    if(st!==4&&py>hc[1]){const q=e0/(ov(px,py,pz)||1);px*=q;py=hc[1]+(py-hc[1])*q;pz=hc[2]+(pz-hc[2])*q;}
    px+=nx*lift;py+=ny*lift;pz+=nz*lift;
