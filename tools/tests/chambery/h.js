@@ -5,7 +5,7 @@ const ctx=await b.newContext({viewport:{width:844,height:390},hasTouch:true,isMo
 if(save!==null)await ctx.addInitScript(s=>{if(!localStorage.getItem('vingt_balles_v1'))localStorage.setItem('vingt_balles_v1',s);},JSON.stringify(Object.assign({look:{g:'m',skin:2,hair:0,hairC:0,top:2,pants:0,shoes:0,acc:2,outfit:''},name:'Sam',money:500,debt:5000,veh:[],homes:{},shops:{},own:null,weapons:['poings'],weapon:'poings',rep:0,story:0,flags:{},record:{},secrets:[],jobs:0,best:{},time:13,music:false,steer:'arrows'},save||{})));
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message+' | '+(e.stack||'').split('\n').slice(1,4).join(' ')));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,300));});
 await ctx.addInitScript(()=>{if(window.DeviceOrientationEvent)DeviceOrientationEvent.requestPermission=()=>Promise.resolve('granted');});
-await p.goto('http://127.0.0.1:8795/index.html');await p.waitForSelector('#title:not(.off)',{timeout:60000});
+await p.goto('http://127.0.0.1:'+(process.env.PORT||8795)+'/index.html');await p.waitForSelector('#title:not(.off)',{timeout:60000});
 const h={p,errs,shot:n=>p.screenshot({path:OUT+n+'.png'}),
  play:async()=>{await p.click('#tplay');await p.waitForTimeout(800);},
  /* avance la simulation sans attendre l'affichage */

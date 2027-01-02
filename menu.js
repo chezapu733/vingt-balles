@@ -14,7 +14,8 @@ const btn=(icone,texte,run,alt)=>bouton('btn'+(alt?' alt':''),(icone?IC().svg(ic
 /* ---------- le mode histoire est-il terminé ? (une seule réponse pour tout le jeu) ----------
    Il y a deux histoires : la campagne (fin choisie dans flags.end, puis épilogue) et la Combine,
    dont les chapitres jouables se terminent par G.save.combineFinie. Finir l'une des deux suffit. */
-const campagneFinie=()=>!!(S().flags||{}).end&&!ST().nextMain();
+/* le chapitre 7 est la suite : il ne referme pas le jeu libre des parties déjà terminées */
+const campagneFinie=()=>!!(S().flags||{}).end&&(!ST().nextMain()||ST().nextMain().ch>=7);
 const histoireFinie=()=>campagneFinie()||!!S().combineFinie;
 G.histoireFinie=histoireFinie;
 
@@ -30,7 +31,7 @@ let invite=invitation.length===4?invitation:'';
 const perso=()=>!!(S().look&&S().name);
 function entree(sel,icone,titre,sous,fin){$(sel).innerHTML=IC().svg(icone)+`<span class="tx"><b>${esc(titre)}</b><small>${esc(sous)}</small></span>`+IC().svg(fin||'right','fin');}
 function titre(){if(!pret)return;const fini=histoireFinie(),campagne=campagneFinie(),ch=ST().chapter(),nom=ST().CHAPTERS[ch];
- entree('#tplay','book','Histoire',!perso()?'Débarque avec 20 € en poche':campagne?'Terminée : épilogue et défis':S().story?`Continuer : chapitre ${ch}${nom?', '+nom:''}`:'Continuer','play');
+ entree('#tplay','book','Histoire',!perso()?'Débarque avec 20 € en poche':campagne&&!ST().nextMain()?'Terminée : épilogue et défis':S().story?`Continuer : chapitre ${ch}${nom?', '+nom:''}`:'Continuer','play');
  entree('#tfree','city','Jeu libre',fini?'La ville est à toi':'Termine l\'histoire pour débloquer',fini?'right':'lock');
  $('#tfree').classList.toggle('locked',!fini);$('#tfree').setAttribute('aria-disabled',!fini);
  const n=G.net.players.size+1;entree('#tjoin','people','Entre amis',G.net.code&&!G.net.busy?`Partie ${G.net.code} en cours · ${n} joueur${n>1?'s':''}`:'Créer ou rejoindre une partie');
@@ -112,7 +113,7 @@ function dessinerSalon(){const N=G.net,focus=document.activeElement&&document.ac
   const fin=el('div','actions fin');fin.appendChild(enJeu()?btn('play','Retour au jeu',()=>{fermerSalon();G.pc.lock();}):btn('play','Entrer dans la ville',()=>{fermerSalon();$('#tplay').click();}));
   fin.appendChild(btn('door',N.isHost?'Fermer la partie':'Quitter la partie',()=>N.leave(),true));s.appendChild(fin);
   if(enJeu()){s.appendChild(el('h3','',`${IC().svg('target')} Missions d'équipe`));s.appendChild(el('p','note','Tout le monde participe, chacun touche la récompense.'));
-   for(const m of ST().TEAM){const r=el('div','row',IC().svg('flag'));r.appendChild(el('div','tx',`<b>${esc(m.title)}</b><span>${euro(m.reward*1.2)} par joueur</span>`));const b=btn('','Lancer',()=>{fermerSalon();ST().startTeam(m.id);});b.disabled=ST().busy();r.appendChild(b);s.appendChild(r);}}}
+   for(const m of ST().TEAM){const r=el('div','row',IC().svg('flag'));r.appendChild(el('div','tx',`<b>${esc(m.title)}</b><span>${euro(m.reward*1.2)} par joueur${m.roles?' · '+esc(m.roles.A)+' (toi) et '+esc(m.roles.B):''}</span>`));const b=btn('','Lancer',()=>{fermerSalon();ST().startTeam(m.id);});b.disabled=ST().busy();r.appendChild(b);s.appendChild(r);}}}
  if(focus){const e=$('#'+focus);if(e&&$('#lobby').contains(e))e.focus({preventScroll:true});}}
 
 /* ---------- clavier : Échap, menus ---------- */

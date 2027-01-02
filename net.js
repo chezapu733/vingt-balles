@@ -2,7 +2,7 @@
    Connexions directes (PeerJS) : un battement de cœur repère les disparitions, un invité coupé se reconnecte seul. */
 'use strict';
 G.net=(()=>{
-const T=THREE,VER='20b-6',PREFIX='vingtballes-',MAX=8,BATTEMENT=3000,SILENCE=30000;
+const T=THREE,VER='20b-7',PREFIX='vingtballes-',MAX=8,BATTEMENT=3000,SILENCE=30000;
 /* identifiant de cette page : permet à l'hôte de reconnaître un invité qui revient */
 const UID=Math.random().toString(36).slice(2,10);
 let peer=null,host=false,code='',conn=null,conns=new Map(),players=new Map(),myId='h',sendT=0,status='',bad=false,joining=false,attente=0,equipe=null;
