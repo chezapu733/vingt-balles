@@ -128,6 +128,7 @@ function sculpter(A,F,haut){
    dessus(x0,x1,y0,0,dp,y0,y0+m,.9);
    for(const[x,v]of[[x0,-1],[x1,1]]){if(v<0?x0<=X0+.5:x1>=X1-.5)continue;const q=[[x,y1,0],[x,y0,dp],[x,y0,0],[x,y0,0]];if(v>0)q.reverse();face(q.map(([px,py,d])=>[px,py,d,ua(px),va(py),.6]),v>0?DR:GA);}
    ombre(x0,x1,y1,.35*ppm,.7);}
+  else if(c==='b'&&s)balconRond(A,e);
   else if(c==='b'||c==='g')gardeCorps(A,e);
  }
 }
@@ -159,6 +160,22 @@ function gardeCorps(A,{c,x0,y0,x1,y1}){
   face([s(a,yc,.03,y1+12,.8),s(b,yc,.03,y1+12,.8),s(b,yb,p,y1+2,.95),s(a,yb,p,y1+2,.95)],[N[0]*.7,-.7,N[2]*.7]);
   face([s(a,yc,0,y1+12,.6),s(a,yc,.03,y1+12,.6),s(a,yb,p,y1+2,.6),s(a,yb,0,y1+2,.6)],GA);
   face([s(b,yc,.03,y1+12,.7),s(b,yc,0,y1+12,.7),s(b,yb,0,y1+2,.7),s(b,yb,p,y1+2,.7)],DR);}
+}
+
+/* balcon arrondi (1930) : dalle et garde-corps en fer qui suivent une demi-ellipse */
+function balconRond(A,{x0,y0,x1,y1}){
+ const{k,face,ua,va,N,HAUT,BAS,ppm,Y}=A,n=8,yf=y1-.05*ppm,yr=Math.min(y0+.06*ppm,yf-.8*ppm),yb=yf+.16*ppm,
+  prof=Math.min(Y(y1)<2.7?.36:.55,(x1-x0)*k*.45),e=.014/k,nul=(P,nn)=>face(P.map(([px,py,d])=>[px,py,d,-1,-1,1]),nn,FER);
+ const pts=[];for(let i=0;i<=n;i++){const a=Math.PI*(1-i/n);pts.push([(x0+x1)/2+Math.cos(a)*(x1-x0)/2,Math.sin(a)*prof]);}
+ const nor=(a,b)=>{const u=(b[0]-a[0])*k,v=b[1]-a[1],l=Math.hypot(u,v)||1;return[N[0]*u/l-A.DR[0]*v/l,0,N[2]*u/l-A.DR[2]*v/l];};
+ for(let i=0;i<n;i++){const[a,da]=pts[i],[b,db]=pts[i+1],m=nor(pts[i],pts[i+1]),s=(px,py,d,v,t)=>[px,py,d,ua(px),va(v),t];
+  face([s(a,yb,da,y1+5,1.05),s(b,yb,db,y1+5,1.05),s(b,yf,db,y1-1,1.05),s(a,yf,da,y1-1,1.05)],m);
+  face([s(a,yf,da,y1-1,1),s(b,yf,db,y1-1,1),s(b,yf,0,y1+5,1),s(a,yf,0,y1+5,1)],HAUT);
+  face([s(a,yb,0,y1+2,.5),s(b,yb,0,y1+2,.5),s(b,yb,db,y1+8,.62),s(a,yb,da,y1+8,.62)],BAS);
+  for(const[y,h]of[[yr,.055*ppm],[yf-.1*ppm,.03*ppm]]){const r=d=>Math.max(0,d-.025);
+   nul([[a,y+h,r(da)],[b,y+h,r(db)],[b,y,r(db)],[a,y,r(da)]],m);if(Y(y)<5)nul([[a,y,r(da)],[b,y,r(db)],[b,y,r(db)-.035],[a,y,r(da)-.035]],HAUT);nul([[a,y+h,r(da)-.035],[b,y+h,r(db)-.035],[b,y+h,r(db)],[a,y+h,r(da)]],BAS);}
+  /* barreaux */
+  const q=Math.max(2,Math.round(Math.hypot((b-a)*k,db-da)/.15));for(let j=0;j<q;j++){const t=(j+.5)/q,px=a+(b-a)*t,d=Math.max(0,da+(db-da)*t-.035);nul([[px-e,yf,d],[px+e,yf,d],[px+e,yr,d],[px-e,yr,d]],m);}}
 }
 
 /* pose le pan : de la hauteur y0 à h, le haut de la photo au sommet du mur */

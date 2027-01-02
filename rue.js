@@ -41,14 +41,14 @@ function poser(K){const B=G.bati,col=K.col;
  for(let v=-11.8;v<-1.4;v+=1.15)sol(18.4,21.6,v,v+.55,.105,blanc,4);
  for(let u=-9.6;u<20;u+=3.25)sol(u,u+.13,3.5,8.8,.108,blanc,4);sol(-12,20,8.75,8.88,.108,blanc,4);
  /* ---------- maisons à arcades ---------- */
- const socle='#bdb6a8',rangee=(a,b,prof,L)=>B.rangee(a[0],a[1],b[0],b[1],prof,L),volets='#7d8a7c',m=(l,couleur,etages,o)=>Object.assign({l,style:'arcades',socle,couleur,couleur2:volets,etages,graine:Math.round(l*13+etages*7+couleur.charCodeAt(2))},o);
+ const socle='#bdb6a8',rangee=(a,b,prof,L)=>B.rangee(a[0],a[1],b[0],b[1],prof,L),volets='#7b4b3b',m=(l,couleur,etages,o)=>Object.assign({l,style:'arcades',socle,couleur,couleur2:volets,etages,graine:Math.round(l*13+etages*7+couleur.charCodeAt(2))},o);
  /* les passages entre les maisons sont les vraies ruelles de la carte */
- rangee(P(-28,-16.5),P(-15.5,-16.5),13,[m(13,'#cf9a58',3)]);
- rangee(P(-7.5,-16.5),P(47,-16.5),13,[m(24,'#d6a75c',4),m(16,'#ddbc78',4),m(15,'#d4978a',3)]);
- rangee(P(55,-16.5),P(94,-16.5),13,[m(17,'#e4d4ae',3),m(12,'#cf9a58',3),m(10,'#dcb592',3)]);
- B.ilot([P(33,3.6),P(52,3.6),P(52,16),P(33,16)],{style:'arcades',etages:3,couleur:'#dfae5a',socle,couleur2:volets,graine:19,chaines:false});
+ rangee(P(-28,-16.5),P(-15.5,-16.5),13,[m(13,'#d9a08c',3)]);
+ rangee(P(-7.5,-16.5),P(47,-16.5),13,[m(24,'#dfae8e',4),m(16,'#e3bd8c',4),m(15,'#d59a88',3)]);
+ rangee(P(55,-16.5),P(94,-16.5),13,[m(17,'#e3bd8c',3),m(12,'#d9a08c',3),m(10,'#dfae8e',3)]);
+ B.ilot([P(33,3.6),P(52,3.6),P(52,16),P(33,16)],{style:'arcades',etages:3,couleur:'#dfae8e',socle,couleur2:volets,graine:19,chaines:false});
  rangee(P(59,3.6),P(52,3.6),12,[m(7,'#d4978a',3)]);
- rangee(P(94,3.6),P(66,3.6),13,[m(14,'#e4d4ae',3),m(14,'#d4978a',3)]);
+ rangee(P(94,3.6),P(66,3.6),13,[m(14,'#e3bd8c',3),m(14,'#d59a88',3)]);
  rangee(P(22,15.6),P(-5,15.6),12,[m(17,'#d28a78',3),m(10,'#ddbc78',3)]);
  rangee(P(-13,15.6),P(-27,15.6),12,[m(14,'#e4d4ae',3)]);
  /* ---------- arbres, lampadaires ---------- */

@@ -2,6 +2,7 @@ import os,sys,json,math,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from ext import *
 from choix import CHOIX,RETOUCHES
+from retouche import appliquer,garder
 from PIL import Image,ImageFilter,ImageEnhance
 from multiprocessing import Pool
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','')
@@ -82,6 +83,8 @@ if __name__=='__main__':
     for n,im in ims.items():
         p,x,y=pos[n];w,h=im.size
         for dx,dy in((-2,0),(2,0),(0,-2),(0,2),(0,0)):atl[p].paste(im,(x+dx,y+dy))
+    tailles={(pos[n][0],pos[n][1],pos[n][2]):ims[n].size for n in items}
+    appliquer(atl,tailles)
     for p,a in enumerate(atl):a.save(OUT+'pano%d.jpg'%p,quality=80,optimize=True,progressive=True)
     # table des pans : extrémités en décimètres, page, rectangle en pixels, hauteur
     table=[]
@@ -92,6 +95,7 @@ if __name__=='__main__':
             l=math.hypot(ws[2]-ws[0],ws[3]-ws[1])
             table.append([round((ws[0]+ws[2])/2,2),round((ws[1]+ws[3])/2,2),p,x+round(s/L*w,1),y,x+round((s+l)/L*w,1),y+h,H])
             s+=l
+    table=garder(table,tailles)
     open(OUT+'pano.js','w').write('/* Façades réelles de Chambéry, redressées depuis des photos 360° de rue (Panoramax IGN, Licence Ouverte Etalab 2.0 :\n'
       '   IGN, Grand Chambéry et les contributeurs). Fichier produit par tools/pano/ : ne pas modifier à la main.\n'
       '   Un pan : [milieu x, milieu z, page, gauche, haut, droite, bas (pixels), hauteur du mur en m] */\n'
