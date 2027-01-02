@@ -172,7 +172,8 @@ function sculpter(L,m){const{R,l,y0,h,gh}=m,W=repere(m.ax,m.az,m.bx,m.bz,m.nx,m.
 /* ---------- matière ---------- */
 let mat=null,U=null;
 function matiere(){if(mat)return mat;
- const tex=new T.TextureLoader().load('assets/habit.jpg');tex.flipY=false;tex.anisotropy=4;tex.colorSpace=T.NoColorSpace;
+ /* préchargé avec les autres images (assets.js) : pas de mur noir au démarrage */
+ const img=G.assets.img('habit'),tex=img?new T.Texture(img):new T.TextureLoader().load('assets/habit.jpg');tex.needsUpdate=!!img;tex.flipY=false;tex.anisotropy=4;tex.colorSpace=T.NoColorSpace;
  const uMod=MODS.map(v=>new T.Vector4(v[0]/S,v[1]/S,v[2]/S,v[3]/S)),uVol=VOLETS.map(h=>new T.Color(h));
  mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0});
  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uHab:{value:tex},uMod:{value:uMod},uVol:{value:uVol},uNight:U.uNight,uLight:U.uLight,uAlt:U.uAlt});
