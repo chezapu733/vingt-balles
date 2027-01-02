@@ -43,7 +43,7 @@ ST.MAIN.push(
     choice:{key:'dede',options:[{label:'Effacer l’ardoise : il reste, c’est tout ce qu’on demande',val:'pardon',eff:()=>{S().rep=Math.min(20,S().rep+3);}},{label:'Il rembourse en livrant des pizzas',val:'boulot',eff:()=>{S().money+=500;}}]}}];},
   get outro(){return F().dede==='boulot'?[L('dede','Des pizzas. À mon âge. Avec un casque.'),L('zo','Premier versement encaissé : cinq cents euros. Il les avait dans sa chaussette.')]:[L('dede','Personne ne m’a jamais laissé rester.'),L('zo','Le canapé est à toi. Le hamster des Benali l’a un peu entamé.')];}},
  {id:'dede4',ch:7,title:'Le dernier billet',giver:'zo',reward:2000,nuit:true,
-  intro:[L('zo','Ce soir, tout le monde se retrouve rue de Boigne. Là où tu es descendu du bus.'),L('zo','Ramasse d’abord les lampions. Oui, encore. Ils se sont encore envolés. Je n’organise plus rien avec du vent.')],
+  get intro(){return[L('zo','Ce soir, tout le monde se retrouve rue de Boigne. Là où tu es descendu du bus.'),L('zo',F().end==='expose'?'Ramasse d’abord les lampions. Oui, encore : ils se sont renvolés. Je n’organise plus rien avec du vent.':'Rallume d’abord les lampions de la rue. Oui, des lampions. Même les gens d’en haut ont le droit à une fête.')];},
   steps:[{t:'pick',items:[R(6,-3),R(10,4),R(15,-4),R(19,3),R(24,0)],text:'Rallume les cinq lampions de la rue de Boigne',icon:'🏮'},
    {t:'go',at:R(3,0),text:'Retrouve tout le monde là où tout a commencé'},
    {t:'talk',at:null,who:'zo',text:'Trinquez',acteurs:[{id:'zo',at:R(6,-2)},{id:'dede',at:R(6,2)}],
