@@ -126,7 +126,9 @@ function intro(){if(C||vu('intro'))return Promise.resolve();marquer('intro');con
  ]);}
 
 /* ---------- un nouveau chapitre : on va chez celui qui a la mission, avec le carton ---------- */
-function chapitre(m){const id='ch'+m.ch;if(C||vu(id))return Promise.resolve();marquer(id);
+function chapitre(m){const id='ch'+m.ch,i=G.story.MAIN.indexOf(m);
+ /* seulement à la première mission du chapitre (une partie déjà entamée ne revoit pas de carton au milieu) */
+ if(C||vu(id)||i>0&&G.story.MAIN[i-1].ch===m.ch)return Promise.resolve();marquer(id);
  const g=gm(),P=g.P,pl=G.world.PLACES[G.story.PEOPLE[m.giver]&&G.story.PEOPLE[m.giver].at];
  const x=pl?pl.x:P.x,z=pl?pl.z:P.z,nx=pl?pl.nx:-Math.sin(g.cam.yaw),nz=pl?pl.nz:-Math.cos(g.cam.yaw),tx=-nz,tz=nx,titre=[G.story.CHAPTERS[m.ch],'Chapitre '+m.ch];
  return jouer([{dur:4.6,fov:48,titre,p:[[x+nx*26+tx*14,19,z+nz*26+tz*14],[x+nx*15+tx*6,8,z+nz*15+tz*6],[x+nx*8.5+tx*2,3,z+nz*8.5+tz*2]],v:[[x,3,z],[x,1.8,z],[x,1.4,z]]}]);}
