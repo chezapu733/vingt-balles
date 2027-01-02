@@ -118,8 +118,8 @@ function franchir(P){const o=devant(P);if(!o||o.h>3.6)return null;const w=W(),{d
  if(mince&&h<=2.6){/* jusqu'à l'autre côté : rien de plus haut sur le trajet, réception libre et au sec */
   const[x,z]=pt(D);y1=w.ground(x,z,top-.6);
   let ok=libre(D,y1,.3)&&!w.isWater(x,z)&&y1<top-.15;for(let d=0;ok&&d<=D;d+=.2)ok=libre(d,top,.18);
-  if(ok){const type=h<=.7?'saut':h<=1.35?'passe':'escalade';G.audio.play('jump');return{mv:type,t:0,x:P.x,z:P.z,y:P.y,fx,fz,d0,d1,h,D,y1,passe:true,dur:type==='saut'?.62:type==='passe'?.9:2.1};}}
- if(h>1.15){const d=d0+.42;if(!libre(d,top,.2))return null;G.audio.play('jump');return{mv:'escalade',t:0,x:P.x,z:P.z,y:P.y,fx,fz,d0,d1,h,D:d,y1:top,passe:false,dur:1.75};}
+  if(ok){const type=h<=.7?'saut':h<=1.35?'passe':'escalade';G.audio.play('jump');return{mv:type,t:0,u:0,d:0,x:P.x,z:P.z,y:P.y,fx,fz,d0,d1,h,D,y1,passe:true,dur:type==='saut'?.62:type==='passe'?.9:2.1};}}
+ if(h>1.15){const d=d0+.42;if(!libre(d,top,.2))return null;G.audio.play('jump');return{mv:'escalade',t:0,u:0,d:0,x:P.x,z:P.z,y:P.y,fx,fz,d0,d1,h,D:d,y1:top,passe:false,dur:1.75};}
  return null;}
 /* avance le franchissement : place le joueur ; les os sont calés ensuite (apres) */
 function avancer(P,ch,dt){const k=P.climb;k.t+=dt;const u=clamp(k.t/k.dur,0,1),{d0,d1,h,D}=k;let d,y;
@@ -133,7 +133,7 @@ function avancer(P,ch,dt){const k=P.climb;k.t+=dt;const u=clamp(k.t/k.dur,0,1),{
  else{d=D*u;const haut=k.mv==='saut'?h*.75+.16:Math.max(0,h-.62);
   y=lerp(0,k.y1-k.y,doux(u*1.6-.6))+haut*doux((d-d0+.85)/.85)*doux((d1+.6-d)/.75);}
  P.x=k.x+k.fx*d;P.z=k.z+k.fz*d;P.y=k.y+y;P.vy=0;P.speed=D/k.dur;P.ang=Math.atan2(k.fx,k.fz);k.d=d;k.u=u;
- ch.anim(dt,k.mv==='escalade'?'climb':'jump',k.mv==='escalade'?0:1);
+ ch.anim(dt,'idle',0);/* pose de fond ; les os sont calés ensuite par caler() */
  if(u>=1){P.climb=null;P.y=k.passe?k.y1:k.y+h;ch.marche=null;if(k.passe&&k.y+h-k.y1>.8){ch.play('land');G.audio.play('land');}else G.audio.play('step');}}
 function caler(ch,k){const P=pose(ch);if(!P)return;const sq=os(ch),b=sq.body,{d0,d1,h,D,u}=k,base=k.y,top=k.y+h;ch.marche=null;ch.phase=undefined;
  const pt=(d,lat)=>[k.x+k.fx*d+k.fz*lat,k.z+k.fz*d-k.fx*lat];
@@ -248,7 +248,7 @@ function apres(dt){const g=GM();if(!g||!g.me)return;const J=g.P,moi=g.me;
 
 /* ---------- le parcours près du départ : murets, clôture, murs, marches ---------- */
 /* [u, v, longueur, épaisseur, hauteur, genre] dans le repère de la rue de départ (u devant, v à droite) ; long côté en travers de u */
-const OBST=[];
+const OBST=[[-8,7,3.2,.35,.5],[-13,7,3.2,.3,1.1],[-18.5,7,3.6,.4,2.5]],MARCHES=[-23,7,3];
 function construire(sc){const rue=G.rue,R=[-Math.sin(rue.CAP-Math.PI/2),-Math.cos(rue.CAP-Math.PI/2)];
  const pierre=new T.MeshStandardMaterial({color:'#b9ad97',roughness:.95}),chape=new T.MeshStandardMaterial({color:'#d9d3c4',roughness:.85}),bordure=new T.MeshStandardMaterial({color:'#d6d2c8',roughness:.9});
  const bloc=(x,z,ry,lx,h,lz,y0,mat)=>{const m=new T.Mesh(new T.BoxGeometry(lx,h,lz),mat);m.position.set(x,alt(x,z)+y0+h/2,z);m.rotation.y=ry;m.castShadow=G.qualite.niveau!=='low';m.receiveShadow=true;sc.add(m);return m;};
@@ -259,7 +259,10 @@ function construire(sc){const rue=G.rue,R=[-Math.sin(rue.CAP-Math.PI/2),-Math.co
   for(let i=0;i<n;i++){const vv=v-l/2+(i+.5)*l/n,[x,z]=rue.P(u,vv),g=sol(x,z);
    bloc(x,z,ryU,l/n+.005,h-.07,e,g-.05,pierre);bloc(x,z,ryU,l/n+.005,.09,e+.08,g+h-.1,chape);}
   const coins=[];for(const[a,b]of[[-e/2,-l/2],[-e/2,l/2],[e/2,l/2],[e/2,-l/2]]){const[x,z]=rue.P(u+a,v+b);coins.push(x,z);}
-  const[x,z]=rue.P(u,v),_=W().addPoly([coins],sol(x,z)+h,'muret');}}
+  const[x,z]=rue.P(u,v);W().addPoly([coins],sol(x,z)+h,'muret');}
+ /* trois marches et un palier, qu'on monte à pied */
+ {const[u0,v,l]=MARCHES;for(let i=0;i<4;i++){const u=u0-i*.34,e=i<3?.34:1.4,uc=u0-i*.34-(e-.34)/2,h=.17*(Math.min(i,2)+1),[x,z]=rue.P(uc,v),g=sol(x,z);bloc(x,z,ryU,l,h+.05,e,g-.05,i%2?pierre:chape);
+   const coins=[];for(const[a,b]of[[-e/2,-l/2],[-e/2,l/2],[e/2,l/2],[e/2,-l/2]]){const q=rue.P(uc+a,v+b);coins.push(q[0],q[1]);}W().addPoly([coins],g+h,'marche');}}}
 
 function init(sc){SC=sc;if(!prets)indexer();construire(sc);}
 return{sol,init,apres,suivreChar,franchir,avancer,aTerre,renverser,ragdoll,OBST,ik,chars};

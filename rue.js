@@ -33,7 +33,7 @@ function poser(K){const B=G.bati,col=K.col;
  sol(U0,U1,V0,V1,.085,trottoir,1);
  sol(U0,U1,-12.5,-.7,.098,route,0);sol(22.5,32,-.7,V1,.099,route,0);
  sol(U0,22.5,-.7,2.9,.11,dalle,9);sol(32,U1,-.7,3.5,.11,dalle,9);sol(U0,22.5,2.9,13.5,.1,route,0);
- sol(U0,22.5,13.5,15.6,.112,trottoir,1);sol(U0,U1,-20,-12.5,.112,trottoir,1);
+ sol(U0,22.5,13.5,15.6,.112,trottoir,1);sol(U0,U1,-20,-12.26,.215,trottoir,1);/* trottoir surélevé, bordure posée par mouvement.js */
  for(const[a,b]of[[U0,22.5],[32,U1]]){sol(a,b,-.86,-.62,.118,blanc,4);sol(a,b,-12.66,-12.42,.12,'#d8d4cc',6);}
  sol(U0,22.5,2.9,3.06,.12,'#d8d4cc',6);
  for(let u=U0+2;u<U1-3;u+=6)if(u<17||u>24)sol(u,u+2.4,-6.72,-6.54,.104,jaune,4);
@@ -62,7 +62,7 @@ function poser(K){const B=G.bati,col=K.col;
  for(const[u,v,id,c,a]of[[.4,6.6,'raijin','#eef0f2',.1],[3.9,6.3,'fauve','#14161a',-.05],[8.2,6.2,'bison','#b81e22',.04],[12,6.4,'ampere','#eef0f2',-.03],[15.4,6.2,'ampere','#b3262b',.02]]){const p=P(u,v);K.garee(p[0],p[1],gauche+a,hasard,id,c);}
  for(const[u,id,c]of[[-5,'puce','#2f5f8f'],[2,'ampere','#c8ccd2'],[11,'puce','#23262d']]){const p=P(u,11.4);K.garee(p[0],p[1],droite,hasard,id,c);}
  /* ---------- terrasses : parasols, tables, stores de couleur ---------- */
- const chaise=(u,v,ry)=>{const p=P(u,v);B.objet('chaise',p[0],p[1],{y:.11,ry});},table=(u,v)=>{const p=P(u,v);B.objet('table',p[0],p[1],{y:.11});for(const[a,b]of[[-.65,.1],[.6,-.3],[.2,.65]])if(hasard()<.85){const q=P(u+a,v+b);chaise(u+a,v+b,Math.atan2(p[0]-q[0],p[1]-q[1]));}K.addBox(p[0]-.35,p[1]-.35,p[0]+.35,p[1]+.35,.8);};
+ const haut=v=>v<-12.26?.215:.11,chaise=(u,v,ry)=>{const p=P(u,v);B.objet('chaise',p[0],p[1],{y:haut(v),ry});},table=(u,v)=>{const p=P(u,v);B.objet('table',p[0],p[1],{y:haut(v)});for(const[a,b]of[[-.65,.1],[.6,-.3],[.2,.65]])if(hasard()<.85){const q=P(u+a,v+b);chaise(u+a,v+b,Math.atan2(p[0]-q[0],p[1]-q[1]));}K.addBox(p[0]-.35,p[1]-.35,p[0]+.35,p[1]+.35,.8);};
  for(let u=24;u<64;u+=2.3){table(u,-14.3+(hasard()-.5)*.5);if(u%4.6<2.3)table(u+1,-15.6);}
  const toiles=['#e9b73c','#1f7f74','#b23a2c','#1f7f74','#e9b73c','#8c2a24'];
  for(let k=0;k<11;k++){const u=14+k*3,p=P(u,-16.45);if(k%3!==2)B.objet('store',p[0],p[1],{y:.05,ry:axeZ(R),c:'#d8c6a0',c2:toiles[(k/2|0)%6]});}
