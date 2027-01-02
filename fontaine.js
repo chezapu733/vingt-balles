@@ -29,13 +29,13 @@ function matiere(){const m=new T.MeshStandardMaterial({vertexColors:true,roughne
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(vMat.x+(grain-.5)*.18,.05,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vMat.y;');};
  m.customProgramCacheKey=()=>'fontaine';return G.render.suivre(m,1.1);}
 /* eau du bassin : rides en cercles autour des quatre jets */
-function eau(){const m=new T.MeshStandardMaterial({color:'#2f8f9a',roughness:.06,metalness:.25,transparent:true,opacity:.86});
+function eau(){const m=new T.MeshStandardMaterial({color:'#2f8f9a',roughness:.18,metalness:.15,transparent:true,opacity:.86});
  m.onBeforeCompile=sh=>{sh.uniforms.uTime=G.render.U.uTime;sh.vertexShader='varying vec2 vE;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=position.xz;');
   sh.fragmentShader='uniform float uTime;varying vec2 vE;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
   {vec2 g=vec2(0.);for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 d=vE-vec2(sin(a),cos(a))*6.4;float l=max(length(d),.05);g+=d/l*cos(l*9.-uTime*7.)*.16*exp(-l*.55);}
    g+=vec2(sin(vE.x*3.1+uTime*1.7)+sin(vE.y*4.3-uTime*1.3),cos(vE.y*2.7+uTime*1.9)+sin((vE.x+vE.y)*3.7+uTime))*.035;
    normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz);}`);};
- m.customProgramCacheKey=()=>'eauFontaine';return G.render.suivre(m,1.5);}
+ m.customProgramCacheKey=()=>'eauFontaine';return G.render.suivre(m,.9);}
 /* l'eau qui sort des trompes : quatre arcs dans un seul maillage */
 function jets(){const p=[],u=[],idx=[],N=18,S=6;
  for(let k=0;k<4;k++){const a=k*Math.PI/2,s=Math.sin(a),c=Math.cos(a),base=p.length/3;
