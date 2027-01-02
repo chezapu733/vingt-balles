@@ -292,8 +292,8 @@ function carBase(id,part,kind){const k=id+'|'+part+'|'+kind;if(BASE.has(k))retur
   out={position:new T.BufferAttribute(P,3),normal:new T.BufferAttribute(N,3),pbr:S&&new T.BufferAttribute(S,3),index:new T.BufferAttribute(I,1),noms,couleurs:new Map()};}
  BASE.set(k,out);return out;}
 /* géométrie à la couleur de la carrosserie ; gardée en mémoire. kind : 0 tôle, 1 feux, 2 vitres, 3 verres d'optiques */
-function carGeo(id,part,color,kind){const k=[id,part,kind===0?color:'',kind].join('|');if(CARGEO.has(k))return CARGEO.get(k);
- const b=carBase(id,part,kind);let out=null;
+function carGeo(id,part,color,kind){const b=carBase(id,part,kind),peinte=b&&b.noms.some(n=>n[0]==='paint'||n[0]==='paintDark');
+ const k=[id,part,peinte?color:'',kind].join('|');if(CARGEO.has(k))return CARGEO.get(k);let out=null;
  if(b){const nv=b.position.count,K=new Uint16Array(nv*3),col=new T.Color();
   for(const[name,v0,m]of b.noms){col.set(name==='paint'||name==='paintDark'?color:FIXED[name]||FIXED.black);if(name==='paintDark')col.multiplyScalar(.5);
    const r=Math.round(col.r*65535),g=Math.round(col.g*65535),bl=Math.round(col.b*65535);for(let j=v0;j<v0+m;j++){K[j*3]=r;K[j*3+1]=g;K[j*3+2]=bl;}}
