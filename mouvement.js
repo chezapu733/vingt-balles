@@ -134,7 +134,7 @@ function avancer(P,ch,dt){const k=P.climb;k.t+=dt;const u=clamp(k.t/k.dur,0,1),{
   y=lerp(0,k.y1-k.y,doux(u*1.6-.6))+haut*doux((d-d0+.85)/.85)*doux((d1+.6-d)/.75);}
  P.x=k.x+k.fx*d;P.z=k.z+k.fz*d;P.y=k.y+y;P.vy=0;P.speed=D/k.dur;P.ang=Math.atan2(k.fx,k.fz);k.d=d;k.u=u;
  ch.anim(dt,'idle',0);/* pose de fond ; les os sont calés ensuite par caler() */
- if(u>=1){P.climb=null;P.y=k.passe?k.y1:k.y+h;ch.marche=null;if(k.passe&&k.y+h-k.y1>.8){ch.play('land');G.audio.play('land');}else G.audio.play('step');}}
+ if(u>=1){redresser(os(ch));P.climb=null;P.y=k.passe?k.y1:k.y+h;ch.marche=null;if(k.passe&&k.y+h-k.y1>.8){ch.play('land');G.audio.play('land');}else G.audio.play('step');}}
 function caler(ch,k){const P=pose(ch);if(!P)return;const sq=os(ch),b=sq.body,{d0,d1,h,D,u}=k,base=k.y,top=k.y+h;ch.marche=null;ch.phase=undefined;
  const pt=(d,lat)=>[k.x+k.fx*d+k.fz*lat,k.z+k.fz*d-k.fx*lat];
  const pied=(i,d,lat,g)=>{const[x,z]=pt(d,lat);jambeVers(sq,sq.jambes[i],P,x,g,z,1);},
@@ -244,7 +244,9 @@ function apres(dt){const g=GM();if(!g||!g.me)return;const J=g.P,moi=g.me;
   if(d<R&&P.y>-.6&&DEBOUT.has(ch.etat))liste.push([ch===moi?-1:d,ch]);else{ch.marche=null;ch.phase=undefined;}}
  liste.sort((a,b)=>a[0]-b[0]);
  for(let i=0;i<liste.length;i++){const ch=liste[i][1];if(i<12&&!(ch===moi&&J.y>W().ground(J.x,J.z,J.y)+.25))pieds(ch,pose(ch),dt);else{ch.marche=null;ch.phase=undefined;}}
- for(const ch of chars){const f=ch.fondu;if(!f)continue;f.t+=dt;const u=doux(f.t/.45),sq=os(ch);sq.tous.forEach((o,i)=>{Q.copy(o.quaternion);o.quaternion.slerpQuaternions(f.q[i],Q,u);});if(f.t>=.45){ch.fondu=null;for(const o of sq.tous)o.rotation.y=0;}}}
+ for(const ch of chars){const f=ch.fondu;if(!f)continue;f.t+=dt;const u=doux(f.t/.45),sq=os(ch);redresser(sq);sq.tous.forEach((o,i)=>{Q.copy(o.quaternion);o.quaternion.slerpQuaternions(f.q[i],Q,u);});if(f.t>=.45){ch.fondu=null;redresser(sq);}}}
+/* les axes que les gestes d'origine ne touchent jamais : on les remet à zéro après un ragdoll ou un franchissement */
+function redresser(sq){sq.tous.forEach((o,i)=>{if(i<2)return;o.rotation.y=0;if(i!==2&&i!==4)o.rotation.z=0;});}
 
 /* ---------- le parcours près du départ : murets, clôture, murs, marches ---------- */
 /* [u, v, longueur, épaisseur, hauteur, genre] dans le repère de la rue de départ (u devant, v à droite) ; long côté en travers de u */
