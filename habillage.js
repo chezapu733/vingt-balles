@@ -96,7 +96,7 @@ function poser(s){const{ax,az,bx,bz,nx,nz,y0,h,rue,porte,R}=s,L=lotDe(ax,az),W=r
   else{nu(L,W,0,l,y0,top,tu,c);
    if(y0<.3){const nb=Math.max(1,Math.round(l/(devant?3.4:R.bw))),bw=l/nb,portee=(R.graine*7+Math.round(l))%nb;
     for(let k=0;k<nb;k++){const u=(k+.5)*bw,hz=h01(u*3.1+ax,az+k*1.3),cle=R.graine+k*13+Math.round(ax);
-     if(k===portee&&bw>1.3&&l>2.2){const v=M(R.porte),hp=Math.min(gh-.25,v[5]>4?3.2:v[5]*1.15),lp=Math.min(bw-.3,hp*v[4]/v[5]);photo(L,W,u-lp/2,u+lp/2,.04,hp,.02,R.porte);m.rdc.push({g:'p',u0:u-lp/2,u1:u+lp/2,y1:hp});}
+     if(k===portee&&bw>1.3&&l>2.2){const v=M(R.porte),hp=Math.min(gh-.25,v[5]>4?3.2:v[5]*1.15),lp=Math.min(bw-.3,hp*v[4]/v[5]);photo(L,W,u-lp/2,u+lp/2,.04,hp,.02,R.porte,null,3);m.rdc.push({g:'p',u0:u-lp/2,u1:u+lp/2,y1:hp});}
      else if(devant&&hz<R.commerce&&bw>2.1){const arc=R.arches&&ARCHES.length,lst=arc?ARCHES:DROITES,i=lst[(R.graine+k*3)%lst.length],ens=!arc&&gh>3.1;
       const ls=Math.min(bw-.34,4.2),hs=Math.min(gh-(ens?.86:.35),2.9),mi=id('s',i);photo(L,W,u-ls/2,u+ls/2,.05,hs,.02,mi,null,1,cle%97);
       const q={g:'s',u0:u-ls/2,u1:u+ls/2,y1:hs,arc};
@@ -225,8 +225,9 @@ float hc(float k,float f,float g,float s){return mod(k*37.+f*91.+g*57.+s*23.,101
   float bar=step(fract(vT.x),.2),lisse=max(step(.9,vT.y),max(step(vT.y,.07),step(.74,vT.y)*step(vT.y,.79)));if(max(bar,lisse)<.5)discard;c=teinte;
  }else if(mode>1.5){ /* élément photo : tel quel (2) ou reteinté (3) */
   vec2 t=uMod[int(vA.y+.5)].zw*vec2(${(S/96).toFixed(2)});vec2 m=vT*t;gx=dFdx(m);gy=dFdy(m);
-  c=lin(prise(uMod[int(vA.y+.5)],clamp(vT,.004,.996),t));float lum=floor(vA.z+.5);
-  if(mode>2.5)c*=teinte*1.9;else{c*=teinte;verre=lum<1.5?1.:0.;eclaire=lum>.5&&lum<1.5?step(mod(vA.w,5.),3.):lum>1.5?1.:step(mod(vA.w,7.),1.);}
+  c=lin(prise(uMod[int(vA.y+.5)],clamp(vT,.004,.996),t));float lum=floor(vA.z+.5),gr=floor(vA.w+.5);
+  if(mode>2.5)c*=teinte*1.9;else{c*=teinte;verre=lum<1.5?1.:0.; /* 0 fenêtre, 1 vitrine, 2 enseigne, 3 porte */
+    eclaire=lum<.5?.8*step(mod(gr,7.),1.):lum<1.5?.5*step(mod(gr,5.),3.):lum<2.5?.55:0.;verre=lum>1.5&&lum<2.5?1.:verre;}
   c*=1.-.25*smoothstep(.86,1.,vT.y)*(mode<2.5?1.:0.);
  }else{ /* enduit, pierre, ou volume peint (1) */
   vec2 m=vT*4.;gx=dFdx(m);gy=dFdy(m);c=tuile(int(vA.y+.5),m)*teinte;
@@ -240,7 +241,7 @@ float hc(float k,float f,float g,float s){return mod(k*37.+f*91.+g*57.+s*23.,101
  totalEmissiveRadiance+=plein*.2*(1.-uNight);
  totalEmissiveRadiance+=plein*uNight*(vec3(.05,.065,.12)+vec3(.2,.13,.08)*exp(-max(0.,sol)/11.));
  totalEmissiveRadiance+=plein*texture2D(uLight,vW.xz/1600.).rgb*uNight*2.4*(1.-smoothstep(1.5,7.5,sol));
- totalEmissiveRadiance+=eclaire*verre*uNight*(plein*1.7+vec3(.22,.14,.06))*vec3(1.15,.86,.55);`);};
+ totalEmissiveRadiance+=eclaire*verre*uNight*(plein*1.5+vec3(.16,.1,.045))*vec3(1.1,.88,.6);`);};
  mat.customProgramCacheKey=()=>'habit';return G.render.suivre(mat,.7);}
 
 /* ---------- scène ---------- */
