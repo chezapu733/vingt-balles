@@ -89,28 +89,31 @@ const PANELS={
  dart:b=>row(b,'Partie de fléchettes','Mise 20 € · 60 points : 35 € · 120 points : 90 €',[{t:'Jouer',run:()=>{if(pay(20))dartGame();}}],'🎯'),
  kart:b=>row(b,'Course de karting','3 tours. Mise 30 €. Sous 23 s : 120 € · sous 28 s : 45 €. Record : '+(S().best.kart?S().best.kart.toFixed(1)+' s':'aucun'),[{t:'Démarrer',run:()=>{if(ST().busy())return toast('Termine d\'abord ta mission');if(GM().P.car)return toast('Descends d\'abord');if(pay(30))startKart();}}],'🏎️'),
  taxi:b=>jobRow(b,'taxi'),pizza:b=>jobRow(b,'pizza'),zip:b=>jobRow(b,'colis'),contrebande:b=>{jobRow(b,'discret');jobRow(b,'volauto');},
- qg:b=>{note(b,'Ton équipe : '+(S().gang||'sans nom'));row(b,'Nom du gang','Visible par tes amis en ligne',[{t:'Choisir',run:()=>ask('Nom de ton gang ?',S().gang||'Les Vingt Balles').then(n=>{if(n){S().gang=n.slice(0,24);G.persist();G.net&&G.net.gang();draw();}})}],'🚩');row(b,'Jouer avec des amis','Crée ou rejoins un groupe',[{t:'Ouvrir',run:()=>G.net.panel()}],'👥');jobRow(b,'bagarre');}
+ qg:b=>{note(b,'Ton équipe : '+(S().gang||'sans nom'));row(b,'Nom du gang','Visible par tes amis en ligne',[{t:'Choisir',run:()=>ask('Nom de ton gang ?',S().gang||'Les Vingt Balles').then(n=>{if(n){S().gang=n.slice(0,24);G.persist();G.net&&G.net.gang();draw();}})}],'🚩');row(b,'Jouer avec des amis','Crée ou rejoins un groupe',[{t:'Ouvrir',run:()=>G.net.panel()}],'👥');jobRow(b,'bagarre');missionsDuo(b);}
 };
 function jobRow(b,id){const j=ST().JOBS[id];row(b,j.name,j.legit?'Boulot réglo':'Boulot pas très réglo : mieux payé, plus risqué',[{t:'Accepter',off:ST().busy(),run:()=>{close();ST().startJob(id);}}],j.icon);}
+/* missions à deux : lancées d'ici ou du salon ; celui qui lance prend le premier rôle */
+function missionsDuo(b){for(const m of ST().TEAM.filter(m=>m.duo))row(b,m.title,`${m.desc} ${euro(m.reward*1.2)} par joueur.`,[{t:'Lancer',off:ST().busy(),run:()=>{close();ST().startTeam(m.id);}}],'👥');}
 const hasPanel=id=>!!PANELS[id];
 function openPlace(id){const p=PL()[id];G.audio.play('door');panel(p.icon+' '+p.name,PANELS[id]);}
 function equip(id){S().weapon=id;GM().me.setWeapon(id);G.persist();}
 
 /* ---------- téléphone ---------- */
-const APPS=[['obj','🎯','Objectif'],['msg','💬','Messages'],['jobs','💼','Boulots'],['biz','🤫','Affaires'],['map','🗺️','Carte'],['bank','🏦','Banque'],['immo','🏘️','Biens'],['gar','🚗','Garage'],['rec','🚨','Casier'],['net','👥','Amis'],['emo','🕺','Gestes'],['set','⚙️','Réglages']];
+const APPS=[['obj','🎯','Objectif'],['msg','💬','Messages'],['jobs','💼','Boulots'],['defi','🏆','Défis'],['biz','🤫','Affaires'],['map','🗺️','Carte'],['bank','🏦','Banque'],['immo','🏘️','Biens'],['gar','🚗','Garage'],['rec','🚨','Casier'],['net','👥','Amis'],['emo','🕺','Gestes'],['set','⚙️','Réglages']];
 const EMOTES=[['wave','👋','Saluer'],['dance','💃','Danser'],['cheer','🙌','Fêter ça'],['cross','😎','Poser'],['sitfloor','🧘','S\'asseoir'],['pushup','💪','Pompes']];
-const TILES={obj:'#b9801c',msg:'#2c8f63',jobs:'#8c5b3a',map:'#356fc0',bank:'#23775a',immo:'#a94c37',gar:'#56617a',rec:'#b23a3a',net:'#6553c4',biz:'#3d6b45',emo:'#a84470',set:'#434b5e'};
+const TILES={defi:'#c2603a',obj:'#b9801c',msg:'#2c8f63',jobs:'#8c5b3a',map:'#356fc0',bank:'#23775a',immo:'#a94c37',gar:'#56617a',rec:'#b23a3a',net:'#6553c4',biz:'#3d6b45',emo:'#a84470',set:'#434b5e'};
 function phone(){click();panel('📱 Téléphone',b=>{const g=el('div','apps');for(const[id,ic,n]of APPS){const x=el('button','app',`<i>${IC().of(ic)}</i>${n}`);if(TILES[id])x.style.setProperty('--tile',TILES[id]);x.onclick=()=>{click();app(id);};g.appendChild(x);}b.appendChild(g);if(G.net.active()&&G.net.players.size)note(b,'👥 À plusieurs, le jeu continue pendant que tu regardes ton téléphone.');
  note(b,`Santé ${Math.round(GM().P.hp)} · ${euro(S().money)} · Dette ${euro(S().debt)} · 🪙 ${S().secrets.filter(x=>x[0]==='p').length}/20 · secrets ${S().secrets.filter(x=>x[0]!=='p').length}/3`);},'phone');}
 const back=b=>{const x=el('button','btn alt back',IC().svg('left')+' Téléphone');x.onclick=phone;b.appendChild(x);};
 function app(id){if(id==='net')return G.net.panel();if(id==='map')return bigMap();
  const R={
  emo:b=>{const g=el('div','apps');for(const[e,ic,n]of EMOTES){const x=el('button','app',`<i>${IC().of(ic)}</i>${n}`);x.onclick=()=>{click();close();GM().emote(e);};g.appendChild(x);}b.appendChild(g);note(b,'Bouge ou saute pour arrêter. Tes amis te voient aussi.');},
- obj:b=>{const c=ST().cur,m=ST().nextMain();if(c){row(b,c.m.title,c.s.text,[{t:'Abandonner',alt:1,run:()=>{ST().abort();objective('','');}}],'🎯');}else if(m){const P=ST().PEOPLE[m.giver];row(b,`Chapitre ${m.ch} · ${ST().CHAPTERS[m.ch]}`,`${m.title} : va voir ${P.name}`,[{t:'GPS',run:()=>{ST().setWaypoint(null);close();}}],'📖');}else note(b,'Histoire terminée. La ville est à toi.');
+ obj:b=>{const c=ST().cur,m=ST().nextMain();if(c){row(b,c.m.title,c.s.text,[{t:'Abandonner',alt:1,run:()=>{ST().abort();objective('','');}}],'🎯');}else if(m){const P=ST().PEOPLE[m.giver];row(b,`Chapitre ${m.ch} · ${ST().CHAPTERS[m.ch]}`,`${m.title} : va voir ${P.name}`,[{t:'GPS',run:()=>{ST().setWaypoint(null);close();}}],'📖');}else note(b,'Histoire terminée. La ville est à toi : regarde les « Défis ».');
    note(b,`Progression : ${S().story}/${ST().MAIN.length} missions d'histoire · ${S().jobs} boulots réussis · Quartier ${S().rep} · Milieu ${S().milieu||0}`);},
  msg:b=>{const m=ST().nextMain();for(const id in ST().PEOPLE){const p=ST().PEOPLE[id];if(!p.at)continue;const has=m&&m.giver===id&&!ST().cur;
    const r=row(b,p.name,has?'❗ « '+m.intro[0].text+' »':p.role,[has?{t:'Accepter',run:()=>{close();ST().start(m);}}:null,{t:'GPS',alt:1,run:()=>{const n=PL()[p.at];ST().setWaypoint([n.x,n.z]);close();}}]);const i=el('img','av');i.src=portrait(p.look);r.prepend(i);}},
- jobs:b=>{note(b,'Les petits boulots paient tout de suite et se refont à volonté.');for(const id in ST().JOBS)jobRow(b,id);},
+ jobs:b=>{note(b,'Les petits boulots paient tout de suite et se refont à volonté.');for(const id in ST().JOBS)jobRow(b,id);note(b,'Missions à deux (ou en solo, en faisant les deux rôles). À deux : crée la partie dans « Amis ».');missionsDuo(b);},
+ defi:b=>G.defis.render(b),
  bank:b=>{row(b,'Solde',ST().income()?`+ ${euro(ST().income())} toutes les 4 min`:'Aucun revenu passif pour le moment',[],'💶');b.lastChild.querySelector('b').textContent=euro(S().money);
    if(ST().rappelDette())note(b,'📅 '+ST().rappelDette()+'. En retard : pénalité, puis Varga se sert sur tes paies.');
    row(b,'Dette envers M. Varga',S().debt?euro(S().debt):'Réglée. Libre.',S().debt?[100,500,S().debt].map((n,i)=>({t:i===2?'Tout':euro(n),alt:i<2,off:S().money<Math.min(n,S().debt),run:()=>{const a=Math.min(n,S().debt);if(pay(a)){S().debt-=a;if(!S().debt){banner('DETTE REMBOURSÉE','Varga devra trouver un autre moyen de te tenir','good');S().rep+=5;}}}})):[],'📉');},
