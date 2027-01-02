@@ -1,5 +1,5 @@
-"""Fiches des voitures de 20 Balles (noms fictifs, sans logo ni marque). Les proportions sont relevées sur des
-véhicules réels (voir tools/SOURCES_voitures.md). z = avant, y = hauteur, x = demi-largeur."""
+"""Fiches des voitures de 20 Balles (noms fictifs, sans logo ni marque). Les proportions imitent de
+véhicules réels, de mémoire (aucune photo obtenue, voir tools/SOURCES_voitures.md). z = avant, y = hauteur, x = demi-largeur."""
 import math
 from voiture_modele import *
 

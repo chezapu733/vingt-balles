@@ -1,6 +1,6 @@
 """Outils de modélisation des voitures (utilisés par voitures.py).
 Coordonnées du jeu : x = largeur, y = hauteur, z = avant. On ne construit que la moitié x>=0, puis on la reflète.
-Principe : la carrosserie est une surface spline (courbes de caractère tirées d'après les photos : ligne de bas de
+Principe : la carrosserie est une surface spline (courbes de caractère : ligne de bas de
 caisse, plis, épaule, ceinture), avec arêtes franches choisies ; les vitres, optiques, calandres et passages de roue
 sont ensuite découpés exactement dans la tôle à partir de contours tracés en vue de côté, de face ou de dessus."""
 import math

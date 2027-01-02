@@ -1,7 +1,7 @@
 """Modélise les voitures de 20 Balles dans Blender et les exporte vers models.js (et voitures.blend).
 Coordonnées du jeu : x = largeur, y = hauteur, z = avant.
   voiture_outils.py : surfaces, découpes exactes, lofts ; voiture_modele.py : coque, optiques, habitacle, roues ;
-  voitures_fiches.py : les cotes de chaque voiture, relevées d'après des photos (SOURCES_voitures.md).
+  voitures_fiches.py : les cotes de chaque voiture (références : SOURCES_voitures.md).
 Deux niveaux de détail par voiture : fin (joueur et voitures proches) et allégé (trafic lointain, voitures garées).
 Lancer : python tools/voitures.py [ids...]  (module bpy)  ou  blender -b -P tools/voitures.py"""
 import os, sys, json, base64, struct, math, time
