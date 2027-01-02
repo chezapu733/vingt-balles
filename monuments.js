@@ -12,6 +12,32 @@ function build(K,O){const CA=G.carte,sur=(y,f)=>CA.poser(y,f),{obox,cyl,quad,rec
   for(let y=4;y<h-2;y+=4.5)for(let k=0;k<4;k++){const a=k*1.5708+.6;obox(x+Math.sin(a)*r*1.0,z+Math.cos(a)*r*1.0,a,.55,.2,y,y+1.3,col('#262a33'));}
   addPoly([[...Array(12)].flatMap((_,i)=>{const a=i/12*6.2832;return[x+Math.cos(a)*r*1.06,z+Math.sin(a)*r*1.06];})],h,'monument').sol=CA.fixe;});
  tour(603,951,5.2,26);tour(636,1028,4.2,19);tour(618,1032,4.2,19);tour(556,1016,4.6,21);tour(662,1072,4.4,22);
+
+ /* ---------- la butte : murs de soutènement, parapets et grand escalier (le relief est dans carte.js) ---------- */
+ const moellon=[col('#b5a58a'),col('#c0b197'),col('#a6977d'),col('#c9bba0'),col('#ae9c7e')],mortier=col('#8f836e'),couronne=col('#d9cfba'),marche=col('#c4bcaa'),AS=.55;
+ CA.poser(0,()=>{
+  for(const[ax,az,bx,bz]of CA.MURS){const l=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/l,tz=(bz-az)/l,nx=-tz,nz=tx,E=.36,n=Math.ceil(l/2);
+   /* hauteurs de part et d'autre du mur, à la distance s de son début */
+   const H=s=>{const t=clamp(s,.06,l-.06),x=ax+tx*t,z=az+tz*t,a=CA.alt(x+nx*.42,z+nz*.42),b=CA.alt(x-nx*.42,z-nz*.42),hi=Math.max(a,b),lo=Math.min(a,b);
+    return{hi,lo,haut:hi+clamp((hi-lo-.12)*3,0,1),x:ax+tx*s,z:az+tz*s,s};};
+   for(let i=0;i<n;i++){const p=H(l*i/n),q=H(l*(i+1)/n),m=H(l*(i+.5)/n);if(Math.max(p.hi-p.lo,q.hi-q.lo,m.hi-m.lo)<.15)continue;
+    const P=(o,y,k)=>[o.x+nx*E*k,y,o.z+nz*E*k],face=(a,b,k,y0a,y0b,y1a,y1b,c,e)=>quad([P(a,y0a,k*e),P(b,y0b,k*e),P(b,y1b,k*e),P(a,y1a,k*e)],[nx*k,0,nz*k],c,LY.plain,[[a.s/3,y0a/3],[b.s/3,y0b/3],[b.s/3,y1b/3],[a.s/3,y1a/3]]);
+    /* appareil en pierres : un fond de mortier, puis des assises horizontales de blocs aux teintes variées */
+    for(const k of[1,-1]){const[a,b]=k>0?[p,q]:[q,p];
+     face(a,b,k,a.lo-.7,b.lo-.7,a.haut-.14,b.haut-.14,mortier,1);
+     face(a,b,k,a.haut-.14,b.haut-.14,a.haut+.02,b.haut+.02,couronne,1.18);
+     const y0=Math.min(a.lo,b.lo)-.1,y1=Math.max(a.haut,b.haut)-.14,mi=t=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,s:a.s+(b.s-a.s)*t,lo:a.lo+(b.lo-a.lo)*t,haut:a.haut+(b.haut-a.haut)*t});
+     for(let r=Math.floor(y0/AS);r*AS<y1;r++){const d=(Math.abs(r*7+i*3)%5+2)/10,coupes=[0,d,d+.45,1];
+      for(let c=0;c<3;c++){const u=mi(coupes[c]),v=mi(Math.min(1,coupes[c+1])-.012),cl=o=>[clamp(r*AS+.025,o.lo-.7,o.haut-.14),clamp((r+1)*AS,o.lo-.7,o.haut-.14)],[ua,ub]=cl(u),[va,vb]=cl(v);
+       if(ub-ua<.04&&vb-va<.04)continue;face(u,v,k,ua,va,ub,vb,moellon[Math.abs(r*11+i*5+c*3+(k>0?0:2))%moellon.length],1.05);}}}
+    quad([P(p,p.haut+.02,1.18),P(q,q.haut+.02,1.18),P(q,q.haut+.02,-1.18),P(p,p.haut+.02,-1.18)],[0,1,0],couronne,LY.plain);
+    for(const[o,k,on]of[[p,-1,i===0],[q,1,i===n-1]])if(on){const a=P(o,0,k),b=P(o,0,-k);quad([[a[0],o.lo-.7,a[2]],[b[0],o.lo-.7,b[2]],[b[0],o.haut,b[2]],[a[0],o.haut,a[2]]],[tx*k,0,tz*k],moellon[i%5],LY.plain);}
+    const lo=Math.min(p.lo,q.lo,m.lo),cime=Math.max(p.haut,q.haut,m.haut),c=[P(p,0,1),P(q,0,1),P(q,0,-1),P(p,0,-1)];
+    addPoly([c.flatMap(v=>[v[0],v[2]])],cime-lo,'rempart').sol=lo;}}
+  /* le grand escalier qui monte de la place du Château */
+  for(const a of CA.ACCES){if(!a.marches)continue;const[b0,b1]=a.b,[h0,h1]=a.h,x0=(b0[0]+b1[0])/2,z0=(b0[1]+b1[1])/2,dx=(h0[0]+h1[0])/2-x0,dz=(h0[1]+h1[1])/2-z0,L=Math.hypot(dx,dz),w=Math.hypot(b1[0]-b0[0],b1[1]-b0[1]),n=Math.ceil(L/.38),ang=Math.atan2(dx,dz);
+   for(let i=0;i<n;i++){const t=(i+.5)/n,x=x0+dx*t,z=z0+dz*t,y=CA.alt(x,z);obox(x,z,ang,w,L/n+.03,y-.9,y+.01,marche,LY.plain);}}
+ });
  if(M.chapelle){const[x,z]=M.chapelle;
   /* clocher : la tour Yolande et sa flèche */
   const bx=x-13,bz=z+3;sur(CA.alt(bx,bz),()=>{obox(bx,bz,.35,6,6,-4,30,claire,LY.stone);for(const k of[0,1,2,3]){const a=.35+k*1.5708;obox(bx+Math.sin(a)*3.05,bz+Math.cos(a)*3.05,a,1.5,.25,24,28.5,col('#262a33'));}

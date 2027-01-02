@@ -35,8 +35,9 @@ function suivre(o,incline){o.userData.suit=1;o.updateMatrixWorld=function(force)
   m.elements[13]+=G.carte.alt(x,z);this.matrixWorldNeedsUpdate=false;for(const c of this.children)c.updateMatrixWorld(true);};return o;}
 /* altitude du sol lue par les matières (les effets qui dépendent de la hauteur au-dessus du trottoir) */
 let texSol=null;
-function texAlt(){if(texSol)return texSol;const R=G.carte.C.relief,d=new Uint16Array(R.n*R.n);for(let i=0;i<d.length;i++)d[i]=T.DataUtils.toHalfFloat(R.h[i]);
- texSol=new T.DataTexture(d,R.n,R.n,T.RedFormat,T.HalfFloatType);texSol.magFilter=texSol.minFilter=T.LinearFilter;texSol.needsUpdate=true;return texSol;}
+function texAlt(){if(texSol)return texSol;/* au pas de 2,5 m, pour que les murs de la butte du château restent nets */
+ const N=641,alt=G.carte.alt,d=new Uint16Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++)d[j*N+i]=T.DataUtils.toHalfFloat(alt(i*2.5,j*2.5));
+ texSol=new T.DataTexture(d,N,N,T.RedFormat,T.HalfFloatType);texSol.magFilter=texSol.minFilter=T.LinearFilter;texSol.needsUpdate=true;return texSol;}
 
 /* ---------- matières : brume des lointains et translucidité ---------- */
 const BRUME={uBrumeC:{value:new T.Color('#a9bfd6')},uBrumeK:{value:.0016}};
