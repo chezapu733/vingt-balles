@@ -6,7 +6,7 @@ const T=THREE;
 /* ---------- qualité : « auto » par défaut, réglage gardé dans la sauvegarde ---------- */
 const PROFILS={
  low:{dpr:1,msaa:0,post:0,ombre:0,portee:0,solPx:512,facPx:256,carte:1024,relief:35,mobilier:90,autos:55,brouillard:.7,reflet:0,eau:0,ao:0,rayons:0,flou:0,pcss:0,herbe:0},
- mid:{dpr:1.75,msaa:4,post:4,ombre:1024,portee:42,solPx:512,facPx:384,carte:1024,relief:36,mobilier:95,autos:75,brouillard:.85,reflet:0,eau:0,ao:0,rayons:18,flou:5,pcss:0,herbe:500},
+ mid:{dpr:1.75,msaa:4,post:4,ombre:1024,portee:42,solPx:512,facPx:384,carte:1024,relief:36,mobilier:95,autos:75,brouillard:.85,reflet:0,eau:0,ao:1,rayons:18,flou:5,pcss:0,herbe:500},
  high:{dpr:1.75,msaa:4,post:5,ombre:2048,portee:75,solPx:1024,facPx:512,carte:2048,relief:110,mobilier:260,autos:150,brouillard:1,reflet:.5,eau:.5,ao:1,rayons:40,flou:10,pcss:1,herbe:2200}};
 let detecte=null;
 function detecter(){if(detecte)return detecte;const tel=matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
@@ -201,13 +201,15 @@ const up=fsMat({t:{value:null},px:{value:new T.Vector2()},k:{value:1}},`uniform 
  c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v+vec2(-px.x,px.y)).rgb;gl_FragColor=vec4(c/16.*k,1.);}`,{blending:T.AdditiveBlending,transparent:true});
 /* occlusion ambiante d'après la profondeur : creux, dessous des voitures et des arbres */
 const PROF=`uniform sampler2D tD;uniform mat4 invP;vec3 vue(vec2 u){vec4 p=invP*vec4(u*2.-1.,texture2D(tD,u).x*2.-1.,1.);return p.xyz/p.w;}`;
-const occl=fsMat({tD:{value:null},invP:{value:new T.Matrix4()},px:{value:new T.Vector2()},ech:{value:1}},PROF+`uniform vec2 px;uniform float ech;varying vec2 v;
+const occl=fsMat({tD:{value:null},invP:{value:new T.Matrix4()},px:{value:new T.Vector2()},ech:{value:1}},`uniform sampler2D tD;uniform mat4 invP;uniform vec2 px;uniform float ech;varying vec2 v;
+ /* on lit la profondeur au centre d'un texel : entre deux, l'arrondi dessine des rayures */
+ vec3 vue(vec2 u){u=(floor(u*2./px)+.5)*px*.5;vec4 p=invP*vec4(u*2.-1.,texture2D(tD,u).x*2.-1.,1.);return p.xyz/p.w;}
  void main(){vec3 p=vue(v);if(p.z<-90.){gl_FragColor=vec4(1.);return;}
   vec3 a=vue(v+vec2(px.x,0.))-p,b=p-vue(v-vec2(px.x,0.)),c=vue(v+vec2(0.,px.y))-p,d=p-vue(v-vec2(0.,px.y));
   vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
-  float r=clamp(ech*.9/-p.z,.012,.11),ph=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283,o=0.;
-  for(int i=0;i<12;i++){float t=float(i)*2.399963+ph,rr=sqrt((float(i)+.5)/12.)*r;vec3 q=vue(v+vec2(cos(t),sin(t)*px.y/px.x)*rr)-p;float l=dot(q,q);o+=max(0.,dot(n,q)*inversesqrt(l+1e-4)-.12)/(1.+l*1.4);}
-  float k=clamp(1.-o/12.*2.1,0.,1.);gl_FragColor=vec4(mix(k,1.,smoothstep(45.,90.,-p.z)));}`);
+  float r=clamp(ech*.8/-p.z,.014,.12),ph=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283,o=0.;
+  for(int i=0;i<14;i++){float t=float(i)*2.399963+ph,rr=sqrt((float(i)+.5)/14.)*r;vec3 q=vue(v+vec2(cos(t),sin(t)*px.y/px.x)*rr)-p;float l=dot(q,q);o+=max(0.,dot(n,q)*inversesqrt(l+1e-4)-.14)/(1.+l*l*1.6);}
+  float k=clamp(1.-o/14.*3.4,0.,1.);gl_FragColor=vec4(mix(k,1.,smoothstep(45.,90.,-p.z)));}`);
 /* rayons du soleil dans la brume, coupés par tout ce qui passe devant (arbres, immeubles) */
 const rayons=fsMat({tD:{value:null},t:{value:null},sol:{value:new T.Vector2()},ratio:{value:2},n:{value:30}},`uniform sampler2D tD,t;uniform vec2 sol;uniform float ratio;uniform int n;varying vec2 v;
  void main(){vec2 d=(sol-v)/float(n);vec2 u=v;float som=0.,poids=1.;vec3 c=vec3(0.);
@@ -225,7 +227,7 @@ const final=fsMat({brumeK:{value:0},sol:{value:new T.Vector3()},brumeF:{value:ne
   /* flou de mouvement : plusieurs instants le long du déplacement de la caméra ; la voiture reste nette */
   if(flou>0.){vec3 w=monde(v);if(distance(w,auto.xyz)>auto.w){vec4 pp=prevVP*vec4(w,1.);vec2 vel=(v-(pp.xy/pp.w*.5+.5))*flou;float l=length(vel);vel*=min(1.,.07/max(l,1e-5));
      if(l>.002){vec3 s=c;float m=1.;float j=h(v*517.+temps)-.5;for(int i=0;i<16;i++){if(i>=nb)break;vec2 u=v-vel*((float(i)+.5+j)/float(nb)-.5);if(distance(monde(u),auto.xyz)>auto.w){s+=texture2D(t,u).rgb;m+=1.;}}c=s/m;}}}
-  if(aok>0.){float o=(texture2D(tAO,v+pao).r+texture2D(tAO,v-pao).r+texture2D(tAO,v+vec2(pao.x,-pao.y)).r+texture2D(tAO,v+vec2(-pao.x,pao.y)).r)*.25;c*=mix(1.,o,aok);}
+  if(aok>0.){float o=(texture2D(tAO,v+pao).r+texture2D(tAO,v-pao).r+texture2D(tAO,v+vec2(pao.x,-pao.y)).r+texture2D(tAO,v+vec2(-pao.x,pao.y)).r)*.17+(texture2D(tAO,v+vec2(pao.x*2.2,0.)).r+texture2D(tAO,v-vec2(pao.x*2.2,0.)).r+texture2D(tAO,v+vec2(0.,pao.y*2.2)).r+texture2D(tAO,v-vec2(0.,pao.y*2.2)).r)*.08;c*=mix(1.,o,aok);}
   /* perspective aérienne : voile froid au loin, doré du côté du soleil, plus dense près du sol */
   if(brumeK>0.){float z=texture2D(tD,v).x;if(z<.99999){vec3 w=monde(v),r=w-oeil;float d=length(r);vec3 u=r/max(d,1e-3);
     float s=max(dot(u,sol),0.),dens=brumeK*(.35+.65*exp(-max(0.,w.y)/34.)),a=1.-exp(-max(0.,d-60.)*dens);
