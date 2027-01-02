@@ -2,7 +2,7 @@
 'use strict';
 G.ui=(()=>{
 const T=THREE,GM=()=>G.game,ST=()=>G.story,S=()=>G.save,W=()=>G.world,PL=()=>G.world.PLACES;
-let renderer,shakeV=0,hudT=0,ctx0=null,mini,mctx,routeT=0,routePts=null,speaker=null,dialogBusy=null,creating=false,kart=null;
+let mainKind=null,renderer,shakeV=0,hudT=0,ctx0=null,mini,mctx,routeT=0,routePts=null,speaker=null,dialogBusy=null,creating=false,kart=null;
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
 const show=(s,on)=>$(s).classList.toggle('off',!on);
 /* souris présente : on part en mode ordinateur ; pc.js bascule ensuite selon ce qu'on utilise */
@@ -176,10 +176,12 @@ let gotOrient=false;
 addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;gotOrient=true;const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;tiltFrom(-Math.cos(b)*Math.sin(g),Math.sin(b));});
 addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(gotOrient||!g||g.x==null||g.y==null)return;const n=Math.hypot(g.x,g.y,g.z||0);if(n>4)tiltFrom(g.x/n,g.y/n);});
 function askTilt(force){const D=window.DeviceOrientationEvent;/* la demande de l'iPhone n'arrive qu'après le choix de l'inclinaison */if(!force&&S().steer!=='tilt')return;if(!isTouch||TILT.state!=='unknown'||!D||typeof D.requestPermission!=='function')return;TILT.state='asking';D.requestPermission().then(r=>TILT.state=r==='granted'?'granted':'denied').catch(()=>TILT.state='unknown');}
-const tilting=()=>isTouch&&S().steer!=='arrows'&&TILT.got&&TILT.state!=='denied';
+const tilting=()=>isTouch&&S().steer==='tilt'&&TILT.got&&TILT.state!=='denied';
 function releaseAll(){const i=GM().input;i.mx=i.my=i.gas=i.brake=i.left=i.right=0;i.jump=i.attack=false;i.held={};stick.id=null;$('#knob').style.transform='';document.querySelectorAll('.on-press').forEach(e=>e.classList.remove('on-press'));}
 function hold(sel,down,up){const e=$(sel);let ids=new Set();e.addEventListener('pointerdown',ev=>{ev.preventDefault();ids.add(ev.pointerId);e.setPointerCapture(ev.pointerId);e.classList.add('on-press');down();});
- const end=ev=>{if(!ids.delete(ev.pointerId))return;if(!ids.size){e.classList.remove('on-press');up&&up();}};e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);}
+ const end=ev=>{if(!ids.delete(ev.pointerId))return;if(!ids.size){e.classList.remove('on-press');up&&up();}};e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);
+ /* pas de « clic fantôme » sur ce qui apparaît sous le doigt quand le bouton disparaît (porte d'un local) */
+ e.addEventListener('touchend',ev=>ev.preventDefault(),{passive:false});}
 function bind(){const I=GM().input;
  const zone=$('#stickZone'),base=$('#stick'),knob=$('#knob');
  const move=ev=>{const dx=ev.clientX-stick.x,dy=ev.clientY-stick.y,d=Math.hypot(dx,dy),R=innerHeight>=600?70:55,k=d>R?R/d:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;I.mx=clamp(dx/R,-1,1);I.my=clamp(dy/R,-1,1);};
@@ -187,7 +189,8 @@ function bind(){const I=GM().input;
  zone.addEventListener('pointermove',ev=>{if(ev.pointerId===stick.id)move(ev);});
  const up=ev=>{if(ev.pointerId!==stick.id)return;stick.id=null;I.mx=I.my=0;knob.style.transform='';base.classList.remove('live');base.style.left=base.style.top='';};zone.addEventListener('pointerup',up);zone.addEventListener('pointercancel',up);
  hold('#bJump',()=>I.jump=true);hold('#bDodge',()=>I.dodge=true);hold('#bHit',()=>I.held.attack=true,()=>I.held.attack=false);hold('#bGas',()=>I.gas=1,()=>I.gas=0);hold('#bBrake',()=>I.brake=1,()=>I.brake=0);hold('#bL',()=>I.left=1,()=>I.left=0);hold('#bR',()=>I.right=1,()=>I.right=0);hold('#bHorn',()=>G.audio.play('horn'));
- $('#bAct').addEventListener('pointerdown',e=>{e.preventDefault();askTilt();if(ctx0)ctx0.run();});
+ /* le gros bouton : sur téléphone il fait ce que son libellé annonce (action, sauter, frapper, descendre) */
+ hold('#bAct',()=>{askTilt();if(ctx0){ctx0.run();return;}if(!isTouch)return;if(mainKind==='jump')I.jump=true;else if(mainKind==='attack')I.held.attack=true;else if(mainKind==='exit')G.mobile.tryExit();},()=>{if(mainKind==='attack')I.held.attack=false;});
  $('#bExit').addEventListener('pointerdown',e=>{e.preventDefault();G.mobile.tryExit();});
  $('#bPhone').onclick=()=>{askTilt();phone();};$('#bPause').onclick=()=>G.menu.pause();$('#money').onclick=()=>app('bank');$('#mini').onclick=()=>bigMap();$('#pclose').onclick=()=>{click();close();};
  $('#bWeap').onclick=nextWeapon;
@@ -204,7 +207,7 @@ function bind(){const I=GM().input;
  addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;releaseAll();});
  addEventListener('contextmenu',e=>e.preventDefault());}
 let kb=false;
-function act(){if(ctx0)ctx0.run();else if(GM().P.car)G.mobile.tryExit();}
+function act(){if(ctx0)ctx0.run();else if(GM().P.car||GM().P.ride)G.mobile.tryExit();}
 function nextWeapon(){const w=S().weapons,i=w.indexOf(S().weapon);if(w.length<2)return;equip(w[(i+1)%w.length]);G.audio.play('equip');toast(G.weapon(S().weapon).icon+' '+G.weapon(S().weapon).name);}
 function readInput(){const I=GM().input,k=G.mobile.covered()?{}:keys,x=((k.KeyD||k.ArrowRight)?1:0)-((k.KeyA||k.KeyQ||k.ArrowLeft)?1:0),y=((k.KeyS||k.ArrowDown)?1:0)-((k.KeyW||k.KeyZ||k.ArrowUp)?1:0);
  const pd=G.mobile.pad;
@@ -235,21 +238,31 @@ let argent=null,laboIcones=false;
 function habillerCombine(){const b=$('#lbar');if(!b)return;laboIcones=true;IC().convert($('#lExit'));IC().convert($('#lEdit'));IC().convert(b);new MutationObserver(()=>IC().convert(b)).observe(b,{childList:true,subtree:true});}
 function hudArgent(){const m=Math.round(S().money);if(m===argent)return;const e=$('#money');e.textContent=euro(m);if(argent!==null&&document.body.classList.contains('playing')){const d=$('#delta'),n=m-argent;d.textContent=(n>0?'+':'−')+euro(Math.abs(n));d.className=n<0?'moins':'';e.classList.remove('bump');void d.offsetWidth;d.classList.add('on');e.classList.add('bump');}argent=m;}
 function tick(dt){if(!laboIcones)habillerCombine();readInput();shakeV=Math.max(0,shakeV-dt*1.5);if(!GM().state.paused&&!G.mobile.stopped)kartTick(dt);G.mobile.tick(dt);
- hudT-=dt;if(hudT>0)return;hudT=.1;const gm=GM(),P=gm.P,car=P.car,st=gm.state;
+ hudT-=dt;if(hudT>0)return;hudT=.1;const gm=GM(),P=gm.P,car=P.car,st=gm.state,bord=!!(car||P.ride);
  hudArgent();$('#hp i').style.width=Math.max(0,P.hp)+'%';$('#hp').classList.toggle('low',P.hp<35);
  poser('#stars',st.wanted?[0,1,2,3,4].map(i=>i<st.wanted?IC().svg('star'):IC().svg('starLine','vide')).join(''):'');$('#stars').classList.toggle('hid',!!st.wanted&&st.mode!=='chase');
  const chase=st.mode==='chase',left=Math.ceil((gm.searchTime()-st.unseen)/(dist(P.x,P.z,st.zone.x,st.zone.z)>st.zone.r?2:1));show('#wstate',!!st.wanted);$('#wstate').classList.toggle('chase',chase);if(st.wanted)poser('#wstate',IC().rich(chase?'👁️ Repéré':st.detect>.15?'❗ Ils t\'aperçoivent':!st.onSite&&dist(P.x,P.z,st.zone.x,st.zone.z)<=st.zone.r?'🚓 Police : cache-toi':`🔍 Reste caché : ${Math.max(1,left)} s`));
  const h=Math.floor(st.time),m=Math.floor(st.time%1*6)*10;poser('#clock',IC().svg(({clair:W().night>.5?'moon':'sun',nuages:'cloud',pluie:'rain',brume:'fog'})[W().weather]||'sun')+` ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} · ${esc(W().DNAME[W().district(P.x,P.z)]||'')}`);
  const but=ST().goal(),em=$('#obj em');if(em){const d=but?dist(P.x,P.z,but[0],but[1]):0,t=d>8?(d<1000?Math.round(d/5)*5+' m':(d/1000).toFixed(1).replace('.',',')+' km'):'';if(em.textContent!==t)em.textContent=t;}
  const amis=G.net.code?G.net.players.size:0;show('#group',!!amis);if(amis)poser('#group',IC().svg('people')+' '+(amis+1)+' dans le groupe');
- const acts=ST().context();ctx0=acts.find(a=>a.label!=='Descendre'||!car)||null;show('#bAct',!!ctx0);if(ctx0)poser('#bAct',`<i>${IC().of(ctx0.icon)}</i><span>${IC().rich(ctx0.label)}</span><kbd>E</kbd>`);
- const w=G.weapon(S().weapon),wic=IC().svg(WICON[w.id]||'fist');poser('#bWeap',`${wic}<b>${esc(w.name)}</b>${S().weapons.length>1?'<kbd>R</kbd>':''}`);show('#bWeap',!car&&(S().weapons.length>1||!isTouch));
+ const acts=ST().context();ctx0=acts.find(a=>a.label!=='Descendre'||!bord)||null;
+ const w=G.weapon(S().weapon),wic=IC().svg(WICON[w.id]||'fist');poser('#bWeap',`${wic}<b>${esc(w.name)}</b>${S().weapons.length>1?'<kbd>R</kbd>':''}`);show('#bWeap',!bord&&(S().weapons.length>1||!isTouch));
  const foe=gm.peds.some(n=>n.state!=='down'&&(n.role==='enemy'||n.role==='cop'&&st.wanted)&&dist(n.x,n.z,P.x,P.z)<30),close=gm.peds.some(n=>n.state!=='down'&&n.role!=='story'&&dist(n.x,n.z,P.x,P.z)<3);
- show('#bDodge',!car&&foe);
- show('#bHit',!car&&(foe||close||!w.melee));poser('#bHit',wic);
- show('#stickZone',!car);show('#stick',!car);show('#bJump',!car);poser('#bJump',IC().svg(W().isWater(P.x,P.z)&&P.y<-.2?'swim':'jump'));
- for(const s of['#bGas','#bBrake','#bExit','#speed'])show(s,!!car);show('#bHorn',!!car&&car.def.type!=='kart');document.body.classList.toggle('driving',!!car);$('#bExit').classList.toggle('dis',G.mobile.tooFast());show('#bL',!!car&&!tilting());show('#bR',!!car&&!tilting());
- if(car)poser('#speed',`<b>${Math.round(Math.abs(car.speed)*3.6)}</b> km/h`);
+ const nage=W().isWater(P.x,P.z)&&P.y<-.2,jic=IC().svg(nage?'swim':'jump');
+ /* téléphone : un gros bouton contextuel, au plus un petit à côté ; ordinateur : inchangé */
+ let main=ctx0&&{icon:IC().of(ctx0.icon),label:ctx0.label},sec=null;mainKind=null;
+ if(isTouch){const dedans=!!(G.labo&&G.labo.inside),pres=gm.peds.some(n=>n.state!=='down'&&(n.role==='enemy'||n.role==='cop'&&st.wanted)&&dist(n.x,n.z,P.x,P.z)<7);
+  if(bord){if(main)sec='#bExit';else{main={icon:IC().svg('door'),label:'Descendre'};mainKind='exit';}}
+  else if(!dedans){const frappe=(pres||!w.melee)&&!nage;
+   if(!main){if(frappe){main={icon:wic,label:w.melee?'Frapper':w.stun?'Taser':'Tirer'};mainKind='attack';}else{main={icon:jic,label:nage?'Nager':'Sauter'};mainKind='jump';}}
+   if(mainKind==='attack')sec=foe?'#bDodge':'#bJump';else if(pres||close)sec='#bHit';else if(ctx0)sec='#bJump';}}
+ else{sec=bord?'#bExit':null;show('#bJump',!bord);show('#bDodge',!bord&&foe);show('#bHit',!bord&&(foe||close||!w.melee));}
+ show('#bAct',!!main);if(main)poser('#bAct',`<i>${main.icon}</i><span>${IC().rich(main.label)}</span><kbd>E</kbd>`);
+ if(isTouch)for(const s of['#bJump','#bHit','#bDodge'])show(s,s===sec);
+ poser('#bJump',jic+(isTouch?`<small>${nage?'Nager':'Sauter'}</small>`:''));poser('#bHit',wic+(isTouch?'<small>Frapper</small>':''));poser('#bDodge',IC().svg('shield')+(isTouch?'<small>Esquive</small>':''));
+ show('#stickZone',!bord);show('#stick',!bord);show('#bExit',sec==='#bExit');
+ for(const s of['#bGas','#bBrake'])show(s,!!car);show('#speed',bord);show('#bHorn',!!car&&!isTouch&&car.def.type!=='kart');document.body.classList.toggle('driving',!!car);document.body.classList.toggle('tilt',!!car&&tilting());$('#bExit').classList.remove('dis');show('#bL',!!car&&!tilting());show('#bR',!!car&&!tilting());
+ if(bord)poser('#speed',`<b>${Math.round(Math.abs(car?car.speed:P.speed)*3.6)}</b> km/h`);
  G.pc.hud(!!car);drawMini();}
 
 function fullscreen(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f)return;try{const p=f.call(d);if(p&&p.then)p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}}

@@ -442,7 +442,7 @@ function init(sc,rd){scene=sc;renderer=rd;
  G.relief.init(Object.values(PLACES));
  const K={T,B,chunk,scene,addBox,addPoly,col,garee,lampadaire,rect:(x,z,a,w,d)=>{const s=Math.sin(a),c=Math.cos(a),r=[];for(const[u,v]of[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]])r.push(x+c*u+s*v,z-s*u+c*v);return[r];}};
  G.rue.poser(K);
- const ville=G.ville.build({T,B,chunk,cityOf,cbox,walls,devanture,col,soft,tree,meuble,lampadaire,lampeSimple,panneaux,sign,garee,addBox,addPoly,GEO,mtx,LY,rng,builds,boxes,PLACES,herbeRects,herbeNon,greffe,
+ const ville=G.ville.build({scene,T,B,chunk,cityOf,cbox,walls,devanture,col,soft,tree,meuble,lampadaire,lampeSimple,panneaux,sign,garee,addBox,addPoly,GEO,mtx,LY,rng,builds,boxes,PLACES,herbeRects,herbeNon,greffe,
   city:(b)=>{curB=b;},get niveau(){return G.qualite.niveau;}});
  G.bati.finir(scene);
  for(const b of boxes)if(b.tag!=='bord'&&b.y0===undefined&&b.h>2.3&&b.x1-b.x0>2&&b.z1-b.z0>2)shadowBoxes.push(b);

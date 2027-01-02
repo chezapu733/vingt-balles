@@ -42,8 +42,10 @@ async function play(first){G.ui.close();mode='play';started=true;document.body.c
  else if(!G.save.tuto&&G.save.tutoStep!==undefined)G.mobile.startTutorial(G.save.tutoStep);}
 function loop(t){requestAnimationFrame(loop);adapt(t-last);const dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);G.render.frame(scene,camera);}
 function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
- if(mode==='play'){if(!gm.state.paused&&!held)gm.update(dt);else if(G.ui.speaker&&!held)gm.talk(dt,G.ui.speaker);else if(held)G.mobile.idle(dt);G.net.tick(dt);G.ui.tick(dt);
-  saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
+ if(mode==='play'){if(!gm.state.paused&&!held)gm.update(dt);else if(G.ui.speaker&&!held)gm.talk(dt,G.ui.speaker);else if(held)G.mobile.idle(dt);
+  /* l'hôte en pause, en dialogue ou dans un local : la ville continue pour les invités */
+  if((gm.state.paused||held||G.labo&&G.labo.inside)&&G.monde.doitTourner())gm.mondeSeul(dt);G.net.tick(dt);G.ui.tick(dt);
+  saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&!P.ride&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
  else{orbit+=dt;gm.me.anim(dt,mode==='creator'?'idle':'wave',0);gm.me.group.rotation.y=P.ang;
   if(mode==='creator'){const a=P.ang+Math.sin(orbit*.5)*.5,wide=camera.aspect;const h=G.carte.alt(P.x,P.z);camera.position.set(P.x+Math.sin(a)*3.4,h+P.y+1.5,P.z+Math.cos(a)*3.4);
    const side=.62*Math.min(1.4,wide/1.6);camera.lookAt(P.x-Math.cos(a)*-side,P.y+1,P.z+Math.sin(a)*-side);gm.state.time=15;}
@@ -54,3 +56,14 @@ G.debug={step,get mode(){return mode},render:()=>G.render.frame(scene,camera),ge
 addEventListener('load',()=>setTimeout(()=>charger().catch(e=>{const l=$('#loading');if(l)l.textContent='Erreur au démarrage : '+e.message;console.error(e);}),30));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(started)G.audio.init();}else if(started)G.persist();});
 })();
+
+/* écran fixe sur téléphone : Safari ignore « user-scalable=no », on bloque les gestes de zoom et,
+   si la page s'est quand même agrandie, on la ramène à sa taille en réécrivant la balise viewport */
+(()=>{const non=e=>e.preventDefault(),o={passive:false};
+ for(const n of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(n,non,o);
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},o);
+ const m=document.querySelector('meta[name=viewport]'),vv=window.visualViewport;if(!m||!vv)return;let essais=0;
+ const remettre=()=>{if(vv.scale<=1.02){essais=0;return;}if(essais++>4)return;const c=m.content;m.content=c.replace('maximum-scale=1','maximum-scale=1.0001,minimum-scale=1');setTimeout(()=>{m.content=c;},60);};
+ vv.addEventListener('resize',remettre);window.addEventListener('pageshow',remettre);document.addEventListener('visibilitychange',remettre);remettre();})();
+/* l'iPhone annonce parfois l'ancienne taille juste après une rotation : on recalcule un peu plus tard */
+for(const n of['orientationchange','pageshow'])window.addEventListener(n,()=>{for(const d of[150,600])setTimeout(()=>window.dispatchEvent(new Event('resize')),d);});

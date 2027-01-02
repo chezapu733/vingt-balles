@@ -79,6 +79,13 @@ const DNAME={centre:'Chambéry',forest:'Les coteaux',verney:'Le Verney',gare:'Qu
    comptées depuis ce terrain. */
 const RL=G.RELIEF,PAS=RL?RL.pas:10,NG=RL?RL.n:161,hauteurs=new Float32Array(NG*NG);
 if(RL){const M=RL.alpha.length>>1,v=new Int32Array(NG*NG);v[0]=RL.h0;for(let k=1;k<NG*NG;k++)v[k]=v[k%NG?k-1:k-NG]+RL.alpha.indexOf(RL.d[k-1])-M;for(let k=0;k<NG*NG;k++)hauteurs[k]=v[k]/10;}
+/* là où le terrain est presque plan, des facettes de 20 ou 40 m (à 12 cm près) : bien moins de triangles au sol */
+const NC=NG-1,taille=new Uint8Array(NC*NC).fill(1);
+{const pris=new Uint8Array(NG*NG),H=hauteurs;for(const s of[4,2])for(let J=0;J+s<=NC;J+=s)for(let I=0;I+s<=NC;I+=s){if(taille[J*NC+I]>1)continue;
+  const a=H[J*NG+I],b=H[J*NG+I+s],c=H[(J+s)*NG+I],d=H[(J+s)*NG+I+s],plan=[];let ok=true;
+  for(let j=0;ok&&j<=s;j++)for(let i=0;i<=s;i++){const u=i/s,v=j/s,k=(J+j)*NG+I+i,h=u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);if(Math.abs(H[k]-h)>(pris[k]?.002:.12)){ok=false;break;}plan.push(k,h);}
+  if(!ok)continue;for(let n=0;n<plan.length;n+=2){H[plan[n]]=plan[n+1];pris[plan[n]]=1;}
+  for(let j=0;j<s;j++)for(let i=0;i<s;i++)taille[(J+j)*NC+I+i]=s;}}
 function alt(x,z){const a=clamp(x/PAS,0,NG-1.0001),b=clamp(z/PAS,0,NG-1.0001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*NG+i,H=hauteurs;
  return u+v<=1?H[k]+(H[k+1]-H[k])*u+(H[k+NG]-H[k])*v:H[k+NG+1]+(H[k+NG]-H[k+NG+1])*(1-u)+(H[k+1]-H[k+NG+1])*(1-v);}
 /* normale lissée du terrain */
@@ -91,9 +98,10 @@ function poser(y,f){const avant=fixe;fixe=y;try{return f();}finally{fixe=avant;}
 function decouper(a,b,c,f){const x0=Math.min(a[0],b[0],c[0]),x1=Math.max(a[0],b[0],c[0]),z0=Math.min(a[1],b[1],c[1]),z1=Math.max(a[1],b[1],c[1]);
  const coupe=(P,k,l,s)=>{const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],u=((k===2?p[0]+p[1]:p[k])-l)*s,v=((k===2?q[0]+q[1]:q[k])-l)*s;if(u>=0)o.push(p);if((u<0)!==(v<0)){const t=u/(u-v);o.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}}return o;};
  const donner=P=>{for(let i=1;i+1<P.length;i++){const A=P[0],B=P[i],C_=P[i+1];if(Math.abs((B[0]-A[0])*(C_[1]-A[1])-(B[1]-A[1])*(C_[0]-A[0]))>.002)f(A,B,C_);}};
- for(let i=Math.floor(x0/PAS);i<=Math.floor(x1/PAS);i++){const colonne=coupe(coupe([a,b,c],0,i*PAS,1),0,(i+1)*PAS,-1);if(colonne.length<3)continue;
-  for(let j=Math.floor(z0/PAS);j<=Math.floor(z1/PAS);j++){const m=coupe(coupe(colonne,1,j*PAS,1),1,(j+1)*PAS,-1);if(m.length<3)continue;
-   donner(coupe(m,2,(i+j+1)*PAS,1));donner(coupe(m,2,(i+j+1)*PAS,-1));}}}
+ const maille=(i,j,s)=>{const m=coupe(coupe(coupe(coupe([a,b,c],0,i*PAS,1),0,(i+s)*PAS,-1),1,j*PAS,1),1,(j+s)*PAS,-1);if(m.length<3)return;donner(coupe(m,2,(i+j+s)*PAS,1));donner(coupe(m,2,(i+j+s)*PAS,-1));};
+ const bloc=(i,j,s)=>{if(i*PAS>=x1||(i+s)*PAS<=x0||j*PAS>=z1||(j+s)*PAS<=z0)return;
+  if(s===1||i>=0&&j>=0&&i<NC&&j<NC&&taille[j*NC+i]===s){maille(i,j,s);return;}const h=s/2;bloc(i,j,h);bloc(i+h,j,h);bloc(i,j+h,h);bloc(i+h,j+h,h);};
+ for(let i=Math.floor(x0/PAS/4)*4;i*PAS<x1;i+=4)for(let j=Math.floor(z0/PAS/4)*4;j*PAS<z1;j+=4)bloc(i,j,4);}
 Object.assign(C,{alt,normale,dy,poser,decouper,relief:{pas:PAS,n:NG,h:hauteurs},get fixe(){return fixe;}});
 
 /* rues autour d'un point, carrossables */

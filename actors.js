@@ -227,7 +227,7 @@ function makeChar(look){mats();const l=Object.assign({},DEF,look),mat=charMat();
    else if(st===1){p.aL=p.aR=-2.8;p.oL=.3+h*.4;p.oR=.3-h*.4;p.eL=p.eR=-.35;p.bz=h*.16;p.hz=-h*.2;p.lL-=Math.max(0,h)*.55;p.kL+=Math.max(0,h)*1;p.lR-=Math.max(0,-h)*.55;p.kR+=Math.max(0,-h)*1;}
    else{const up=S1(b/2)>0;p.aR=up?-2.55:-.55;p.oR=up?.75:-.5;p.eR=-.05;p.aL=-.35;p.oL=.85;p.eL=-1.6;p.by=up?-.35:.35;p.bz=up?-.08:.08;p.hx=up?-.25:.2;}}
   else if(state==='sitfloor'){p.py=-.8;p.lL=p.lR=-1.52;p.kL=.22;p.kR=.55;p.bx=-.18;p.aL=p.aR=.5;p.eL=p.eR=-.12;p.oL=p.oR=.22;p.hy=S1(t*.55)*.6;p.hx=.05;}
-  else if(state==='pushup'){const u=(1+S1(t*3.6))/2;p.bx=1.42;p.py=.09+u*.28;p.pz=-.8;p.aL=p.aR=-1.42+(1-u)*.85;p.eL=p.eR=-(1-u)*1.7;p.oL=p.oR=.14+(1-u)*.3;p.hx=-.55;}
+  else if(state==='pushup'){const u=(1+S1(t*3.6))/2;p.bx=1.42-u*.22;p.py=.09;p.pz=-.8;p.aL=p.aR=-p.bx+(1-u)*.85;p.eL=p.eR=-(1-u)*1.7;p.oL=p.oR=.14+(1-u)*.3;p.hx=-.55;}
   else{p.aL=S1(t*1.6)*.04;p.aR=-p.aL;p.py=S1(t*2)*.008;p.hy=S1(t*.45)*.45*(S1(t*.17)>0?1:.25);p.hx=S1(t*.31)*.05;p.bz=S1(t*.5)*.018;}
   /* téléphone à l'oreille en marchant, sac ou parapluie à la main */
   if(state==='walk'){if(ch.style==='call'){p.aR=-.42;p.eR=-2.5;p.oR=.24;p.hz=-.1;}if(ch.weapon==='sac'){p.aR*=.25;p.eR=-.08;p.oR=.13;}}
