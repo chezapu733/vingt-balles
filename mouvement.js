@@ -67,7 +67,7 @@ const solDe=(x,z,y)=>W().ground(x,z,y+.12,.04);
 function pieds(ch,P,dt){const sq=os(ch),b=sq.body;let m=ch.marche;
  if(!m||dist(m.x,m.z,P.x,P.z)>1.5||Math.abs(m.y-P.y)>1)m=ch.marche={x:P.x,z:P.z,y:P.y,v:0,ph:0,k:0,w:0,base:null,g:[null,null],tw:0};
  if(dt>0){m.v=lerp(m.v,Math.min(9,dist(m.x,m.z,P.x,P.z)/dt),Math.min(1,dt*10));}m.x=P.x;m.z=P.z;m.y=P.y;
- const v=m.v,actif=!ch.act&&DEBOUT.has(ch.etat)&&!(ch.guard>0&&v<.3);m.w=clamp(m.w+(actif?dt*8:-dt*10),0,1);
+ const v=m.v,actif=(!ch.act||ch.act.souple)&&DEBOUT.has(ch.etat)&&!(ch.guard>0&&v<.3);m.w=clamp(m.w+(actif?dt*8:-dt*10),0,1);
  const bouge=v>.3;m.k=clamp(m.k+(bouge?dt*6:-dt*6),0,1);const k=doux(m.k);
  const r=doux((v-2)/1.4),S=lerp(clamp(.36+.2*v,.36,.72),clamp(.5+.065*v,.66,.93),r),beta=lerp(.6,.32,r),T=clamp(S/(Math.max(v,.8)*beta),.34,1.1);
  if(bouge)m.ph=(m.ph+dt/T)%1;else if(m.k<=0)m.ph=0;
@@ -90,6 +90,7 @@ function pieds(ch,P,dt){const sq=os(ch),b=sq.body;let m=ch.marche;
  b.updateMatrix();
  for(let i=0;i<2;i++){const f=pied[i],j=sq.jambes[i];if(!f.appui)continue;V2.copy(j.haut.position).multiply(b.scale).applyQuaternion(b.quaternion);local(V,P,f.x,f.y,f.z);
   const h=Math.hypot(V.x-V2.x-b.position.x,V.z-V2.z-b.position.z),R=j.long*b.scale.y*.996,max=P.y+V.y+Math.sqrt(Math.max(R*R*.6,R*R-h*h))-V2.y;if(max<cible)cible=max;}
+ if(ch.act&&ch.act.name==='landRun')cible-=Math.sin(Math.PI*clamp(ch.act.t/ch.act.dur,0,1))*.11;
  m.by=m.by===undefined?cible:lerp(m.by,cible,Math.min(1,dt*30));
  if(m.w<=0)return;const w=m.w;
  /* transfert du poids et léger mouvement des hanches */
