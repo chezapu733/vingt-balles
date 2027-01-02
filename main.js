@@ -66,4 +66,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(starte
  const remettre=()=>{if(vv.scale<=1.02){essais=0;return;}if(essais++>4)return;const c=m.content;m.content=c.replace('maximum-scale=1','maximum-scale=1.0001,minimum-scale=1');setTimeout(()=>{m.content=c;},60);};
  vv.addEventListener('resize',remettre);window.addEventListener('pageshow',remettre);document.addEventListener('visibilitychange',remettre);remettre();})();
 /* l'iPhone annonce parfois l'ancienne taille juste après une rotation : on recalcule un peu plus tard */
-for(const n of['orientationchange','pageshow'])window.addEventListener(n,()=>{for(const d of[150,600])setTimeout(resize,d);});
+for(const n of['orientationchange','pageshow'])window.addEventListener(n,()=>{for(const d of[150,600])setTimeout(()=>window.dispatchEvent(new Event('resize')),d);});

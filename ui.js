@@ -2,7 +2,7 @@
 'use strict';
 G.ui=(()=>{
 const T=THREE,GM=()=>G.game,ST=()=>G.story,S=()=>G.save,W=()=>G.world,PL=()=>G.world.PLACES;
-let renderer,shakeV=0,hudT=0,ctx0=null,mini,mctx,routeT=0,routePts=null,speaker=null,dialogBusy=null,creating=false,kart=null;
+let mainKind=null,renderer,shakeV=0,hudT=0,ctx0=null,mini,mctx,routeT=0,routePts=null,speaker=null,dialogBusy=null,creating=false,kart=null;
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
 const show=(s,on)=>$(s).classList.toggle('off',!on);
 /* souris présente : on part en mode ordinateur ; pc.js bascule ensuite selon ce qu'on utilise */
@@ -176,10 +176,12 @@ let gotOrient=false;
 addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;gotOrient=true;const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;tiltFrom(-Math.cos(b)*Math.sin(g),Math.sin(b));});
 addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(gotOrient||!g||g.x==null||g.y==null)return;const n=Math.hypot(g.x,g.y,g.z||0);if(n>4)tiltFrom(g.x/n,g.y/n);});
 function askTilt(force){const D=window.DeviceOrientationEvent;/* la demande de l'iPhone n'arrive qu'après le choix de l'inclinaison */if(!force&&S().steer!=='tilt')return;if(!isTouch||TILT.state!=='unknown'||!D||typeof D.requestPermission!=='function')return;TILT.state='asking';D.requestPermission().then(r=>TILT.state=r==='granted'?'granted':'denied').catch(()=>TILT.state='unknown');}
-const tilting=()=>isTouch&&S().steer!=='arrows'&&TILT.got&&TILT.state!=='denied';
+const tilting=()=>isTouch&&S().steer==='tilt'&&TILT.got&&TILT.state!=='denied';
 function releaseAll(){const i=GM().input;i.mx=i.my=i.gas=i.brake=i.left=i.right=0;i.jump=i.attack=false;i.held={};stick.id=null;$('#knob').style.transform='';document.querySelectorAll('.on-press').forEach(e=>e.classList.remove('on-press'));}
 function hold(sel,down,up){const e=$(sel);let ids=new Set();e.addEventListener('pointerdown',ev=>{ev.preventDefault();ids.add(ev.pointerId);e.setPointerCapture(ev.pointerId);e.classList.add('on-press');down();});
- const end=ev=>{if(!ids.delete(ev.pointerId))return;if(!ids.size){e.classList.remove('on-press');up&&up();}};e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);}
+ const end=ev=>{if(!ids.delete(ev.pointerId))return;if(!ids.size){e.classList.remove('on-press');up&&up();}};e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);
+ /* pas de « clic fantôme » sur ce qui apparaît sous le doigt quand le bouton disparaît (porte d'un local) */
+ e.addEventListener('touchend',ev=>ev.preventDefault(),{passive:false});}
 function bind(){const I=GM().input;
  const zone=$('#stickZone'),base=$('#stick'),knob=$('#knob');
  const move=ev=>{const dx=ev.clientX-stick.x,dy=ev.clientY-stick.y,d=Math.hypot(dx,dy),R=innerHeight>=600?70:55,k=d>R?R/d:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;I.mx=clamp(dx/R,-1,1);I.my=clamp(dy/R,-1,1);};
@@ -187,7 +189,8 @@ function bind(){const I=GM().input;
  zone.addEventListener('pointermove',ev=>{if(ev.pointerId===stick.id)move(ev);});
  const up=ev=>{if(ev.pointerId!==stick.id)return;stick.id=null;I.mx=I.my=0;knob.style.transform='';base.classList.remove('live');base.style.left=base.style.top='';};zone.addEventListener('pointerup',up);zone.addEventListener('pointercancel',up);
  hold('#bJump',()=>I.jump=true);hold('#bDodge',()=>I.dodge=true);hold('#bHit',()=>I.held.attack=true,()=>I.held.attack=false);hold('#bGas',()=>I.gas=1,()=>I.gas=0);hold('#bBrake',()=>I.brake=1,()=>I.brake=0);hold('#bL',()=>I.left=1,()=>I.left=0);hold('#bR',()=>I.right=1,()=>I.right=0);hold('#bHorn',()=>G.audio.play('horn'));
- $('#bAct').addEventListener('pointerdown',e=>{e.preventDefault();askTilt();if(ctx0)ctx0.run();});
+ /* le gros bouton : sur téléphone il fait ce que son libellé annonce (action, sauter, frapper, descendre) */
+ hold('#bAct',()=>{askTilt();if(ctx0){ctx0.run();return;}if(!isTouch)return;if(mainKind==='jump')I.jump=true;else if(mainKind==='attack')I.held.attack=true;else if(mainKind==='exit')G.mobile.tryExit();},()=>{if(mainKind==='attack')I.held.attack=false;});
  $('#bExit').addEventListener('pointerdown',e=>{e.preventDefault();G.mobile.tryExit();});
  $('#bPhone').onclick=()=>{askTilt();phone();};$('#bPause').onclick=()=>G.menu.pause();$('#money').onclick=()=>app('bank');$('#mini').onclick=()=>bigMap();$('#pclose').onclick=()=>{click();close();};
  $('#bWeap').onclick=nextWeapon;
@@ -242,13 +245,23 @@ function tick(dt){if(!laboIcones)habillerCombine();readInput();shakeV=Math.max(0
  const h=Math.floor(st.time),m=Math.floor(st.time%1*6)*10;poser('#clock',IC().svg(({clair:W().night>.5?'moon':'sun',nuages:'cloud',pluie:'rain',brume:'fog'})[W().weather]||'sun')+` ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} · ${esc(W().DNAME[W().district(P.x,P.z)]||'')}`);
  const but=ST().goal(),em=$('#obj em');if(em){const d=but?dist(P.x,P.z,but[0],but[1]):0,t=d>8?(d<1000?Math.round(d/5)*5+' m':(d/1000).toFixed(1).replace('.',',')+' km'):'';if(em.textContent!==t)em.textContent=t;}
  const amis=G.net.code?G.net.players.size:0;show('#group',!!amis);if(amis)poser('#group',IC().svg('people')+' '+(amis+1)+' dans le groupe');
- const acts=ST().context();ctx0=acts.find(a=>a.label!=='Descendre'||!bord)||null;show('#bAct',!!ctx0);if(ctx0)poser('#bAct',`<i>${IC().of(ctx0.icon)}</i><span>${IC().rich(ctx0.label)}</span><kbd>E</kbd>`);
+ const acts=ST().context();ctx0=acts.find(a=>a.label!=='Descendre'||!bord)||null;
  const w=G.weapon(S().weapon),wic=IC().svg(WICON[w.id]||'fist');poser('#bWeap',`${wic}<b>${esc(w.name)}</b>${S().weapons.length>1?'<kbd>R</kbd>':''}`);show('#bWeap',!bord&&(S().weapons.length>1||!isTouch));
  const foe=gm.peds.some(n=>n.state!=='down'&&(n.role==='enemy'||n.role==='cop'&&st.wanted)&&dist(n.x,n.z,P.x,P.z)<30),close=gm.peds.some(n=>n.state!=='down'&&n.role!=='story'&&dist(n.x,n.z,P.x,P.z)<3);
- show('#bDodge',!bord&&foe);
- show('#bHit',!bord&&(foe||close||!w.melee));poser('#bHit',wic);
- show('#stickZone',!bord);show('#stick',!bord);show('#bJump',!bord);poser('#bJump',IC().svg(W().isWater(P.x,P.z)&&P.y<-.2?'swim':'jump'));
- for(const s of['#bGas','#bBrake'])show(s,!!car);for(const s of['#bExit','#speed'])show(s,bord);show('#bHorn',!!car&&car.def.type!=='kart');document.body.classList.toggle('driving',!!car);$('#bExit').classList.toggle('dis',G.mobile.tooFast());show('#bL',!!car&&!tilting());show('#bR',!!car&&!tilting());
+ const nage=W().isWater(P.x,P.z)&&P.y<-.2,jic=IC().svg(nage?'swim':'jump');
+ /* téléphone : un gros bouton contextuel, au plus un petit à côté ; ordinateur : inchangé */
+ let main=ctx0&&{icon:IC().of(ctx0.icon),label:ctx0.label},sec=null;mainKind=null;
+ if(isTouch){const dedans=!!(G.labo&&G.labo.inside),pres=gm.peds.some(n=>n.state!=='down'&&(n.role==='enemy'||n.role==='cop'&&st.wanted)&&dist(n.x,n.z,P.x,P.z)<7);
+  if(bord){if(main)sec='#bExit';else{main={icon:IC().svg('door'),label:'Descendre'};mainKind='exit';}}
+  else if(!dedans){const frappe=(pres||!w.melee)&&!nage;
+   if(!main){if(frappe){main={icon:wic,label:w.melee?'Frapper':w.stun?'Taser':'Tirer'};mainKind='attack';}else{main={icon:jic,label:nage?'Nager':'Sauter'};mainKind='jump';}}
+   if(mainKind==='attack')sec=foe?'#bDodge':'#bJump';else if(pres||close)sec='#bHit';else if(ctx0)sec='#bJump';}}
+ else{sec=bord?'#bExit':null;show('#bJump',!bord);show('#bDodge',!bord&&foe);show('#bHit',!bord&&(foe||close||!w.melee));}
+ show('#bAct',!!main);if(main)poser('#bAct',`<i>${main.icon}</i><span>${IC().rich(main.label)}</span><kbd>E</kbd>`);
+ if(isTouch)for(const s of['#bJump','#bHit','#bDodge'])show(s,s===sec);
+ poser('#bJump',jic+(isTouch?`<small>${nage?'Nager':'Sauter'}</small>`:''));poser('#bHit',wic+(isTouch?'<small>Frapper</small>':''));poser('#bDodge',IC().svg('shield')+(isTouch?'<small>Esquive</small>':''));
+ show('#stickZone',!bord);show('#stick',!bord);show('#bExit',sec==='#bExit');
+ for(const s of['#bGas','#bBrake'])show(s,!!car);show('#speed',bord);show('#bHorn',!!car&&!isTouch&&car.def.type!=='kart');document.body.classList.toggle('driving',!!car);document.body.classList.toggle('tilt',!!car&&tilting());$('#bExit').classList.remove('dis');show('#bL',!!car&&!tilting());show('#bR',!!car&&!tilting());
  if(bord)poser('#speed',`<b>${Math.round(Math.abs(car?car.speed:P.speed)*3.6)}</b> km/h`);
  G.pc.hud(!!car);drawMini();}
 

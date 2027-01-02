@@ -417,3 +417,38 @@ body.locked,body.locked canvas{cursor:none}
 /* téléphone couché : le code prend moins de place, on voit les joueurs */
 @media (max-height:420px){#lobby .sheet{gap:7px}#lobby .col{padding:8px 12px;gap:6px}#lobby .code4 b{width:38px;height:40px;font-size:27px}#lobby .lien{display:none}}
 @media (min-width:1700px) and (min-height:900px){body.desk #keys{font-size:17px}body.desk #keys kbd{min-width:28px;height:28px;font-size:15px}body.desk #obj{font-size:calc(20px*var(--ts))}body.desk #bWeap{font-size:32px;height:64px}body.desk #bWeap b{font-size:18px}}
+
+/* commandes tactiles simplifiées : direction sous le pouce gauche, pédales sous le droit, un gros bouton contextuel */
+body:not(.desk) #bAct{right:calc(20px + var(--sr));bottom:calc(20px + var(--sb));min-width:148px;max-width:230px;min-height:92px;padding:10px 20px 10px 14px;gap:12px;border-radius:46px;font-size:calc(19px*var(--ts));justify-content:center;background:rgba(14,17,24,.72)}
+body:not(.desk) #bAct i{width:58px;height:58px;font-size:29px}
+body:not(.desk) #bAct span{white-space:normal;line-height:1.15;text-align:left;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+body:not(.desk) #bJump,body:not(.desk) #bHit,body:not(.desk) #bDodge{width:82px;height:82px;font-size:32px;right:calc(28px + var(--sr));bottom:calc(126px + var(--sb));left:auto;gap:3px;background:rgba(22,26,34,.6)}
+body:not(.desk) #bL,body:not(.desk) #bR{width:100px;height:100px;font-size:44px;bottom:calc(26px + var(--sb));right:auto;background:rgba(14,17,24,.62)}
+body:not(.desk) #bL{left:calc(20px + var(--sl))}
+body:not(.desk) #bR{left:calc(138px + var(--sl))}
+body:not(.desk) #bGas{left:auto;right:calc(20px + var(--sr));bottom:calc(26px + var(--sb));width:112px;height:112px;font-size:42px}
+body:not(.desk) #bBrake{left:auto;right:calc(148px + var(--sr));bottom:calc(20px + var(--sb));width:90px;height:90px;font-size:32px}
+body:not(.desk) #bBrake small{white-space:nowrap}
+body:not(.desk).tilt #bBrake{right:auto;left:calc(24px + var(--sl));width:104px;height:104px}
+body:not(.desk).driving #bAct{bottom:calc(152px + var(--sb));min-height:64px}
+body:not(.desk).driving #bAct i{width:44px;height:44px;font-size:23px}
+body:not(.desk) #bExit{bottom:calc(228px + var(--sb));right:calc(20px + var(--sr));min-height:52px}
+body.lefty:not(.desk) #bAct{right:auto;left:calc(20px + var(--sl))}
+body.lefty:not(.desk) #bJump,body.lefty:not(.desk) #bHit,body.lefty:not(.desk) #bDodge{right:auto;left:calc(28px + var(--sl))}
+body.lefty:not(.desk) #bL{left:auto;right:calc(138px + var(--sr))}
+body.lefty:not(.desk) #bR{left:auto;right:calc(20px + var(--sr))}
+body.lefty:not(.desk) #bGas{right:auto;left:calc(20px + var(--sl))}
+body.lefty:not(.desk) #bBrake{right:auto;left:calc(148px + var(--sl))}
+body.lefty:not(.desk).tilt #bBrake{left:auto;right:calc(24px + var(--sr))}
+body.lefty:not(.desk) #bExit{right:auto;left:calc(20px + var(--sl))}
+/* petits téléphones : on resserre pour que rien ne se chevauche */
+@media (max-width:700px),(max-height:360px){
+ body:not(.desk) #bL,body:not(.desk) #bR{width:86px;height:86px;font-size:38px}
+ body:not(.desk) #bR{left:calc(118px + var(--sl))}
+ body:not(.desk) #bGas{width:96px;height:96px;font-size:36px}
+ body:not(.desk) #bBrake{width:82px;height:82px;right:calc(128px + var(--sr))}
+ body.lefty:not(.desk) #bL{left:auto;right:calc(118px + var(--sr))}
+ body.lefty:not(.desk) #bBrake{right:auto;left:calc(128px + var(--sl))}
+}
+/* dans un local : le gros bouton passe au-dessus d'« Aménager » */
+body.indoor:not(.desk) #bAct{bottom:calc(92px + var(--sb));min-height:72px}

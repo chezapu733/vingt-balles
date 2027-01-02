@@ -411,7 +411,7 @@ function context(){const P=GM().P,out=[];if(P.dead)return out;
  if(P.car||P.ride){out.push({label:'Descendre',icon:'🚪',d:9,run:()=>GM().exitCar()});}
  else{
   G.monde&&G.monde.actions(out);
-  for(const c of GM().cars){const d=dist(c.x,c.z,P.x,P.z);const reach=c.def.type==='boat'?5.5:c.v.len/2+1.6;if(d<reach&&P.y<1&&!c.pris&&c!==(cur&&cur.data&&(cur.s.t==='follow'||cur.s.t==='chase')&&cur.data.c)&&Math.abs(c.speed)<4)out.push({label:c.owned||c.free?c.def.brand+' '+c.def.name:'Emprunter',icon:c.def.type==='boat'?'⛵':c.def.type==='car'?'🚗':'🛵',d:d-1,run:()=>GM().enterCar(c)});}
+  for(const c of GM().cars){const d=dist(c.x,c.z,P.x,P.z);const reach=c.def.type==='boat'?5.5:c.v.len/2+1.6;if(d<reach&&P.y<1&&!c.pris&&c!==(cur&&cur.data&&(cur.s.t==='follow'||cur.s.t==='chase')&&cur.data.c)&&Math.abs(c.speed)<4)out.push({label:c.owned||c.free?'Monter : '+c.def.name:'Emprunter',icon:c.def.type==='boat'?'⛵':c.def.type==='car'?'🚗':'🛵',d:d-1,run:()=>GM().enterCar(c)});}
   for(const l of W().ladders){if(dist(l.x,l.z,P.x,P.z)<1.5&&P.y<1)out.push({label:'Grimper',icon:'🪜',d:.2,run:()=>{P.climb={phase:'up',x:l.x,z:l.z,top:l.top,tx:l.tx,tz:l.tz,t:0};P.ang=-Math.PI/2;}});
     else if(P.y>l.top-1&&dist(l.tx,l.tz,P.x,P.z)<2.6)out.push({label:'Descendre',icon:'🪜',d:.2,run:()=>{P.climb={phase:'down',x:l.x,z:l.z,top:l.top,t:0};P.y=l.top;P.ang=-Math.PI/2;}});}
   const m=nextMain(),wanted=GM().state.wanted;
