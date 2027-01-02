@@ -108,13 +108,13 @@ function faisceaux(px,pz,cam,meteo,night){const gm=G.game,P=gm&&gm.P,car=P&&P.ca
  const d=U.uSunD.value;const a0=G.carte.alt(px,pz);rempli.target.position.set(px,a0,pz);rempli.position.set(px-d.x*60,a0+45,pz-d.z*60);rempli.intensity=(1-night)*.95;
  /* appoint : on distingue les personnages la nuit */
  const c=cam.position||cam,dx=c.x-px,dz=c.z-pz,l=Math.hypot(dx,dz)||1;appoint.position.set(px+dx/l*2.2,a0+y+3,pz+dz/l*2.2);appoint.intensity=night*14;
- const nuit=clamp(night*1.4+(meteo==='brume'?.8:meteo==='pluie'?.5:0),0,1),allume=car&&nuit>.3&&car.def&&car.def.type!=='kart';
+ const mp=niveaux.pluie,mb=niveaux.brume,nuit=clamp(night*1.4+Math.max(.8*mb,.5*mp),0,1),allume=car&&nuit>.3&&car.def&&car.def.type!=='kart';
  phares.visible=!!allume;if(spot)spot.intensity=allume?900*nuit:0;
  if(allume){const fx=Math.sin(car.ang),fz=Math.cos(car.ang),L=(car.v&&car.v.len||4)/2,w=(car.v&&car.v.wid||2)/2-.35,hy=(car.def.type==='boat'?-.3:.68);
-  phares.children[0].material.uniforms.k.value=.17+(meteo==='brume'?.22:meteo==='pluie'?.14:0);
+  phares.children[0].material.uniforms.k.value=.17+Math.max(.22*mb,.14*mp);
   for(const q of phares.children){const s=q.userData.cote;q.position.set(car.x+fx*(L-.1)+fz*w*s,hy+G.carte.alt(car.x,car.z),car.z+fz*(L-.1)-fx*w*s);q.rotation.set(.045,car.ang,0,'YXZ');}
   if(spot){spot.position.set(car.x+fx*(L+.1),1+G.carte.alt(car.x,car.z),car.z+fz*(L+.1));spot.target.position.set(car.x+fx*(L+14),G.carte.alt(car.x+fx*(L+14),car.z+fz*(L+14)),car.z+fz*(L+14));}}
- const halo=night*(meteo==='brume'?1:meteo==='pluie'?.75:.28),pts=G.render.lampes;cones.visible=halo>.05&&!!pts;
+ const halo=night*lerp(lerp(.28,.75,mp),1,mb),pts=G.render.lampes;cones.visible=halo>.05&&!!pts;
  if(cones.visible){cones.material.uniforms.k.value=.2*halo;if((compteCones++%15)===0){const pres=[];for(let i=0;i<pts.length;i+=3){const d=(pts[i]-px)**2+(pts[i+2]-pz)**2;if(d<75*75)pres.push([d,i]);}pres.sort((a,b)=>a[0]-b[0]);
    const m=new T.Matrix4(),n=Math.min(16,pres.length);for(let k=0;k<n;k++){const i=pres[k][1];cones.setMatrixAt(k,m.makeTranslation(pts[i],pts[i+1],pts[i+2]));}cones.count=n;cones.instanceMatrix.needsUpdate=true;}}}
 
@@ -146,33 +146,41 @@ function suivre(m,k){mats.push({m,k:k===undefined?1:k});return m;}
 
 /* ---------- ambiance : appelée à chaque image ---------- */
 const cb=new T.Color(),f=new T.Vector3();let gris=0,expo=1;
+/* le temps change en douceur : le ciel se couvre d'abord, puis la pluie s'intensifie ; à la fin elle cesse avant que ça se découvre.
+   Tout ce qui dépend du temps lit ces niveaux (0 à 1), jamais le nom du temps. */
+const niveaux={pluie:0,brume:0,prets:false};
+function suivreTemps(dt,meteo){const veutP=meteo==='pluie'?1:0,veutB=meteo==='brume'?1:0,veutG=veutP||veutB?1:meteo==='nuages'?.35:0,
+  vers=(v,but,monte,baisse)=>v+clamp(but-v,-dt/baisse,dt/monte);
+ if(!niveaux.prets){niveaux.prets=true;niveaux.pluie=veutP;niveaux.brume=veutB;gris=veutG;return;}
+ gris=vers(gris,niveaux.pluie>.3&&veutG<gris?gris:veutG,14,22);
+ niveaux.pluie=vers(niveaux.pluie,veutP&&gris>.55?1:0,18,12);
+ niveaux.brume=vers(niveaux.brume,veutB,25,25);}
 function melange(W,i,out){out.setScalar(0);for(const n in W){if(W[n]<=0)continue;cb.set(M[n][i]);out.r+=cb.r*W[n];out.g+=cb.g*W[n];out.b+=cb.b*W[n];}return out;}
 const nombre=(W,i)=>{let s=0;for(const n in W)s+=M[n][i]*W[n];return s;};
 function ambiance(dt,time,cam,px,pz,meteo,night){
- const couvert=meteo==='pluie'||meteo==='brume';
- gris+=((couvert?1:meteo==='nuages'?.35:0)-gris)*Math.min(1,dt?dt*.35:1);
- const soir=clamp(Math.max(1-Math.abs(time-6.9)/1.7,2.3-Math.abs(time-18.4)),0,1)*(1-night);soirK=soir*(1-gris);brume=meteo==='brume'?1:0;
+ suivreTemps(dt,meteo);const mp=niveaux.pluie,mb=niveaux.brume,couvert=Math.max(mp,mb);
+ const soir=clamp(Math.max(1-Math.abs(time-6.9)/1.7,2.3-Math.abs(time-18.4)),0,1)*(1-night);soirK=soir*(1-gris);brume=mb;
  const g=gris*(1-night*.7),W={jour:(1-night-soir)*(1-g),soir:soir*(1-g),nuit:night,gris:(1-night)*g};
- U.uNight.value=night;U.uWet.value+=((meteo==='pluie'?1:0)-U.uWet.value)*Math.min(1,dt*(meteo==='pluie'?.6:.1));U.uTime.value+=dt;
+ U.uNight.value=night;U.uWet.value+=(mp-U.uWet.value)*Math.min(1,dt*(mp>U.uWet.value?.25:.06));U.uTime.value+=dt;
  /* les gouttes sur l'objectif cessent avec la pluie ; le sol, lui, reste mouillé un moment */
- final.uniforms.pluie.value=meteo==='pluie'?U.uWet.value:0;
+ final.uniforms.pluie.value=Math.min(mp,U.uWet.value);
  /* ciel : les deux moments les plus présents */
  const ord=Object.keys(W).sort((a,b)=>W[b]-W[a]),a=ord[0],b=ord[1];
  U.uSkyA.value=tex[a];U.uSkyB.value=tex[b];U.uSkyK.value=W[a]+W[b]>0?W[b]/(W[a]+W[b]):0;
- U.uSkyTint.value.setScalar(meteo==='pluie'?1-.35*(1-night*.6):1);
+ U.uSkyTint.value.setScalar(1-.35*(1-night*.6)*mp);
  /* soleil : se lève à l'est, se couche à l'ouest, passe au sud ; la lune la nuit */
  const ang=(time-6)/13*Math.PI,d=U.uSunD.value;
  if(Math.sin(ang)>0&&night<.6)d.set(.2+Math.cos(ang)*.9,clamp(Math.sin(ang)*.75,.25,.74),.65);else d.set(-.35,.75,.3);d.normalize();
  /* on tourne le panorama pour que son soleil soit à la bonne place */
  U.uDore.value=clamp((W.jour+W.soir*.55)*(1-gris),0,1);
- U.uMouille.value=meteo==='pluie'?1:0;
+ U.uMouille.value=mp;
  U.uSkyRot.value=a==='nuit'?0:(a==='soir'?sunAzS:sunAz)-(Math.atan2(d.z,d.x)/(2*Math.PI)+.5);
- melange(W,0,sun.color);sun.intensity=nombre(W,1)*(meteo==='brume'?.6:1);
- U.uSunC.value.copy(sun.color).multiplyScalar(couvert?.1:1);
+ melange(W,0,sun.color);sun.intensity=nombre(W,1)*(1-.4*mb);
+ U.uSunC.value.copy(sun.color).multiplyScalar(1-.9*couvert);
  melange(W,2,hemi.color);melange(W,3,hemi.groundColor);hemi.intensity=nombre(W,4);
  expo=nombre(W,6);renderer.toneMappingExposure=expo;
- melange(W,7,scene.fog.color);if(meteo==='pluie')scene.fog.color.multiplyScalar(.85);U.uHor.value.copy(scene.fog.color);
- const P=G.qualite.profil,k=P.brouillard;scene.fog.near=meteo==='brume'?25:meteo==='pluie'?60:(P.post?230:90)*k;scene.fog.far=meteo==='brume'?230:meteo==='pluie'?430:780*k;
+ melange(W,7,scene.fog.color);scene.fog.color.multiplyScalar(1-.15*mp);U.uHor.value.copy(scene.fog.color);
+ const P=G.qualite.profil,k=P.brouillard;scene.fog.near=lerp(lerp((P.post?230:90)*k,60,mp),25,mb);scene.fog.far=lerp(lerp(780*k,430,mp),230,mb);
  /* ambiance HDR */
  const nom=night>.55?'nuit':gris>.5?'gris':soir>.55?'soir':'jour';if(envs[nom]&&envNom!==nom){envNom=nom;scene.environment=envs[nom];}
  const ei=nombre(W,5);for(const o of mats)o.m.envMapIntensity=ei*o.k;
@@ -315,9 +323,9 @@ function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%6)===0)omb
  F.tD.value=D;prevVP.copy(vp);vpOk=true;
  /* brume : réglage d'après le temps qu'il fait */
  F.brumeK.value=0;if(D){F.invVP.value.copy(vp).invert();F.oeil.value.copy(cam.position);F.sol.value.copy(U.uSunD.value);
-  const n=U.uNight.value;F.brumeK.value=(brume?.012:.0006)*(1-n*.8)*k_brume;F.brumeF.value.setRGB(.82,.86,.94).lerp(cb.set('#2a2440'),n);F.brumeC.value.setRGB(.46,.62,.86).lerp(cb.set('#14182c'),n).lerp(cb.set('#8a929d'),gris*(1-n));F.brumeF.value.lerp(F.brumeC.value,gris);}
+  const n=U.uNight.value;F.brumeK.value=lerp(.0006,.012,brume)*(1-n*.8)*k_brume;F.brumeF.value.setRGB(.82,.86,.94).lerp(cb.set('#2a2440'),n);F.brumeC.value.setRGB(.46,.62,.86).lerp(cb.set('#14182c'),n).lerp(cb.set('#8a929d'),gris*(1-n));F.brumeF.value.lerp(F.brumeC.value,gris);}
  F.t.value=rtMain.texture;F.tx.value.set(1/W0,1/H0);F.b.value=rtBloom[0].texture;final.uniforms.expo.value=expo;final.uniforms.halo.value=lerp(.2,.42,U.uNight.value);final.uniforms.ratio.value=W0/H0;
  passe(final,null,true);renderer.autoClear=auto;}
 
-G.render={U,SKY_GLSL,init,ambiance,frame,configurer,suivre,voiture:voiturePBR,sansReflet:[],get stats(){const i=renderer.info.render;return{appels:i.calls,triangles:i.triangles,niveau:G.qualite.niveau};}};
+G.render={meteo:niveaux,U,SKY_GLSL,init,ambiance,frame,configurer,suivre,voiture:voiturePBR,sansReflet:[],get stats(){const i=renderer.info.render;return{appels:i.calls,triangles:i.triangles,niveau:G.qualite.niveau};}};
 })();

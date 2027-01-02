@@ -166,7 +166,7 @@ function synthEngine(o){if(o.engine==null||!on()){set(N.engG.gain,0,.06);set(N.s
 function synthAmbience(o,dt){const a=o.amb;if(!a||!on()){for(const g of[N.cityG,N.rainG,N.seaG])set(g.gain,0,.3);return;}
  const m=o.engine!=null?.45:1;
  set(N.cityG.gain,(a.city||0)*(a.night?.05:.11)*m,.8);
- set(N.rainG.gain,a.rain?.075*(o.engine!=null?.8:1):0,.8);
+ set(N.rainG.gain,(+a.rain||0)*.075*(o.engine!=null?.8:1),.8);
  const swell=.55+.45*Math.sin(now()*.00075)*Math.sin(now()*.00031+1);
  set(N.seaG.gain,(a.sea||0)*.17*swell*m,.4);set(N.seaF.frequency,350+swell*650,.4);
  ambT-=dt;if(ambT<=0){ambT=1.5+Math.random()*4;const t=ctx.currentTime;
@@ -221,16 +221,16 @@ function ambiances(scene,dt){if(scene==='talk'){/* dialogue : le décor reste, e
  if(!on()){for(const n in L)layer(n,0);return;}
  if(scene==='title'){L.rue=.35;L.neon=.25;L.nuit=.3;}
  else if(scene==='creator'){L.rue=.3;L.parc=.2;}
- else if(scene==='inside'){L.atelier=.75;if(G.world.weather==='pluie')L.pluie=.12;}
- else if(scene==='play'){const P=G.game.P,w=G.world,di=w.district(P.x,P.z),night=w.night>.6,rain=w.weather==='pluie',o=probe(),car=P.car?.45:1;
+ else if(scene==='inside'){L.atelier=.75;L.pluie=.12*G.render.meteo.pluie;}
+ else if(scene==='play'){const P=G.game.P,w=G.world,di=w.district(P.x,P.z),night=w.night>.6,rain=G.render.meteo.pluie,o=probe(),car=P.car?.45:1;
   L.rue=({centre:.5,verney:.25,gare:.65,quartier:.45,mixte:.55,forest:.05})[di]*(night?.7:1);
   L.foule=o.crowd*.55*(night&&di!=='centre'?.5:1)*(rain?.4:1);pan.foule=o.crowdPan;
   L.circulation=o.traffic*.45;pan.circulation=o.trafficPan;
   L.mer=o.sea*.75;pan.mer=o.seaPan;L.canal=o.canal*.8;pan.canal=o.canalPan;
   L.neon=di==='centre'?(night?.55:.22):0;
-  L.nuit=night&&!rain?(di==='centre'?.2:.6):0;
-  L.parc=!night&&!rain?({forest:.8,verney:.7,quartier:.18}[di]||0):0;
-  L.pluie=rain?.6:0;
+  L.nuit=night&&rain<.3?(di==='centre'?.2:.6):0;
+  L.parc=!night&&rain<.3?({forest:.8,verney:.7,quartier:.18}[di]||0):0;
+  L.pluie=.6*rain;
   for(const n in L)if(n!=='pluie')L[n]*=car;else if(P.car)L[n]*=.8;
   events(dt,{di,night,rain,o});}
  lastMix=L;lastPan=pan;const hold=paused?.45:1;
@@ -238,7 +238,7 @@ function ambiances(scene,dt){if(scene==='talk'){/* dialogue : le décor reste, e
 /* les petits bruits qui passent */
 function events(dt,e){const gm=G.game,P=gm.P,w=gm.state.wanted;
  if(w>wantedWas)play(Math.random()<.5?'radio1':'radio2',{delay:.5});wantedWas=w;
- if(e.rain){thunderT-=dt;if(thunderT<=0){thunderT=R(18,45);play(Math.random()<.5?'tonnerre1':'tonnerre2',{pan:R(-.6,.6),gain:R(.5,1)});}}
+ if(e.rain>.6){thunderT-=dt;if(thunderT<=0){thunderT=R(18,45);play(Math.random()<.5?'tonnerre1':'tonnerre2',{pan:R(-.6,.6),gain:R(.5,1)});}}
  evT-=dt;if(evT>0)return;evT=R(5,14);
  if(e.o.sea>.25&&!e.night)play('mouette',{pan:e.o.seaPan+R(-.3,.3),gain:R(.5,1)});
  else if((e.di==='quartier'||e.di==='forest')&&Math.random()<.3)play('chien',{pan:R(-.8,.8),gain:R(.5,1)});

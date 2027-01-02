@@ -230,7 +230,7 @@ function soundState(dt){const c=P.car||(P.ride&&P.ride.veh),w=WD(),di=w.district
  return{engine:c?clamp(Math.abs(c.speed)/c.def.vmax,0,1):null,gas:c?c.gas||0:0,kind:c?c.def.type:null,id:c?c.def.id:null,electric:!!(c&&c.def.elec),speed:c?c.speed:0,slip:c?c.slip||0:0,near:near.slice(0,3),
   siren:state.wanted?(state.mode==='chase'?1:.35)*clamp(1-Math.min(...cars.filter(k=>k.kind==='police').map(k=>dist(k.x,k.z,P.x,P.z)),200)/160,0,1):0,
   tense:state.wanted>0||peds.some(n=>n.role==='enemy'&&n.state==='chase'),
-  amb:{city:di==='neon'?1:di==='forest'?.08:di==='beach'?.2:.6,nature:di==='forest'||di==='beach',rain:w.weather==='pluie',sea:seaK,night:w.night>.6}};}
+  amb:{city:di==='neon'?1:di==='forest'?.08:di==='beach'?.2:.6,nature:di==='forest'||di==='beach',rain:G.render.meteo.pluie,sea:seaK,night:w.night>.6}};}
 
 function onFoot(dt){const w=WD();
  if(P.rag){input.jump=false;G.mouv.aTerre(P,meCh,dt);return;}

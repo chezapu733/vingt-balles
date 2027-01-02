@@ -496,13 +496,14 @@ function detail(px,pz){for(const[m,x,z]of creux)m.visible=Math.hypot(x-px,z-pz)<
 function update(dt,time,cam,px,pz){
  night=time<5.5||time>21?1:time<7?(7-time)/1.5:time>18.5?(time-18.5)/2.5:0;night=clamp(night,0,1);
  weatherT-=dt;if(weatherT<=0){const r=Math.random();weather=r<.62?'clair':r<.8?'nuages':r<.93?'pluie':'brume';weatherT=90+Math.random()*120;}
- const wet=weather==='pluie',c=cam.position||cam;
+ const c=cam.position||cam;
  G.render.ambiance(dt,time,cam,px,pz,weather,night);
  G.ville.update(cam,night,scene.fog);G.bati.maj(cam);G.ambiance&&G.ambiance.update(dt,time,cam,px,pz,night,weather);
  G.relief.brume(scene.fog);G.relief.update(px,pz);
  lampGlow.material.opacity=night*.7;lampGlow.visible=night>.02;
  if(signMat)signMat.color.setScalar(.8+1.5*night);
- rain.visible=wet;if(wet){const p=rain.geometry.attributes.position.array,D=rain.userData.drops;for(let j=0;j<700;j++){const d=D[j];d[1]-=dt*26;if(d[1]<0){d[1]+=22;d[0]=Math.random()*50-25;d[2]=Math.random()*50-25;}const o=j*6;p[o]=c.x+d[0];p[o+1]=c.y-10+d[1];p[o+2]=c.z+d[2];p[o+3]=p[o]+.05;p[o+4]=p[o+1]+.8;p[o+5]=p[o+2];}rain.geometry.attributes.position.needsUpdate=true;}
+ const mp=G.render.meteo.pluie,wet=mp>.01;
+ rain.visible=wet;if(wet){rain.material.opacity=.28*Math.min(1,mp*1.6);rain.geometry.setDrawRange(0,Math.ceil(700*mp)*2);const p=rain.geometry.attributes.position.array,D=rain.userData.drops;for(let j=0;j<700;j++){const d=D[j];d[1]-=dt*26;if(d[1]<0){d[1]+=22;d[0]=Math.random()*50-25;d[2]=Math.random()*50-25;}const o=j*6;p[o]=c.x+d[0];p[o+1]=c.y-10+d[1];p[o+2]=c.z+d[2];p[o+3]=p[o]+.05;p[o+4]=p[o+1]+.8;p[o+5]=p[o+2];}rain.geometry.attributes.position.needsUpdate=true;}
  /* on n'affiche que les quartiers proches */
  const P=G.qualite.profil;chunks.forEach(q=>{const dx=Math.abs(q.cx-px),dz=Math.abs(q.cz-pz),loin=G.qualite.niveau==='high'?scene.fog.far+120:scene.fog.far*.7+60;q.group.visible=dx<loin&&dz<loin;
   const pres=Math.hypot(Math.max(dx-CH/2,0),Math.max(dz-CH/2,0))<P.mobilier;if(q.det)q.det.visible=pres;q.proche.visible=pres;if(q.autos)q.autos.visible=Math.hypot(Math.max(dx-CH/2,0),Math.max(dz-CH/2,0))<P.autos;});

@@ -4,7 +4,7 @@
 G.foule=(()=>{
 const T=THREE,W=()=>G.world,GM=()=>G.game;
 const R=(a,b)=>a+Math.random()*(b-a),one=a=>a[Math.floor(Math.random()*a.length)];
-const raining=()=>W().weather==='pluie';
+const raining=()=>G.render.meteo.pluie>.3;
 
 /* ---------- combien de monde ---------- */
 function count(){const q=G.save.quality,touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;

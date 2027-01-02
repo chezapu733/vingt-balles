@@ -173,7 +173,7 @@ function creerPluie(){const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);ron
  traines=new T.InstancedMesh(h,mt,NT);for(let i=0;i<NT;i++)traines.setColorAt(i,new T.Color());traines.frustumCulled=false;traines.userData.ombre=false;traines.count=0;traines.visible=false;scene.add(traines);
  (G.render.sansReflet||[]).push(ronds,traines);}
 function majPluie(dt,px,pz,cam,night,meteo){if(!ronds)return;const U=G.render.U,mouille=U.uWet.value;
- ronds.visible=meteo==='pluie';
+ ronds.visible=G.render.meteo.pluie>.25;
  if(ronds.visible){const f=new T.Vector3();cam.getWorldDirection(f);const m=new T.Matrix4();
   rondT.forEach((r,i)=>{r.t+=dt*2.4;if(r.t>=1){r.t%=1;r.x=px+f.x*7+alea(-11,11);r.z=pz+f.z*7+alea(-11,11);const s=CA.sol(r.x,r.z);
      r.y=s===CA.SOL.herbe||s===CA.SOL.eau||solide(r.x,r.z,.1)?-50:CA.alt(r.x,r.z)+(s===CA.SOL.route?.04:s===CA.SOL.trottoir?.15:.09);}
@@ -211,7 +211,7 @@ function majMoteurs(dt){if(!flammes)return;const gm=G.game,P=gm.P,m=new T.Matrix
   for(const cote of[-1,1]){if(n>=NF)break;m.compose(p.set(c.x-fx*(L-.05)+fz*.5*cote,(c.y||0)+.38+CA.alt(c.x,c.z),c.z-fz*(L-.05)-fx*.5*cote),q,s.set(.17,.17,.35+force*.75*(.7+Math.random()*.5)));flammes.setMatrixAt(n++,m);}}
  flammes.count=n;flammes.visible=n>0;if(n)flammes.instanceMatrix.needsUpdate=true;}
 /* pas dans l'eau quand il pleut */
-function majPas(dt,meteo){const P=G.game.P;pasT-=dt;if(pasT>0||meteo!=='pluie'||P.car||P.ride||P.y>.3||P.y<-.1||!(P.speed>1.2)||!G.fx.puff)return;pasT=P.speed>4?.17:.34;
+function majPas(dt,meteo){const P=G.game.P;pasT-=dt;if(pasT>0||G.render.meteo.pluie<.4||P.car||P.ride||P.y>.3||P.y<-.1||!(P.speed>1.2)||!G.fx.puff)return;pasT=P.speed>4?.17:.34;
  for(let i=0;i<(P.speed>4?5:2);i++)G.fx.puff(P.x+alea(-.15,.15),.1,P.z+alea(-.15,.15),alea(-1.1,1.1),alea(.7,1.7),alea(-1.1,1.1),.05,.13,[.9,.94,1],.5,.3,9);}
 
 /* ---------- feuilles qui se détachent dans le vent, halos larges des lampadaires ---------- */
@@ -230,13 +230,13 @@ function init(sc){scene=sc;CA=G.carte;const avant=sc.children.length;poserFeux()
 let rafale=0;
 function update(dt,time,cam,px,pz,night,meteo){if(!scene||!cam.getWorldDirection)return;temps+=dt;const U=G.render.U,b=beau();
  /* le vent forcit avec la pluie, par rafales */
- const base=meteo==='pluie'?1.25:meteo==='nuages'?.8:meteo==='brume'?.18:.45;rafale+=((base*(1+.45*Math.sin(temps*.31)*Math.sin(temps*.13+2)))-rafale)*Math.min(1,dt*.6);
+ const N_=G.render.meteo,base=lerp(lerp(meteo==='nuages'?.8:.45,1.25,N_.pluie),.18,N_.brume);rafale+=((base*(1+.45*Math.sin(temps*.31)*Math.sin(temps*.13+2)))-rafale)*Math.min(1,dt*.6);
  U.uVent.value=b?rafale:0;
  majFeux(night);
- if(voile){const k=b?night*(meteo==='brume'?.42:meteo==='pluie'?.3:.16):0;voile.material.opacity=k;voile.visible=k>.01;}
+ if(voile){const k=b?night*lerp(lerp(.16,.3,G.render.meteo.pluie),.42,G.render.meteo.brume):0;voile.material.opacity=k;voile.visible=k>.01;}
  if(!G.game||!G.game.P)return;
  if(!b){if(pigeons)pigeons.count=0;if(ronds)ronds.visible=false;if(traines)traines.visible=false;if(flammes)flammes.visible=false;return;}
- majPigeons(dt,px,pz,cam,night<.7&&meteo!=='pluie');
+ majPigeons(dt,px,pz,cam,night<.7&&G.render.meteo.pluie<.1);
  majPluie(dt,px,pz,cam,night,meteo);
  if(dt>0){majMoteurs(dt);majPas(dt,meteo);majFeuilles(dt,px,pz,cam,rafale);}}
 return{init,update,arret,carrefours,feux,etat,objets};
