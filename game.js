@@ -22,7 +22,7 @@ const ecartJ=(x,z)=>{let d=dist(x,z,P.x,P.z);for(const j of autres())d=Math.min(
 function addCar(defOrId,x,z,ang,opt){const o=opt||{},def=Object.assign({},typeof defOrId==='string'?G.veh(defOrId):defOrId,o.def||{});
  const v=G.vehicles.make(def,o.color||def.color);const c={v,def,x,z,y:def.type==='boat'?-.85:0,ang:ang||0,vx:0,vz:0,speed:0,color:o.color||def.color,kind:o.kind||'parked',hp:100,path:null,cool:0,owned:!!o.owned,driver:null};
  v.group.position.set(x,c.y,z);v.group.rotation.y=c.ang;scene.add(v.group);if(o.driver){c.driver=o.driver;seat(c,o.driver);}cars.push(c);return c;}
-function seat(c,ch){const s=c.v.seat||{x:0,y:0,z:0};c.v.group.add(ch.group);ch.group.position.set(s.x,s.y,s.z);ch.group.rotation.set(0,0,0);ch.group.visible=!c.v.hidden;}
+function seat(c,ch){const s=c.v.seat||{x:0,y:0,z:0};ch.engin=c.def.type;c.v.group.add(ch.group);ch.group.position.set(s.x,s.y,s.z);ch.group.rotation.set(0,0,0);ch.group.visible=!c.v.hidden;}
 function removeCar(c){const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);c.v.dispose();if(P.car===c){P.car=null;P.mode='foot';scene.add(meCh.group);meCh.group.visible=true;}}
 function addPed(x,z,opt){const o=opt||{},look=o.look||G.chars.random(),ch=G.chars.make(look);
  const n={ch,x,z,y:0,ang:Math.random()*6.28,hp:o.hp||60,max:o.hp||60,role:o.role||'civil',state:o.state||'walk',speed:o.speed||1.3+Math.random()*.5,t:0,cool:Math.random(),name:o.name,sx:x,sz:z,rect:o.rect||null,leg:Math.floor(Math.random()*4),gun:!!o.gun,id:o.id};

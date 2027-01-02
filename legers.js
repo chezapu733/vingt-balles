@@ -98,8 +98,8 @@ function kart(b,col,dk){
  b.add(tube([[-.14,.24,-.8],[-.18,.3,-1.0]],.035,6),'alu');
  return[[-.6,.22,.65,1,.22,.2],[.6,.22,.65,1,.22,.2],[-.6,.22,-.65,0,.22,.26],[.6,.22,-.65,0,.22,.26]];}
 
-const DIM={scooter:[1.8,.7,{x:0,y:.12,z:-.3}],moto:[2.2,.8,{x:0,y:.17,z:-.28}],kart:[1.9,1.3,{x:0,y:-.1,z:-.2}]};
-function monter(g,v,def,color,mats){const big=def.id==='eclair',d=def.type==='boat'?[big?6.4:4.2,big?2.4:1.8,{x:0,y:.2,z:-.2}]:DIM[def.type];if(!d)return;
+const DIM={scooter:[1.8,.7,{x:0,y:.12,z:-.3}],moto:[2.2,.8,{x:0,y:.17,z:-.28}],kart:[1.9,1.3,{x:0,y:-.2,z:-.2}]};
+function monter(g,v,def,color,mats){const big=def.id==='eclair',d=def.type==='boat'?[big?6.4:4.2,big?2.4:1.8,{x:big?-.43:-.32,y:.3,z:big?-.18:-.12}]:DIM[def.type];if(!d)return;
  v.len=d[0];v.wid=d[1];v.seat=Object.assign({},d[2]);
  const k=def.id+'|'+color;let m=CACHE.get(k);
  if(!m){const b=lot(),col=new T.Color(color),dk='#'+col.clone().multiplyScalar(.45).getHexString();
