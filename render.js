@@ -6,7 +6,7 @@ const T=THREE;
 /* ---------- qualité : « auto » par défaut, réglage gardé dans la sauvegarde ---------- */
 const PROFILS={
  low:{dpr:1,msaa:0,post:0,ombre:0,portee:0,solPx:512,facPx:256,carte:1024,relief:35,mobilier:90,autos:55,brouillard:.7,reflet:0,eau:0,ao:0,rayons:0,flou:0,pcss:0,herbe:0},
- mid:{dpr:1.25,msaa:4,post:4,ombre:1024,portee:42,solPx:512,facPx:384,carte:1024,relief:36,mobilier:95,autos:75,brouillard:.85,reflet:0,eau:0,ao:0,rayons:18,flou:5,pcss:0,herbe:500},
+ mid:{dpr:1.75,msaa:4,post:4,ombre:1024,portee:42,solPx:512,facPx:384,carte:1024,relief:36,mobilier:95,autos:75,brouillard:.85,reflet:0,eau:0,ao:0,rayons:18,flou:5,pcss:0,herbe:500},
  high:{dpr:1.75,msaa:4,post:5,ombre:2048,portee:75,solPx:1024,facPx:512,carte:2048,relief:110,mobilier:260,autos:150,brouillard:1,reflet:.5,eau:.5,ao:1,rayons:40,flou:10,pcss:1,herbe:2200}};
 let detecte=null;
 function detecter(){if(detecte)return detecte;const tel=matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);

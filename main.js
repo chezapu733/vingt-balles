@@ -8,7 +8,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 let ratio=1,ema=16,acc=0,pret=false;const maxRatio=()=>Math.min(devicePixelRatio||1,G.qualite.profil.dpr);
 G.applyQuality=()=>{ratio=maxRatio();renderer.setPixelRatio(ratio);resize();if(pret)G.render.configurer();};
 function adapt(ms){if(ms<=0||ms>250||document.hidden)return;ema+=(ms-ema)*.05;acc+=ms;if(acc<2500)return;acc=0;
- const min=Math.min(.7,maxRatio()),next=ema>29?Math.max(min,ratio-.2):ema<19?Math.min(maxRatio(),ratio+.15):ratio;if(next!==ratio){ratio=next;renderer.setPixelRatio(ratio);resize();}}
+ const min=Math.min(G.qualite.profil.dpr>1?1:.7,maxRatio()),next=ema>29?Math.max(min,ratio-.2):ema<19?Math.min(maxRatio(),ratio+.15):ratio;if(next!==ratio){ratio=next;renderer.setPixelRatio(ratio);resize();}}
 /* effacer la partie : plus rien ne doit la réécrire pendant le rechargement */
 const reset=G.resetSave;G.resetSave=()=>{G.persist=()=>{};reset();};
 /* écran de chargement : barre de progression des images et des modèles */
@@ -48,7 +48,7 @@ function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
   saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&!P.ride&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
  else{orbit+=dt;gm.me.anim(dt,mode==='creator'?'idle':'wave',0);gm.me.group.rotation.y=P.ang;
   if(mode==='creator'){const a=P.ang+Math.sin(orbit*.5)*.5,wide=camera.aspect;const h=G.carte.alt(P.x,P.z);camera.position.set(P.x+Math.sin(a)*3.4,h+P.y+1.5,P.z+Math.cos(a)*3.4);
-   const side=.62*Math.min(1.4,wide/1.6);camera.lookAt(P.x-Math.cos(a)*-side,P.y+1,P.z+Math.sin(a)*-side);gm.state.time=15;}
+   const side=.62*Math.min(1.4,wide/1.6);camera.lookAt(P.x-Math.cos(a)*-side,h+P.y+1,P.z+Math.sin(a)*-side);gm.state.time=15;}
   /* écran titre : lent travelling au-dessus du canal, à la tombée de la nuit, tours allumées en face */
   else{const x=985+Math.sin(orbit*.05)*45;const h=G.carte.alt(x,766);camera.position.set(x,h+20,766);camera.lookAt(x-210,h+9,742);}}
  G.world.update(held?0:dt,mode==='title'?20.2:gm.state.time,camera,mode==='title'?987:P.x,mode==='title'?850:P.z);}

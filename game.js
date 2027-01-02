@@ -140,7 +140,7 @@ function policeUpdate(dt){blockUpdate();if(!state.wanted){state.arrest=0;state.p
  /* les agents semés loin derrière abandonnent */
  for(const n of[...peds])if(n.role==='cop'&&ecartJ(n.x,n.z)>115)removePed(n);
  if(state.mode==='chase')roadblock();
- have.forEach(c=>{if(ecartJ(c.x,c.z)>330&&dist(c.x,c.z,Z.x,Z.z)>Z.r+170)removeCar(c);});
+ have.forEach(c=>{if(!c.conduit&&ecartJ(c.x,c.z)>330&&dist(c.x,c.z,Z.x,Z.z)>Z.r+170)removeCar(c);});
  const close=policeSees(),any=close<1e9;
  if(state.mode==='chase'){if(any){state.lostSight=0;zoneAt(P.x,P.z);}else{state.lostSight+=dt;if(state.lostSight>4){state.mode='search';state.detect=0;state.unseen=0;ui().toast('🔍 Ils t\'ont perdu de vue : ils fouillent le secteur');}}}
  else{if(any){state.detect+=dt*(close<9?3:1);if(state.detect>=1.2)spotted();}else{state.detect=Math.max(0,state.detect-dt);
@@ -163,7 +163,7 @@ function vol(c,J){if(c.kind==='traffic'||c.kind==='ambient'||(c.kind==='parked'&
 function enterCar(c){if(P.car||P.ride||P.dead||c.pris)return;
  /* chez un invité, c'est l'hôte qui fait sortir le conducteur et compte le délit */
  if(c.distant){if(c.driver){c.driver.dispose();c.driver=null;}c.distant=false;G.monde.prise(c);}else vol(c,P);
- c.kind='player';P.car=c;P.mode='drive';P.climb=null;seat(c,meCh);meCh.shadow.visible=false;cam.drag=9;cam.yaw=c.ang;G.audio.play('door');G.story.emit('enter',c);}
+ c.kind='player';c.conduit=true;P.car=c;P.mode='drive';P.climb=null;seat(c,meCh);meCh.shadow.visible=false;cam.drag=9;cam.yaw=c.ang;G.audio.play('door');G.story.emit('enter',c);}
 function exitCar(silent){const c=P.car;if(!c){if(P.ride)descendre(silent);return;}const[a,b]=FWD(c.ang),w_=WD(),e=c.v.wid/2+.8,l=c.v.len/2+.8;
  /* à gauche, à droite, derrière, devant : le premier côté libre, sans mur entre la voiture et lui */
  const cotes=[[b*e,-a*e],[-b*e,a*e],[-a*l,-b*l],[a*l,b*l]].map(([u,v])=>[c.x+u,c.z+v]);
@@ -406,7 +406,7 @@ function populate(dt){popT-=dt;if(popT>0)return;popT=.35;
  const quality=S().quality==='low'?.55:1,wantP=G.foule.count(),wantC=Math.round((WD().night>.6?8:13)*quality),J=joueurs();
  for(const n of[...peds])if((n.role==='civil')&&ecartJ(n.x,n.z)>135)removePed(n);
  G.foule.sweep(P);
- for(const c of[...cars]){if(c.pris)continue;const d=ecartJ(c.x,c.z);if(c.kind==='traffic'&&d>240)removeCar(c);else if(c.kind==='parked'&&c.free&&!c.owned&&!c.mission&&d>200)removeCar(c);}
+ for(const c of[...cars]){if(c.pris)continue;const d=ecartJ(c.x,c.z);if(c.kind==='traffic'&&d>240)removeCar(c);else if(c.kind==='parked'&&c.free&&!c.owned&&!c.mission&&d>(c.conduit?450:200))removeCar(c);}
  for(const j of J)G.rue.foule({P:j,peds,addPed});
  /* à plusieurs, chacun a sa foule et son trafic autour de lui, avec un plafond commun */
  const seul=J.length===1,civils=peds.filter(n=>n.role==='civil'),trafic=cars.filter(c=>c.kind==='traffic');
@@ -421,6 +421,8 @@ function vivre(dt){
   else if(c.kind==='traffic')driveTraffic(c,dt);else if(c.kind==='police')drivePolice(c,dt);else if(c.kind==='mission'){G.story.drive(c,dt);}
   else if(c.kind==='parked'&&Math.abs(c.speed)>0){c.speed*=Math.exp(-3*dt);}
   pose(c,dt);
+  if(!Number.isFinite(c.y))c.y=c.def.type==='boat'?-.85:0;
+  if(c===P.car||P.ride&&P.ride.veh===c){c.v.group.visible=true;if(!c.v.group.parent)scene.add(c.v.group);}
   c.v.group.position.set(c.x,c.y,c.z);c.v.group.rotation.y=c.ang;G.vehicles.roll(c.v,c.speed,c===P.car?input.steer||0:0,dt);
   if(c.kind!=='player'||copie)c.v.group.visible=dist(c.x,c.z,P.x,P.z)<300;}
  squad();for(const n of[...peds])if(!n.distant)pedUpdate(n,dt);

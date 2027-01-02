@@ -231,7 +231,7 @@ function lend(id){const g=GM(),P=g.P,v=G.veh(id),w=W();if(P.ride)return;if(P.car
 /* ---------- moteur de mission ---------- */
 let cur=null,beacon,arrow,chips=[],giverNpc={},eggs={},started=false,hudT=0,teamCp=null,invite=null,thugs=[],decos=[],lastBark={},waypoint=null;
 const busy=()=>!!cur;
-const drop=e=>{if(e.kind==='car'){if(GM().P.car!==e.o)GM().removeCar(e.o);else{e.o.mission=false;e.o.kind='player';}}else if(e.kind==='ped')GM().removePed(e.o);else GM().scene.remove(e.o);};
+const drop=e=>{if(e.kind==='car'){if(GM().P.car===e.o){e.o.mission=false;e.o.kind='player';}else if(e.o.conduit&&GM().cars.includes(e.o)){e.o.mission=false;e.o.kind='parked';e.o.free=true;}else GM().removeCar(e.o);}else if(e.kind==='ped')GM().removePed(e.o);else GM().scene.remove(e.o);};
 function cleanup(){if(!cur)return;ui().progress(0);if(cur.data&&cur.data.masked||cur.m.id==='casse'||cur.m.team)disguise(false);for(const e of cur.ents)drop(e);cur.ents=[];}
 /* étape à laquelle on peut repartir : une fuite reprend à l'alerte, un véhicule à livrer reprend à son « emprunt » */
 function rewind(m,i){const st=m.steps;while(i>0&&st[i]&&(st[i].t==='escape'||st[i].veh==='mission'))i--;return i;}
