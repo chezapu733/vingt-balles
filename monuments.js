@@ -2,22 +2,10 @@
 'use strict';
 G.monuments=(()=>{
 function build(K,O){const{obox,cyl,quad,rectPoly}=O,{col,addPoly,addBox,sign,LY}=K,M=G.carte.C.monu;
- const pierre=col('#cfc4ab'),claire=col('#e4dccb'),ardoise=col('#454b57'),bronze=col('#4f5f55'),gris=col('#8f9299'),eau=col('#3f8fb0'),or=col('#c9a227');
+ const pierre=col('#cfc4ab'),claire=col('#e4dccb'),ardoise=col('#454b57'),bronze=col('#4f5f55'),gris=col('#8f9299'),or=col('#c9a227');
 
- /* ---------- la fontaine des Éléphants ---------- */
- {const[x,z]=M.elephants;
-  cyl(x,z,0,.75,8.4,8.4,16,pierre,LY.stone);cyl(x,z,.75,.8,7.6,7.6,16,eau);
-  cyl(x,z,.8,2,3.4,3.1,8,claire,LY.stone);cyl(x,z,2,4.6,2.3,2.2,8,claire,LY.stone);cyl(x,z,4.6,5.1,2.8,2.8,8,pierre);
-  /* quatre éléphants, l'avant du corps sortant du socle, la trompe vers le bassin */
-  for(let k=0;k<4;k++){const a=k*Math.PI/2,s=Math.sin(a),c=Math.cos(a),p=(u,v)=>[x+c*u+s*v,z-s*u+c*v],bloc=(u,v,w,d,y0,y1,cl)=>{const q=p(u,v);obox(q[0],q[1],a,w,d,y0,y1,cl||gris);};
-   bloc(0,3.1,2.1,1.9,2.3,3.9);bloc(0,4.45,1.5,1.2,3,4.5);for(const e of[-1,1]){bloc(e*1.05,4.2,.75,.22,2.9,4.4);bloc(e*.62,3.7,.55,.62,.8,2.4);bloc(e*.48,5.2,.14,.7,2.85,3,claire);}
-   bloc(0,5.15,.62,.5,2.6,3.5);bloc(0,5.45,.45,.45,1.9,2.8);bloc(0,5.75,.34,.4,1.45,2.05);bloc(0,6.05,.28,.45,1.3,1.6);
-   const j=p(0,6.6);cyl(j[0],j[1],.8,1.35,.1,.04,5,col('#bfe4f2'));
-   const t=p(0,2.5);obox(t[0],t[1],a,2.6,.5,3.9,4.3,or);}
-  cyl(x,z,5.1,6.2,1.7,1.4,8,pierre,LY.stone);cyl(x,z,6.2,14.6,.95,.78,12,claire,LY.stone);cyl(x,z,14.6,15.3,1.45,1.45,8,pierre);
-  /* la statue au sommet de la colonne */
-  cyl(x,z,15.3,17.3,.55,.3,8,bronze);cyl(x,z,17.3,17.95,.3,.24,8,bronze);obox(x+.45,z,0,.6,.16,16.5,16.72,bronze);
-  addPoly([[...Array(16)].flatMap((_,i)=>{const a=i/16*6.2832;return[x+Math.cos(a)*8.5,z+Math.sin(a)*8.5];})],.8,'fontaine');addBox(x-2.4,z-2.4,x+2.4,z+2.4,16,'monument');}
+ /* la fontaine des Éléphants (fontaine.js) */
+ G.fontaine.build(K,M.elephants[0],M.elephants[1]);
 
  /* ---------- château des ducs de Savoie : tours rondes à poivrière, donjon, Sainte-Chapelle ---------- */
  const tour=(x,z,r,h)=>{cyl(x,z,0,h,r*1.06,r,12,col('#bfb298'),LY.stone);cyl(x,z,h-.5,h,r*1.18,r*1.18,12,claire);cyl(x,z,h,h+r*1.9,r*1.22,0,12,ardoise,LY.tiles);
