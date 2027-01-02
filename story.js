@@ -223,7 +223,7 @@ const rang=id=>Math.min(3,Math.floor(((S().rangs||{})[id]||0)/3));
 function paieBoulot(id,base){const legit=!!JOBS[id].legit;let k=1+.15*rang(id)+(legit?.03*bonus(S().rep):.05*bonus(S().milieu));if(!legit&&F().gang==='scorp')k+=.25;return Math.round(base*k);}
 
 /* un véhicule prêté quand l'étape serait impossible à pied */
-function lend(id){const g=GM(),P=g.P,v=G.veh(id),w=W();if(P.car&&P.car.def.vmax>=v.vmax&&(v.type!=='car'||P.car.def.type==='car'))return;
+function lend(id){const g=GM(),P=g.P,v=G.veh(id),w=W();if(P.ride)return;if(P.car&&P.car.def.vmax>=v.vmax&&(v.type!=='car'||P.car.def.type==='car'))return;
  if(!P.car&&g.cars.some(c=>c.kind==='parked'&&(c.owned||c.free)&&c.def.vmax>=v.vmax&&(v.type!=='car'||c.def.type==='car')&&c.def.type!=='boat'&&dist(c.x,c.z,P.x,P.z)<25))return;
  const p=G.carte.proche(P.x,P.z),o=Math.max(0,p.e.w/2-1),x=p.x+Math.cos(p.ang)*o,z=p.z-Math.sin(p.ang)*o,a=p.ang;
  const c=g.addCar(id,x,z,a,{kind:'parked'});c.free=true;setTimeout(()=>ui().toast('🔑 Véhicule prêté juste à côté : '+v.brand+' '+v.name),900);}
@@ -408,9 +408,10 @@ function refreshWorld(){if(!GM()||!GM().scene)return;const c=chapter(),f=F(),cas
 /* ---------- interactions proposées ---------- */
 function context(){const P=GM().P,out=[];if(P.dead)return out;
  if(G.labo&&G.labo.inside)return G.laboInt.context();
- if(P.car){out.push({label:'Descendre',icon:'🚪',d:9,run:()=>GM().exitCar()});}
+ if(P.car||P.ride){out.push({label:'Descendre',icon:'🚪',d:9,run:()=>GM().exitCar()});}
  else{
-  for(const c of GM().cars){const d=dist(c.x,c.z,P.x,P.z);const reach=c.def.type==='boat'?5.5:c.v.len/2+1.6;if(d<reach&&P.y<1&&c!==(cur&&cur.data&&(cur.s.t==='follow'||cur.s.t==='chase')&&cur.data.c)&&Math.abs(c.speed)<4)out.push({label:c.owned||c.free?c.def.brand+' '+c.def.name:'Emprunter',icon:c.def.type==='boat'?'⛵':c.def.type==='car'?'🚗':'🛵',d:d-1,run:()=>GM().enterCar(c)});}
+  G.monde&&G.monde.actions(out);
+  for(const c of GM().cars){const d=dist(c.x,c.z,P.x,P.z);const reach=c.def.type==='boat'?5.5:c.v.len/2+1.6;if(d<reach&&P.y<1&&!c.pris&&c!==(cur&&cur.data&&(cur.s.t==='follow'||cur.s.t==='chase')&&cur.data.c)&&Math.abs(c.speed)<4)out.push({label:c.owned||c.free?c.def.brand+' '+c.def.name:'Emprunter',icon:c.def.type==='boat'?'⛵':c.def.type==='car'?'🚗':'🛵',d:d-1,run:()=>GM().enterCar(c)});}
   for(const l of W().ladders){if(dist(l.x,l.z,P.x,P.z)<1.5&&P.y<1)out.push({label:'Grimper',icon:'🪜',d:.2,run:()=>{P.climb={phase:'up',x:l.x,z:l.z,top:l.top,tx:l.tx,tz:l.tz,t:0};P.ang=-Math.PI/2;}});
     else if(P.y>l.top-1&&dist(l.tx,l.tz,P.x,P.z)<2.6)out.push({label:'Descendre',icon:'🪜',d:.2,run:()=>{P.climb={phase:'down',x:l.x,z:l.z,top:l.top,t:0};P.y=l.top;P.ang=-Math.PI/2;}});}
   const m=nextMain(),wanted=GM().state.wanted;

@@ -30,7 +30,7 @@ function pauseState(){const on=covered()&&solo();if(on!==stopped){stopped=on;doc
  /* sans setPaused : on coupe au moins le moteur et la sirène */
  if(on&&!G.audio.setPaused)G.audio.update({engine:null,siren:0,tense:false});return on;}
 /* en pause, le héros reste animé (vestiaire) */
-function idle(dt){const P=GM().P;if(!P.car&&GM().me)GM().me.anim(dt,'idle');}
+function idle(dt){const P=GM().P;if(!P.car&&!P.ride&&GM().me)GM().me.anim(dt,'idle');}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.ui&&G.game)ui().releaseAll();if(G.audio.setPaused)G.audio.setPaused(true);else if(actx)actx.suspend().catch(()=>{});}
  else{stopped=false;if(G.audio.setPaused)G.audio.setPaused(false);if(actx&&actx.state!=='running')actx.resume().catch(()=>{});lock=null;asking=false;}});
 addEventListener('pagehide',()=>{if(playing())G.persist();});
@@ -44,8 +44,8 @@ function wake(){if(!navigator.wakeLock||lock||asking||document.hidden||!(playing
 function keep(){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});}catch(e){}}
 
 /* ---------- descendre ---------- */
-const tooFast=()=>!!GM().P.car&&Math.abs(GM().P.speed)>8.3;
-function tryExit(){if(!GM().P.car)return;if(tooFast()){ui().toast('Ralentis avant de descendre','bad');vibrate(30);return;}GM().exitCar();}
+const tooFast=()=>!!(GM().P.car||GM().P.ride)&&Math.abs(GM().P.speed)>8.3;
+function tryExit(){if(!GM().P.car&&!GM().P.ride)return;if(tooFast()){ui().toast('Ralentis avant de descendre','bad');vibrate(30);return;}GM().exitCar();}
 
 /* ---------- choix du volant ---------- */
 let wheelTimer=0;
@@ -164,7 +164,7 @@ function press(n){const root=layer(),P=GM().P;
   else if(n===1){if(['#panel','#pause','#lobby','#credits'].includes(root))G.menu.escape();else if(root==='#mg')$('#mgx').click();else if(root==='#ask')$('#askNo').click();}
   return;}
  if(!playing())return;
- if(n===0&&!P.car)GM().input.jump=true;else if(n===2)GM().input.attack=true;else if(n===1&&P.car)tryExit();else if(n===1)GM().input.dodge=true;else if(n===3)ui().act();else if(n===8)ui().app('map');else if(n===4)ui().nextWeapon();else if(n===5&&P.car)G.audio.play('horn');}
+ if(n===0&&!P.car&&!P.ride)GM().input.jump=true;else if(n===2)GM().input.attack=true;else if(n===1&&(P.car||P.ride))tryExit();else if(n===1)GM().input.dodge=true;else if(n===3)ui().act();else if(n===8)ui().app('map');else if(n===4)ui().nextWeapon();else if(n===5&&P.car)G.audio.play('horn');}
 function poll(now){const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p&&p.connected);
  if(!g){running=false;pad.on=false;pad.x=pad.y=pad.gas=pad.brake=0;mark(null);return;}requestAnimationFrame(poll);
  const dt=Math.min(.05,(now-last)/1000||0);last=now;const val=i=>g.buttons[i]?g.buttons[i].value:0;

@@ -42,8 +42,10 @@ async function play(first){G.ui.close();mode='play';started=true;document.body.c
  else if(!G.save.tuto&&G.save.tutoStep!==undefined)G.mobile.startTutorial(G.save.tutoStep);}
 function loop(t){requestAnimationFrame(loop);adapt(t-last);const dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);G.render.frame(scene,camera);}
 function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
- if(mode==='play'){if(!gm.state.paused&&!held)gm.update(dt);else if(G.ui.speaker&&!held)gm.talk(dt,G.ui.speaker);else if(held)G.mobile.idle(dt);G.net.tick(dt);G.ui.tick(dt);
-  saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
+ if(mode==='play'){if(!gm.state.paused&&!held)gm.update(dt);else if(G.ui.speaker&&!held)gm.talk(dt,G.ui.speaker);else if(held)G.mobile.idle(dt);
+  /* l'hôte en pause, en dialogue ou dans un local : la ville continue pour les invités */
+  if((gm.state.paused||held||G.labo&&G.labo.inside)&&G.monde.doitTourner())gm.mondeSeul(dt);G.net.tick(dt);G.ui.tick(dt);
+  saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&!P.ride&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
  else{orbit+=dt;gm.me.anim(dt,mode==='creator'?'idle':'wave',0);gm.me.group.rotation.y=P.ang;
   if(mode==='creator'){const a=P.ang+Math.sin(orbit*.5)*.5,wide=camera.aspect;camera.position.set(P.x+Math.sin(a)*3.4,P.y+1.5,P.z+Math.cos(a)*3.4);
    const side=.62*Math.min(1.4,wide/1.6);camera.lookAt(P.x-Math.cos(a)*-side,P.y+1,P.z+Math.sin(a)*-side);gm.state.time=15;}

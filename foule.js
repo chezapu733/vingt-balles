@@ -85,7 +85,7 @@ function carComing(c){const[ax,az]=c.from,[bx,bz]=c.to,dx=bx-ax,dz=bz-az,l2=dx*d
 /* ---------- réactions ---------- */
 const turnTo=(n,x,z)=>n.ang=Math.atan2(x-n.x,z-n.z);
 function halt(n,pose,t,x,z){n.state='pause';n.pose=pose;n.t=t;if(x!==undefined)turnTo(n,x,z);}
-function react(n,dt,d,g){const P=g.P,clock=g.state.clock;
+function react(n,dt,d,g,P){const clock=g.state.clock;
  if(n.state==='sit'||n.state==='cross')return;
  /* bousculade */
  if(d<.66&&!P.car&&P.speed>1.2&&clock>(n.bumpT||0)){n.bumpT=clock+5;const l=d||1;n.kx=(n.x-P.x)/l*3.2;n.kz=(n.z-P.z)/l*3.2;n.ch.play(P.speed>4?'hitSide':'hitHead');halt(n,'idle',P.speed>4?3.5:1.8,P.x,P.z);n.angry=P.speed>4;return;}
@@ -99,11 +99,11 @@ function react(n,dt,d,g){const P=g.P,clock=g.state.clock;
 
 /* ---------- ce que fait un passant à chaque image : renvoie la cible, la vitesse et la pose ---------- */
 const OUT={tx:null,tz:null,sp:0,st:'idle'};
-function act(n,dt,d){const g=GM(),P=g.P,o=OUT;o.tx=o.tz=null;o.sp=0;o.st='idle';
+function act(n,dt,d,J){const g=GM(),P=J||g.P,o=OUT;o.tx=o.tz=null;o.sp=0;o.st='idle';
  const s=n.state;if(s!=='walk'&&s!=='pause'&&s!=='chat'&&s!=='sit'&&s!=='cross')return null;
  if(s==='walk'&&!n.rue){rattacher(n);if(!n.rue)return null;}
  if(n.brolly===undefined){const v=n.speed;habits(n);n.speed=v;}
- if(d<30)react(n,dt,d,g);
+ if(d<30)react(n,dt,d,g,P);
  const rain=raining(),haste=rain&&!n.brolly?1.45:1;
  if(n.state==='walk'){const b=n.buddy;
   /* après une fuite, on adopte la rue où l'on se trouve */
