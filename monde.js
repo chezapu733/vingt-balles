@@ -20,7 +20,6 @@ const carPartage=c=>!c.mission&&c.kind!=='mission'&&c.def.id!=='kart';
 const auto=id=>GM().cars.find(c=>c.nid===id);
 
 /* ---------- véhicules des joueurs et places ---------- */
-const AUCUNE={x:0,y:0,z:0};
 /* ce que conduit le joueur « id » (moi compris), ou null */
 function vehicule(id){const P=GM().P;let c=null,p=null;
  if(id===N().id){c=P.car;if(!c)return null;}else{p=N().players.get(id);if(!p||!p.seen||!p.veh||p.pass)return null;c=p.cn?auto(p.cn):null;}
@@ -31,14 +30,9 @@ const places=def=>def.type==='car'||def.type==='boat'?3:def.type==='kart'?0:1;
 /* les passagers d'un conducteur, dans un ordre identique chez tout le monde */
 function passagers(id){const l=[];if(GM().P.ride&&GM().P.ride.id===id)l.push(N().id);N().players.forEach(p=>{if(p.pass===id)l.push(p.id);});return l.sort();}
 const pose=veh=>veh.def.type==='car'?'sit':veh.def.type==='boat'?'idle':'ride';
-function siege(veh,rang){const s=veh.v.seat||AUCUNE,t=veh.def.type;
- if(t==='moto'||t==='scooter')return{x:0,y:s.y+.06,z:s.z-.42};
- if(t==='boat')return{x:[.42,-.42,0][rang%3],y:s.y,z:s.z-[.7,.7,1.4][rang%3]};
- return{x:-s.x||.35,y:s.y,z:s.z};}
-function asseoir(ch,holder,pos,cache){if(ch.group.parent!==holder)holder.add(ch.group);ch.group.position.set(pos.x,pos.y,pos.z);ch.group.rotation.set(0,0,0);ch.group.visible=!cache;}
-function asseoirPassager(ch,veh,id){asseoir(ch,veh.v.group,siege(veh,Math.max(0,passagers(veh.id).indexOf(id))),veh.v.hidden);}
+function asseoirPassager(ch,veh,id){G.monter.installer(ch,veh.v,veh.def,1+Math.max(0,passagers(veh.id).indexOf(id)));}
 function moiAssis(ch,veh){asseoirPassager(ch,veh,N().id);}
-function debout(p){if(p.ch.group.parent!==p.root){p.root.add(p.ch.group);p.ch.group.position.set(0,0,0);p.ch.group.rotation.set(0,0,0);p.ch.group.visible=true;}}
+function debout(p){if(p.ch.siege)p.ch.siege=null,G.monter.lever(p.ch);if(p.ch.group.parent!==p.root){p.root.add(p.ch.group);p.ch.group.position.set(0,0,0);p.ch.group.rotation.set(0,0,0);p.ch.group.visible=true;}}
 function sansModele(p){if(p.vm){debout(p);p.vm.dispose();p.vm=null;p.vmId='';}}
 /* un véhicule que l'hôte ne partage pas (mission, pas encore adopté) reste garé là où l'autre l'a laissé :
    sans cela il s'évaporait dès qu'il en descendait */
@@ -51,13 +45,19 @@ function trierFantomes(dt){if(!fantomes.length)return;const P=GM().P;fantomes=fa
   const garde=N().active()&&N().players.has(f.id)&&f.t<900&&dist(f.x,f.z,P.x,P.z)<320&&!GM().cars.some(c=>c.def.id===f.vmId&&dist(c.x,c.z,f.x,f.z)<1.5);
   if(!garde)f.v.dispose();return garde;});}
 /* où dessiner un autre joueur : à pied, au volant d'une voiture du monde, d'un véhicule à lui, ou passager */
-function placer(p){
+function placer(p){const avant=p.assis;situer(p);const sg=p.ch.siege,dans=(p.veh||p.pass)&&sg&&p.ch.group.parent===sg.v.group;
+ p.assis=dans?{v:sg.v,def:sg.def,rang:sg.rang}:null;
+ /* les mêmes gestes de montée et de descente que chez lui */
+ if(dans&&!avant&&p.pied&&dist(p.pied.x,p.pied.z,p.x,p.z)<sg.v.len/2+4.5)G.monter.entrer(p.ch,sg.v,sg.def,p.pied);
+ else if(!p.veh&&!p.pass&&avant&&avant.v.group.parent){const x0=p.tx,z0=p.tz;G.monter.sortir(p.ch,avant.v,avant.def,avant.rang,{get x(){return p.x;},get z(){return p.z;},y:()=>p.y,a:()=>p.a,parti:()=>dist(p.tx,p.tz,x0,z0)>.6||!!p.veh||!!p.pass});}
+ if(!p.veh&&!p.pass&&p.seen)p.pied={x:p.x,y:p.y,z:p.z};else p.pied=null;}
+function situer(p){
  if(p.pass){sansModele(p);const veh=vehicule(p.pass);if(!veh){debout(p);return;}p.x=p.tx=veh.x;p.y=p.ty=veh.y;p.z=p.tz=veh.z;p.a=p.ta=veh.ang;asseoirPassager(p.ch,veh,p.id);return;}
  if(!p.veh){garer(p);debout(p);return;}
  p.dern={x:p.x,y:p.y,z:p.z,a:p.a};
  const c=p.cn?auto(p.cn):null;let v;
  if(c){sansModele(p);oublier(p.id);p.dern=null;v=c.v;}else{if(p.vm&&p.vmId!==p.veh)sansModele(p);if(!p.vm){const f=reprendreFantome(p);if(f){p.vm=f;p.vmId=p.veh;p.root.add(f.group);}}if(!p.vm){p.vm=G.vehicles.make(p.veh==='kart'?{type:'kart',color:'#23c4d8'}:G.veh(p.veh));p.vmId=p.veh;p.root.add(p.vm.group);}v=p.vm;}
- asseoir(p.ch,v.group,v.seat||AUCUNE,v.hidden);}
+ G.monter.installer(p.ch,v,v.def,0);}
 /* « Monter avec … » */
 function actions(out){const P=GM().P;if(P.car||P.ride||P.y>1.5)return;
  N().each(j=>{const veh=vehicule(j.id);if(!veh||Math.abs(veh.speed)>=4)return;const d=dist(veh.x,veh.z,P.x,P.z),boat=veh.def.type==='boat';

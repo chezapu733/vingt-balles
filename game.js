@@ -22,7 +22,9 @@ const ecartJ=(x,z)=>{let d=dist(x,z,P.x,P.z);for(const j of autres())d=Math.min(
 function addCar(defOrId,x,z,ang,opt){const o=opt||{},def=Object.assign({},typeof defOrId==='string'?G.veh(defOrId):defOrId,o.def||{});
  const v=G.vehicles.make(def,o.color||def.color);const c={v,def,x,z,y:def.type==='boat'?-.85:0,ang:ang||0,vx:0,vz:0,speed:0,color:o.color||def.color,kind:o.kind||'parked',hp:100,path:null,cool:0,owned:!!o.owned,driver:null};
  v.group.position.set(x,c.y,z);v.group.rotation.y=c.ang;scene.add(v.group);if(o.driver){c.driver=o.driver;seat(c,o.driver);}cars.push(c);return c;}
-function seat(c,ch){const s=c.v.seat||{x:0,y:0,z:0};ch.engin=c.def.type;c.v.group.add(ch.group);ch.group.position.set(s.x,s.y,s.z);ch.group.rotation.set(0,0,0);ch.group.visible=!c.v.hidden;}
+function seat(c,ch){ch.engin=c.def.type;G.monter.installer(ch,c.v,c.def,0);}
+/* où va le personnage quand il descend : suivi en direct, la descente s'interrompt s'il repart */
+const arrivee=()=>{const x0=P.x,z0=P.z;return{get x(){return P.x;},get z(){return P.z;},y:()=>P.y,a:()=>P.ang,parti:()=>dist(P.x,P.z,x0,z0)>.35||!!P.car||!!P.ride||P.dead};};
 function removeCar(c){const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);c.v.dispose();if(P.car===c){P.car=null;P.mode='foot';scene.add(meCh.group);meCh.group.visible=true;}}
 function addPed(x,z,opt){const o=opt||{},look=o.look||G.chars.random(),ch=G.chars.make(look);
  const n={ch,x,z,y:0,ang:Math.random()*6.28,hp:o.hp||60,max:o.hp||60,role:o.role||'civil',state:o.state||'walk',speed:o.speed||1.3+Math.random()*.5,t:0,cool:Math.random(),name:o.name,sx:x,sz:z,rect:o.rect||null,leg:Math.floor(Math.random()*4),gun:!!o.gun,id:o.id};
@@ -163,22 +165,22 @@ function vol(c,J){if(c.kind==='traffic'||c.kind==='ambient'||(c.kind==='parked'&
 function enterCar(c){if(P.car||P.ride||P.dead||P.rag||c.pris)return;
  /* chez un invité, c'est l'hôte qui fait sortir le conducteur et compte le délit */
  if(c.distant){if(c.driver){c.driver.dispose();c.driver=null;}c.distant=false;G.monde.prise(c);}else vol(c,P);
- c.kind='player';c.conduit=true;P.car=c;P.mode='drive';P.climb=null;seat(c,meCh);meCh.shadow.visible=false;P.driven=null;cam.cur=undefined;cam.revT=0;cam.al=0;cam.side=0;cam.drag=9;cam.yaw=c.ang;G.audio.play('door');G.story.emit('enter',c);}
+ c.kind='player';c.conduit=true;P.car=c;P.mode='drive';P.climb=null;const depuis={x:P.x,y:P.y,z:P.z};seat(c,meCh);if(dist(depuis.x,depuis.z,c.x,c.z)<c.v.len/2+4.5)G.monter.entrer(meCh,c.v,c.def,depuis);meCh.shadow.visible=false;P.driven=null;cam.cur=undefined;cam.revT=0;cam.al=0;cam.side=0;cam.drag=9;cam.yaw=c.ang;G.audio.play('door');G.story.emit('enter',c);}
 function exitCar(silent){const c=P.car;if(!c){if(P.ride)descendre(silent);return;}const[a,b]=FWD(c.ang),w_=WD(),e=c.v.wid/2+.8,l=c.v.len/2+.8;
  /* à gauche, à droite, derrière, devant : le premier côté libre, sans mur entre la voiture et lui */
  const cotes=[[b*e,-a*e],[-b*e,a*e],[-a*l,-b*l],[a*l,b*l]].map(([u,v])=>[c.x+u,c.z+v]);
  const ok=cotes.find(([u,v])=>w_.libre(u,v,.35,0)&&!w_.isWater(u,v)&&[.25,.5,.75].every(k=>w_.libre(c.x+(u-c.x)*k,c.z+(v-c.z)*k,0,0)));
  let x,z;if(ok)[x,z]=ok;else{const q={x:c.x,z:c.z};if(c.def.type!=='boat')w_.sortir(q,.45,0);else{q.x=cotes[0][0];q.z=cotes[0][1];w_.collide(q,.45,0);}x=q.x;z=q.z;}
  if(c.def.type==='boat'){/* à quai si possible */for(let r=1.5;r<9;r+=1){let found=false;for(let k=0;k<12;k++){const u=c.x+Math.cos(k*.524)*r,w=c.z+Math.sin(k*.524)*r;if(!WD().isWater(u,w)){x=u;z=w;found=true;break;}}if(found)break;}}
- P.car=null;P.mode='foot';c.speed=0;c.vx=c.vz=0;c.kind=c.owned?'parked':'parked';c.free=true;scene.add(meCh.group);meCh.group.visible=true;meCh.shadow.visible=true;P.x=x;P.z=z;P.y=0;P.vy=0;meCh.lean=0;meCh.stop();if(!silent){G.audio.play('door');meCh.play('reach');}G.story.emit('exit',c);if(invite())G.monde.laisse(c);}
+ P.car=null;P.mode='foot';c.speed=0;c.vx=c.vz=0;c.kind=c.owned?'parked':'parked';c.free=true;scene.add(meCh.group);meCh.group.visible=true;meCh.shadow.visible=true;P.x=x;P.z=z;P.y=0;P.vy=0;meCh.lean=0;meCh.stop();if(!silent){G.audio.play('door');if(dist(x,z,c.x,c.z)<c.v.len/2+3)G.monter.sortir(meCh,c.v,c.def,0,arrivee());}G.story.emit('exit',c);if(invite())G.monde.laisse(c);}
 /* passager du véhicule d'un autre joueur : il conduit, on suit */
 function monter(id){if(P.car||P.ride||P.dead||P.climb||P.rag)return;const veh=G.monde.vehicule(id);if(!veh)return;
- P.ride={id,veh};P.mode='pass';P.emote=null;P.pending=null;P.punch=0;P.vy=0;meCh.stop();meCh.lean=0;meCh.shadow.visible=false;G.monde.moiAssis(meCh,veh);cam.drag=9;cam.yaw=veh.ang;G.audio.play('door');}
+ P.ride={id,veh};P.mode='pass';P.emote=null;P.pending=null;P.punch=0;P.vy=0;meCh.stop();meCh.lean=0;meCh.shadow.visible=false;const depuis={x:P.x,y:P.y,z:P.z};G.monde.moiAssis(meCh,veh);G.monter.entrer(meCh,veh.v,veh.def,depuis);cam.drag=9;cam.yaw=veh.ang;G.audio.play('door');}
 function descendre(silent){const r=P.ride;if(!r)return;const c=G.monde.vehicule(r.id)||r.veh;P.ride=null;P.mode='foot';const[a,b]=FWD(c.ang);
  /* de l'autre côté que le conducteur */
  const q={x:c.x-b*(c.v.wid/2+.8),z:c.z+a*(c.v.wid/2+.8)};WD().collide(q,.45,0);let x=q.x,z=q.z;
  if(wet(x,z)){for(let R=1.5,ok=false;R<9&&!ok;R++)for(let k=0;k<12&&!ok;k++){const u=c.x+Math.cos(k*.524)*R,w=c.z+Math.sin(k*.524)*R;if(!wet(u,w)){x=u;z=w;ok=true;}}}
- scene.add(meCh.group);meCh.group.visible=true;meCh.shadow.visible=true;P.x=x;P.z=z;P.y=0;P.vy=0;P.speed=0;meCh.stop();meCh.group.position.set(x,0,z);if(!silent){G.audio.play('door');meCh.play('reach');}}
+ const rang=meCh.siege?meCh.siege.rang:1;scene.add(meCh.group);meCh.group.visible=true;meCh.shadow.visible=true;P.x=x;P.z=z;P.y=0;P.vy=0;P.speed=0;meCh.stop();meCh.group.position.set(x,0,z);meCh.group.rotation.set(0,0,0);if(!silent){G.audio.play('door');if(dist(x,z,c.x,c.z)<c.v.len/2+3)G.monter.sortir(meCh,c.v,c.def,rang,arrivee());}}
 function passager(dt){const veh=G.monde.vehicule(P.ride.id);if(!veh){descendre();return;}P.ride.veh=veh;P.x=veh.x;P.z=veh.z;P.y=0;P.ang=veh.ang;P.speed=veh.speed;G.monde.moiAssis(meCh,veh);meCh.anim(dt,G.monde.pose(veh),Math.abs(veh.speed));}
 function drive(c,dt){const d=c.def,boat=d.type==='boat',gas=input.gasK||input.gas||0,brk=input.brakeK||input.brake||0;
  if(c!==P.driven||c.yawRate===undefined){P.driven=c;G.phys.reset(c);if(!c.vx&&!c.vz&&c.speed){const[a,b]=FWD(c.ang);c.vx=a*c.speed;c.vz=b*c.speed;}c.speed=0;cam.revT=0;}

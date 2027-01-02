@@ -267,7 +267,7 @@ function construire(sc){const rue=G.rue,R=[-Math.sin(rue.CAP-Math.PI/2),-Math.co
    const coins=[];for(const[a,b]of[[-e/2,-l/2],[-e/2,l/2],[e/2,l/2],[e/2,-l/2]]){const q=rue.P(uc+a,v+b);coins.push(q[0],q[1]);}W().addPoly([coins],g+h,'marche');}}}
 
 function init(sc){SC=sc;if(!prets)indexer();construire(sc);}
-return{sol,init,apres,suivreChar,franchir,avancer,aTerre,renverser,ragdoll,OBST,ik,chars};
+return{os,sol,init,apres,suivreChar,franchir,avancer,aTerre,renverser,ragdoll,OBST,ik,chars};
 })();
 /* le jeu lit le sol ici, et chaque personnage créé est suivi */
 G.relief.H=(x,z)=>G.mouv.sol(x,z);

@@ -282,12 +282,14 @@ function carGeo(id,part,color,kind){const k=[id,part,kind===0?color:'',kind].joi
    for(let j=0;j<m*3;j++){P[v*3+j]=g.p[j]/1000;N[v*3+j]=g.n[j]/127;}
    for(let j=0;j<m;j++){K[(v+j)*3]=col.r;K[(v+j)*3+1]=col.g;K[(v+j)*3+2]=col.b;if(S)S.set(PBR[g.name]||PBR.black,(v+j)*3);}
    for(let j=0;j<g.i.length;j++)I[o+j]=g.i[j]+v;v+=m;o+=g.i.length;}
+  /* conduite à gauche, comme en France : la caisse est retournée d'un bord à l'autre */
+  if(part==='body'){for(let i=0;i<nv*3;i+=3){P[i]=-P[i];N[i]=-N[i];}for(let i=0;i<ni;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t;}}
   out=new T.BufferGeometry();out.setAttribute('position',new T.BufferAttribute(P,3));out.setAttribute('normal',new T.BufferAttribute(N,3));out.setAttribute('color',new T.BufferAttribute(K,3));if(S)out.setAttribute('pbr',new T.BufferAttribute(S,3));out.setIndex(new T.BufferAttribute(I,1));out.userData.shared=true;}
  CARGEO.set(k,out);return out;}
 function blenderCar(g,v,def,color){carMats();const m=G.MODELS[def.id],mat=[CARLIT,CARGLOW,CARGLASS],add=(parent,part)=>{for(let kind=0;kind<3;kind++){const geo=carGeo(def.id,part,color,kind);if(geo){const me=new T.Mesh(geo,mat[kind]);if(kind===2)me.renderOrder=2;parent.add(me);}}};
  add(g,'body');v.wheels=[];v.wheelR=m.r;
  for(const[x,y,z,front]of m.wheels){const pivot=new T.Group(),spin=new T.Group(),side=new T.Group();pivot.position.set(x,y,z);if(x<0)side.rotation.y=Math.PI;add(side,'wheel');spin.add(side);pivot.add(spin);g.add(pivot);v.wheels.push({pivot,spin,front:!!front});}
- v.len=m.l;v.wid=m.w;v.roof=m.roof;v.seat={x:m.seat[0],y:m.seat[1],z:m.seat[2]};v.hidden=true;}
+ v.len=m.l;v.wid=m.w;v.roof=m.roof;v.seat={x:m.seat[0],y:m.seat[1],z:m.seat[2]};v.hidden=false;}
 /* les roues tournent avec la vitesse ; celles de devant braquent */
 function roll(v,speed,steer,dt){if(!v.wheels)return;for(const w of v.wheels){w.spin.rotation.x=(w.spin.rotation.x+speed/v.wheelR*dt)%(Math.PI*2);if(w.front)w.pivot.rotation.y+=(-steer*.45-w.pivot.rotation.y)*Math.min(1,dt*10);}}
 
