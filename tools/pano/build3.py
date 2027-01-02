@@ -7,6 +7,7 @@ from multiprocessing import Pool
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','');PAGE=2048
 CHOIX={1502:0,1960:0,1121:0,2835:0,1451:0,1588:0,1415:0,2846:0,2834:0,2842:0,2139:0,2813:0,1581:0,1582:0}
 # devantures voisines recopiées par-dessus un véhicule : (x0,x1 à couvrir, x source, haut) en fractions de la façade
+LISSE={2835:1.55,2834:1.75,2846:1.6,1588:1.35}
 COPIE={1502:(0.,.56,.56,.70),1960:(0.,.46,.47,.835)}
 R={r['n']-20000:r for r in json.load(open(WK+'cands3.json'))}
 H={n:(R[n]['c'][0]['H'] or R[n]['f']['h']) for n in CHOIX}
@@ -35,6 +36,11 @@ def image(a):
         x0,x1,sx,t=COPIE[n];y=int(t*h);src=im.crop((int(sx*w),y,w,h));x=int(x0*w)
         while x<int(x1*w):
             bout=src.crop((0,0,min(src.width,int(x1*w)-x),src.height));im.paste(bout,(x,y));x+=bout.width;src=src.transpose(Image.FLIP_LEFT_RIGHT)
+    if n in LISSE:
+        a=np.array(im,np.float32);y=h-int(LISSE[n]*h/H[n]);col=a[max(0,y-9):y].mean(0)
+        k=np.ones(5)/5;col=np.stack([np.convolve(np.pad(col[:,c],2,'edge'),k,'valid') for c in range(3)],1)
+        t=np.linspace(.92,.7,h-y)[:,None,None];a[y:]=col[None]*t+np.random.default_rng(n).normal(0,3,(h-y,w,1))
+        a[h-max(3,int(.35*h/H[n])):]*=.8;im=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
     a=np.asarray(im,np.float32);lum=a.mean(2);lo,hi=np.percentile(lum,[1,96]);g=min(1.35,max(.92,212/max(hi,1)));a=(a-min(lo,18)*.5)*g
     med=np.median(a.mean(2))
     if med<115:

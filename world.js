@@ -218,8 +218,9 @@ function groundMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true
  vec2 dalle(vec2 p,vec2 taille,float decale,out vec2 pente){float r=floor(p.y/taille.y);p.x+=taille.x*decale*mod(r,2.)+(h21(vec2(r,3.))-.5)*decale*.3;vec2 id=vec2(floor(p.x/taille.x),r),f=vec2(fract(p.x/taille.x),fract(p.y/taille.y))*taille;
   vec2 d=min(f,taille-f);float m=min(d.x,d.y);pente=vec2(d.x<d.y?(f.x<taille.x*.5?-1.:1.):0.,d.x<d.y?0.:(f.y<taille.y*.5?-1.:1.));return vec2(m,h21(id+7.));}`,
  f:[['color_fragment',`
-  float s=floor(vS+.5),lay=s<.5?0.:s<1.5?4.:s<2.5?2.:s<3.5?3.:s<4.5?0.:s<5.5?4.:s<6.5?1.:s<7.5?0.:4.;
-  vec2 g=vW.xz/(lay<.5?4.2:lay<1.5?3.:lay<2.5?2.4:lay<3.5?3.4:2.6);
+  float s=floor(vS+.5),lay=s<.5?0.:s<1.5?1.:s<2.5?2.:s<3.5?3.:s<4.5?0.:s<5.5?4.:s<6.5?1.:s<7.5?0.:s<8.5?5.:4.;
+  /* taille au sol de chaque photo, en mètres : bitume, dalles de trottoir, herbe, sable, béton, pavés */
+  vec2 g=vW.xz/(lay<.5?3.6:lay<1.5?2.4:lay<2.5?2.4:lay<3.5?3.4:lay<4.5?2.6:2.);
   vec4 t=texture(uGT,vec3(g,lay),-.4),nr=texture(uGN,vec3(g,lay),-.3);
   float px=max(length(fwidth(vW.xz)),.004);
   /* bitume : la photo est décalée au hasard par grandes zones pour casser le motif */
@@ -232,21 +233,20 @@ function groundMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true
   float joint=0.,tir=.5;vec2 pente=vec2(0.);
   if(s<.5){ /* enrobé sombre, reprises plus noires, fissures colmatées, traces de roues */
    diffuseColor.rgb*=mix(.92,.56,uWet)*(.9+.2*vn(vW.xz*.19+5.));
-   vec2 pc=floor(vW.xz/vec2(2.3,3.7)+vec2(vn(vW.xz*.05)*2.));diffuseColor.rgb*=1.-.22*step(.91,h21(pc+2.));
-   float fis=abs(fbm3(vW.xz*.55+vec2(vn(vW.xz*3.)*.25))-.5);joint=(1.-smoothstep(.003,.003+px*.6,fis))*smoothstep(.45,.6,vn(vW.xz*.13+4.));diffuseColor.rgb*=1.-mix(.14,.45,uWet)*joint;}
+   vec2 pc=floor(vW.xz/vec2(2.3,3.7)+vec2(vn(vW.xz*.05)*2.));diffuseColor.rgb*=1.-.13*step(.93,h21(pc+2.));
+   float fis=abs(fbm3(vW.xz*.55+vec2(vn(vW.xz*3.)*.25))-.5);joint=(1.-smoothstep(.002,.002+px*.6,fis))*smoothstep(.62,.75,vn(vW.xz*.13+4.));diffuseColor.rgb*=1.-mix(.08,.4,uWet)*joint;}
   if(s>8.5){ /* dalles claires de la vue de départ, alignées sur la rue */
    vec2 q=vec2(dot(vW.xz,vec2(.786,-.618)),dot(vW.xz,vec2(.618,.786))+.7),r=dalle(q,vec2(1.2,1.2),0.,pente);tir=r.y;joint=1.-smoothstep(.012,.012+px,r.x);
    float grain=dot(t.rgb,vec3(.33))/max(dot(textureLod(uGT,vec3(g,lay),7.).rgb,vec3(.33)),.01);
    diffuseColor.rgb=vec3(.40,.365,.30)*(.9+.2*tir)*(.9+.2*big)*mix(1.,grain,.3);diffuseColor.rgb*=mix(1.,.55,joint*clamp(.014/px,.35,1.));
    pente*=0.;nr.rg=mix(nr.rg,vec2(.5),.8);}
-  else if((s>.5&&s<1.5)||(s>7.5)){ /* grandes dalles de pierre (trottoir) ou pavés (centre ancien) */
-   bool pave=s>7.5;vec2 r=dalle(vW.xz,pave?vec2(.34,.22):vec2(1.22,.92),pave?.5:.37,pente);tir=r.y;
-   float jw=pave?.012:.011;joint=1.-smoothstep(jw,jw+px,r.x);
-   vec3 moy=textureLod(uGT,vec3(g,lay),7.).rgb;float gris=dot(moy,vec3(.33));
-   diffuseColor.rgb=mix(vec3(gris),mix(moy,t.rgb,.75),.55)*(pave?vec3(.70,.66,.62):vec3(.82,.80,.77))*(.8+.36*tir)*(.84+.3*big)*mix(1.,clamp(dot(t.rgb,vec3(.33))/max(gris,.01),.6,1.4),.35);
-   diffuseColor.rgb*=1.-.3*smoothstep(.55,.75,fbm3(vW.xz*1.7+tir*30.));
-   diffuseColor.rgb*=mix(1.,.42,joint*clamp(.012/px,.35,1.));
-   pente*=(1.-smoothstep(jw,jw+.035,r.x))*.55*clamp(.02/px,0.,1.);nr.rg=mix(nr.rg,vec2(.5),.45);}
+  else if((s>.5&&s<1.5)||(s>7.5)){ /* dalles (trottoirs) ou pavés (centre ancien) : la photo porte les joints et le relief */
+   bool pave=s>7.5;vec3 moy=textureLod(uGT,vec3(g,lay),8.).rgb;
+   /* chaque grand carré de rue a sa nuance, pour qu'on ne voie pas la répétition */
+   tir=h21(floor(vW.xz/(pave?2.:2.4))+7.);
+   diffuseColor.rgb=t.rgb*(pave?vec3(.9,.87,.84):vec3(.93,.91,.88))*mix(vec3(1.),vColor,.5)*(.93+.14*tir)*(.84+.3*big);
+   diffuseColor.rgb*=1.-.22*smoothstep(.55,.75,fbm3(vW.xz*.9+tir*30.));
+   joint=smoothstep(.06,.2,1.-dot(t.rgb,vec3(.33))/max(dot(moy,vec3(.33)),.01));}
   if(s>5.5&&s<6.5){float j=1.-smoothstep(.008,.008+px,abs(fract((vW.x+vW.z)*.8)-.5)/.8);diffuseColor.rgb=vec3(.25,.24,.228)*(.8+.4*vn(vW.xz*2.3+vW.y*5.))*(1.-.45*j)*(.9+.2*big);nr.rg=mix(nr.rg,vec2(.5),.7);}
   if(s>6.5&&s<7.5){diffuseColor.rgb=t.rgb*.2*(.7+.5*vn(vW.xz*5.));}
   if(s>3.5&&s<4.5){float use=smoothstep(.3,.82,fbm3(vW.xz*1.4));diffuseColor.rgb=mix(vColor*(.42+1.2*t.r),t.rgb*.45,use*.75);}
@@ -258,7 +258,7 @@ function groundMat(){return greffe(new T.MeshStandardMaterial({vertexColors:true
   float nf=vn(vW.xz*vec2(.34,.2))*.6+vn(vW.xz*1.05+11.)*.28+vn(vW.xz*3.7)*.12+(s<.5?.012:s>6.5&&s<7.5?.12:0.)+joint*.025-(tir-.5)*.05+uWet*.07;
   float pud=smoothstep(.65,.668,nf)*mo*dur,hum=max(smoothstep(.5,.65,nf),uWet*.8)*mo;
   diffuseColor.rgb*=1.-.3*hum;diffuseColor.rgb*=1.-.5*pud;`],
- ['roughnessmap_fragment',`float roughnessFactor=clamp(nr.b*1.05,.62,1.);if(s>.5&&s<1.5||s>7.5)roughnessFactor=.62+.25*tir;
+ ['roughnessmap_fragment',`float roughnessFactor=clamp(nr.b*1.05,.62,1.);if(s>.5&&s<1.5||s>7.5&&s<8.5)roughnessFactor=clamp(nr.b*.95,.5,.95);
   roughnessFactor=mix(roughnessFactor,.3,hum*(.55+.45*vn(vW.xz*2.1)));roughnessFactor=mix(roughnessFactor,.03,pud);`],
  ['normal_fragment_maps',`
   vec2 nm=(nr.rg*2.-1.)*(1.-pud)*(1.-hum*.35)*.9+pente*(1.-pud);vec3 wn=vec3(nm.x,sqrt(max(.1,1.-dot(nm,nm))),-nm.y);

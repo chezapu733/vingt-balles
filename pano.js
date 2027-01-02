@@ -13,6 +13,18 @@ function pan(ax,az,bx,bz){const x=(ax+bx)/2,z=(az+bz)/2;
 function hauteur(anneaux){const h=[];for(const r of anneaux)for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length,p=pan(r[i],r[i+1],r[j],r[j+1]);if(p)h.push(p[7]);}
  if(!h.length)return 0;h.sort((a,b)=>a-b);return h[h.length>>1];}
 
+/* les pans photographiés d'un bâtiment */
+function photos(anneaux){const L=[];for(const r of anneaux)for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length,p=pan(r[i],r[i+1],r[j],r[j+1]);if(p)L.push(p);}return L;}
+/* la travée à répéter sur les autres murs : celle de la façade photographiée, la plus proche des pans de ce bâtiment */
+function travee(L){let m=null,d=1e9;for(const p of L)for(const t of G.PANO_TRAVEES||[])
+ if(t[0]===p[2]&&Math.abs(t[2]-p[4])<1.5&&p[3]>t[5]-1.5&&p[5]<t[6]+1.5){const e=Math.abs((t[1]+t[3]-p[3]-p[5])/2)/Math.max(1,p[5]-p[3]);if(e<d){d=e;m={t,h:p[7]};}}
+ return m;}
+/* habille un mur sans photo en répétant la travée (le relief seulement là où on le voit de la rue) */
+function habiller({t,h:H},ax,az,bx,bz,nx,nz,y0,h,relie){const len=Math.hypot(bx-ax,bz-az),ppm=(t[4]-t[2])/H,large=(t[3]-t[1])/ppm,n=Math.max(1,Math.round(len/large)),l=len/n;
+ /* un mur plus étroit que la travée en prend un morceau, sans l'écraser */
+ const droite=l<large*.75?t[1]+Math.max(4,l*ppm):t[3],q=[0,0,t[0],t[1],t[2],droite,t[4],H];
+ for(let i=0;i<n;i++){const u=i/n,v=(i+1)/n;poser(q,ax+(bx-ax)*u,az+(bz-az)*u,ax+(bx-ax)*v,az+(bz-az)*v,nx,nz,y0,h,!relie);}}
+
 /* ---------- relief ---------- */
 const relief=p=>(G.PANO_RELIEF||[]).find(f=>f[0]===p[2]&&f[2]===p[4]&&p[3]>f[1]-1.5&&p[5]<f[3]+1.5);
 /* profondeur des baies (m) : fenêtre, baie nue, volets fermés, porte, vitrine, arcade */
@@ -179,9 +191,9 @@ function balconRond(A,{x0,y0,x1,y1}){
 }
 
 /* pose le pan : de la hauteur y0 à h, le haut de la photo au sommet du mur */
-function poser(p,ax,az,bx,bz,nx,nz,y0,h){if(h-y0<.3)return;const key=p[2]+':'+Math.floor(ax/200)+','+Math.floor(az/200);
+function poser(p,ax,az,bx,bz,nx,nz,y0,h,plat){if(h-y0<.3)return;const key=p[2]+':'+Math.floor(ax/200)+','+Math.floor(az/200);
  let L=lots.get(key);if(!L)lots.set(key,L={page:p[2],p:[],n:[],u:[],c:[],i:[]});
- const A=atelier(L,p,ax,az,bx,bz,nx,nz,y0,h),F=relief(p);
+ const A=atelier(L,p,ax,az,bx,bz,nx,nz,y0,h),F=!plat&&relief(p);
  if(F){sculpter(A,F,h);return;}
  const{X0,X1,U,V,N}=A,b=A.bas;
  A.face([[X0,b,0,U(X0),V(b),1],[X1,b,0,U(X1),V(b),1],[X1,0,0,U(X1),V(0),1],[X0,0,0,U(X0),V(0),1]],N);}
@@ -220,5 +232,5 @@ function finir(scene){for(const L of lots.values()){const g=new T.BufferGeometry
   g.setAttribute('position',new T.Float32BufferAttribute(L.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(L.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(L.u,2));g.setAttribute('color',new T.Float32BufferAttribute(L.c,3));g.setIndex(L.i);g.computeBoundingSphere();
   const m=new T.Mesh(g,matiere(L.page));m.matrixAutoUpdate=false;m.userData.ombre=false;/* réglé ici : le relief porte et reçoit les ombres du soleil */m.castShadow=true;m.receiveShadow=true;scene.add(m);meshes.push(m);}
  lots.clear();}
-return{pan,hauteur,poser,finir,meshes,maj,pages:PAGES};
+return{pan,photos,travee,habiller,hauteur,poser,finir,meshes,maj,pages:PAGES};
 })();
