@@ -121,18 +121,16 @@ function toit(anneaux,h,style,seed,plat){const{col,LY}=K,ardoise=col(style===4||
  return h;}
 
 /* ---------- bâtiments ---------- */
-const ENSEIGNES=['CHEZ NINA','BRUMO','LE PICO','LUNE BLEUE','MIAM','PIXEL','WATT','NOVA','LA MARMOTTE FOLLE','TOKI','KAIZO','LA BONNE PÂTE','ZÉRO SOUCI','L\'ORBITE','SAVON & CIE','LE 21E BALLE'];
-const COULEURS_E=['#ffd166','#ff6a3d','#23e6ff','#f2f3f8','#8cff70','#ff8fc0'];
-function batiments(){const{col,addPoly,builds}=K,C=CA.C;let nEns=0;
+function batiments(){const{col,addPoly,builds}=K,C=CA.C;
  const lots=[];for(const o of C.b){const l={h:o[0]/10,style:o[1],r:o[2].map(CA.metres),rdc:o[3]?o[3].map(a=>a.map(CA.metres)):null,piliers:o[4]||null};
   /* la vue de départ est composée à part (rue.js) : on garde seulement ce qui dépasse de sa zone */
   const parts=G.rue.decoupe(l.r);if(!parts)lots.push(l);else for(const r of parts)lots.push({h:l.h,style:l.style,r,rdc:null,piliers:null});}
  for(const l of lots){
-  if(l.rdc){for(const a of l.rdc)l.col=addPoly(a,l.h);}else l.col=addPoly(l.r,l.h,l.style===4||l.style===5||l.style===11?'monument':'bati');}
+  if(l.rdc){for(const a of l.rdc)l.col=addPoly(a,l.h);/* les étages au-dessus du portique : on passe dessous, on marche dessus */addPoly(l.r,l.h,'voute').y0=3.9;}else l.col=addPoly(l.r,l.h,l.style===4||l.style===5||l.style===11?'monument':'bati');}
  /* un autre volume aussi haut couvre-t-il ce point ? */
- const couvert=(x,z,moi)=>{let h=0;for(const b of G.world.near(x,z,.1))if(b!==moi&&b.p&&b.tag!=='gardecorps'&&b.h>h&&G.world.dedans(b,x,z))h=b.h;return h;};
+ const couvert=(x,z,moi)=>{let h=0;for(const b of G.world.near(x,z,.1))if(b!==moi&&b.p&&b.tag!=='gardecorps'&&b.y0===undefined&&b.h>h&&G.world.dedans(b,x,z))h=b.h;return h;};
  const rue=(x,z,nx,nz)=>{for(const d of[2,4,6.5]){const s=CA.sol(x+nx*d,z+nz*d);if(s===SOL.route||s===SOL.trottoir||s===SOL.pieton)return true;}return false;};
- let echelles=0,boutique=0;
+ let echelles=0;
  lots.forEach((l,k)=>{const r=l.r,seed=hasard(r[0][0],r[0][1]),st=l.style,h=l.h;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<r[0].length;i+=2){x0=Math.min(x0,r[0][i]);x1=Math.max(x1,r[0][i]);z0=Math.min(z0,r[0][i+1]);z1=Math.max(z1,r[0][i+1]);}
   const color=col(st===0?ENDUITS[seed*193%ENDUITS.length|0]:st===1||st===12?MODERNES[seed*157%MODERNES.length|0]:st===2?ENDUITS[(seed*89%4|0)+4]:st===3?'#c4c6c4':st===4?'#cfc4ab':st===5||st===11?'#c2b69c':st===7?'#e6cfa0':st===8?'#e4e4e0':st===9?'#e8c374':st===10?'#b8b2a6':'#d8d4cc');
   const mince=st===0||st===1||st===2||st===9||st===12;
@@ -147,7 +145,7 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;let nEns=0;
     if(st===0&&len>=4.5&&y<4.5&&!lieu&&G.bati.pret){const haute=y>1,libre=haut-y-(haute?0:4.2),ne=Math.round(libre/3.1);
      if(ne>=1&&ne<=5&&(sr||haute&&rue((ax+bx)/2,(az+bz)/2,nx,nz))){pose=true;const ey=haute?libre/(ne*3.1):haut/(4.2+ne*3.1),o=.16;
       G.bati.facade(ax+nx*o,az+nz*o,bx+nx*o,bz+nz*o,{habillage:true,style:'italien',couleur:color.getHex(),socle:'#c3bcae',etages:ne,toit:'plat',collision:false,appliques:false,stores:0,sansRdc:haute,ey,base:haute?y-4.2*ey:y,graine:Math.floor(seed*9973+len*31)});}}
-    if(sr&&!pose&&st===0&&len>6&&++boutique%9===0&&nEns<90){nEns++;K.sign((ax+bx)/2+nx*.2,3.85,(az+bz)/2+nz*.2,Math.atan2(nx,nz),Math.min(len-1,4.4),ENSEIGNES[boutique%ENSEIGNES.length],COULEURS_E[boutique%COULEURS_E.length]);}};
+    };
   if(l.rdc){const g=3.9;for(const a of l.rdc)cotes(a,(ax,az,bx,bz,nx,nz,len)=>pan(ax,az,bx,bz,nx,nz,len,0,g));
    cotes(r,(ax,az,bx,bz,nx,nz,len)=>{pan(ax,az,bx,bz,nx,nz,len,g,h);});plafond(r,g,col('#d9c7a4'),K.LY.plain,true);arcades(l,color);}
   else cotes(r,(ax,az,bx,bz,nx,nz,len)=>pan(ax,az,bx,bz,nx,nz,len,0,h));
@@ -172,10 +170,17 @@ function arcades(l,color){const pierre=K.col(G.bati.pret?'#a9a59c':'#d9c9a6'),P=
   else for(let k=0;k<N;k++)face(k/N,(k+1)/N);}}
 
 /* ---------- les lieux du jeu : porte, enseigne, store ; terrains ---------- */
+/* lieux sans rien à y faire à la porte : on ne les dessine pas comme une entrée */
+const FERMES=['banque','kross','bijou','musee','entrepot'];
 function lieux(){const{col,sign,addPoly,PLACES}=K;
  for(const id in PLACES){const p=PLACES[id];if(['basket','kart','lot','gare','belvedere'].includes(id))continue;const a=p.ang,cx=p.mx+p.nx*.12,cz=p.mz+p.nz*.12,tx=Math.cos(a),tz=-Math.sin(a),c=col(p.color);
+  if(FERMES.includes(id)){/* rideau métallique baissé sur toute la devanture, sans store : manifestement fermé */
+   const l=Math.min(p.l-1,5);obox(cx,cz,a,l,.22,0,2.85,col('#8b8f96'));for(let y=.25;y<2.8;y+=.22)obox(cx+p.nx*.12,cz+p.nz*.12,a,l,.05,y,y+.05,col('#5f636b'));obox(cx,cz,a,l+.3,.34,2.85,3.05,col('#4a4e55'));
+   sign(p.mx+p.nx*.35,4.15,p.mz+p.nz*.35,a,Math.min(p.l,6),p.name,'#aab0b8');continue;}
   obox(cx,cz,a,2.5,.3,0,2.85,col('#20242e'));for(const u of[-.55,.55])obox(cx+p.nx*.06+tx*u,cz+p.nz*.06+tz*u,a,1,.24,.08,2.5,col('#4a6478'));
   obox(p.mx+p.nx*.6,p.mz+p.nz*.6,a,Math.min(p.l-1,6),1.2,3.02,3.2,c);
+  /* paillasson à la couleur du lieu : ici, on peut entrer */
+  obox(p.mx+p.nx*1.1,p.mz+p.nz*1.1,a,2.4,1.5,.08,.13,c);obox(p.mx+p.nx*1.1,p.mz+p.nz*1.1,a,2,1.1,.13,.14,col('#2b2f37'));
   sign(p.mx+p.nx*.35,4.15,p.mz+p.nz*.35,a,Math.min(p.l,9),p.name,p.color);}
  /* gare : abri et banc au départ */
  {const p=PLACES.gare,x=p.x-3.4,z=p.z,m=col('#2b2f37');for(const u of[-2.5,2.5])obox(x,z+u,0,.14,.14,0,2.75,m);obox(x+.6,z,0,2,5.6,2.75,2.88,col('#c9ccd1'));obox(x+.2,z,0,.45,4.4,.42,.5,col('#8a5a34'));obox(x-.25,z,0,.08,5,.4,2.4,col('#5d7584'));addPoly(rectPoly(x,z,0,.7,5.4),2.9,'abri');sign(x+1.7,3.3,z,Math.PI/2,3.8,'GARE DE CHAMBÉRY','#23c4d8');}

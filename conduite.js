@@ -113,6 +113,13 @@ function walls(c,inp,h,res){const r=Math.min(1.05,c.v.wid/2+.05),off=Math.max(0,
  if(Math.abs(diff)<1.25){if(imp>1){c.ang=wrap(c.ang+diff*Math.min(1,imp/20));c.yawRate*=.5;c.slide=0;}if(Math.abs(inp.th)>.2)c.ang=wrap(c.ang+clamp(diff,-2.4*h,2.4*h));}
  else if(Math.abs(inp.th)>.2&&Math.abs(inp.st)>.2&&Math.hypot(c.vx,c.vz)<4){c.ang=wrap(c.ang-inp.st*1.3*h*Math.sign(inp.th));}}
 
+/* aucun des cercles du véhicule n'est entré dans un mur */
+function auSec(c){const r=Math.min(1.05,c.v.wid/2+.05),off=Math.max(0,c.v.len/2-r),fx=Math.sin(c.ang),fz=Math.cos(c.ang);
+ for(const k of off>1.1?[off,0,-off]:[off,-off])if(!W().libre(c.x+fx*k,c.z+fz*k,r*.55,0))return false;return true;}
+/* un pas qui ferait entrer dans un mur est annulé : d'abord la rotation, sinon tout */
+function retenir(c,x,z,a,res){if(auSec(c))return;const nx=c.x,nz=c.z,na=c.ang;c.ang=a;if(auSec(c)){c.yawRate=0;return;}
+ c.x=x;c.z=z;c.ang=na;if(!auSec(c))c.ang=a;const v=Math.hypot(c.vx,c.vz);if(v>res.impact){res.impact=v;res.ix=nx;res.iz=nz;}c.vx*=-.15;c.vz*=-.15;c.yawRate=0;c.slide=0;}
+
 /* ---------- bateau : inertie, dérive, jamais coincé ---------- */
 const HULL=[[1,0],[-1,0],[0,1],[0,-1],[.55,.75],[.55,-.75],[-.85,.9],[-.85,-.9]];
 function dryPoints(c,x,z,ang){const L=c.v.len/2,w=c.v.wid/2,fx=Math.sin(ang),fz=Math.cos(ang),out=[];for(const[a,b]of HULL){const px=x+fx*a*L+fz*b*w,pz=z+fz*a*L-fx*b*w;if(!W().eauBateau(px,pz))out.push([px,pz]);}return out;}
@@ -149,7 +156,7 @@ function cars(c,list,res){const isBoat=c.def.type==='boat';
   for(const a of A.p)for(const b of B.p){const dx=a[0]-b[0],dz=a[1]-b[1],l=Math.hypot(dx,dz);if(l<min&&min-l>pen&&l>.01){pen=min-l;nx=dx/l;nz=dz/l;cx=(a[0]+b[0])/2;cz=(a[1]+b[1])/2;}}
   if(!pen)continue;
   const m1=c.def.mass||1200,m2=o.def.mass||1200,s1=m2/(m1+m2),ox=o.x-nx*pen*(1-s1),oz=o.z-nz*pen*(1-s1);
-  c.x+=nx*pen*s1;c.z+=nz*pen*s1;if(mouille(isBoat,ox,oz)===isBoat){o.x=ox;o.z=oz;}else{c.x+=nx*pen*(1-s1);c.z+=nz*pen*(1-s1);}
+  c.x+=nx*pen*s1;c.z+=nz*pen*s1;if(mouille(isBoat,ox,oz)===isBoat&&(isBoat||W().libre(ox,oz,.55,0))){o.x=ox;o.z=oz;}else{c.x+=nx*pen*(1-s1);c.z+=nz*pen*(1-s1);}
   const ovx=Math.sin(o.ang)*o.speed+(o.kvx||0),ovz=Math.cos(o.ang)*o.speed+(o.kvz||0),vn=(c.vx-ovx)*nx+(c.vz-ovz)*nz,speed=Math.hypot(c.vx,c.vz);
   let closing=0;if(vn<0){closing=-vn;const j=-1.22*vn/(1/m1+1/m2);c.vx+=nx*j/m1;c.vz+=nz*j/m1;
    o.kvx=(o.kvx||0)-nx*j/m2;o.kvz=(o.kvz||0)-nz*j/m2;o.speed*=1-Math.min(.6,closing*.04);
@@ -158,7 +165,7 @@ function cars(c,list,res){const isBoat=c.def.type==='boat';
   res.hits.push({o,closing,speed,x:cx,z:cz});}}
 /* les véhicules percutés partent en glissade puis s'arrêtent */
 function coast(o,dt){if(!o.kvx&&!o.kvz&&!o.kr)return;const w=W(),boat=o.def.type==='boat';let x=o.x+(o.kvx||0)*dt,z=o.z+(o.kvz||0)*dt;
- if(mouille(boat,x,z)===boat){if(!boat){const q={x,z};if(w.collide(q,o.v.wid/2,0)){x=q.x;z=q.z;o.kvx*=.3;o.kvz*=.3;}}o.x=clamp(x,3,w.SIZE-3);o.z=clamp(z,3,w.SIZE-3);}else o.kvx=o.kvz=0;
+ if(mouille(boat,x,z)===boat){if(!boat){const q={x,z};if(w.collide(q,o.v.wid/2,0,o)){x=q.x;z=q.z;o.kvx*=.3;o.kvz*=.3;}}o.x=clamp(x,3,w.SIZE-3);o.z=clamp(z,3,w.SIZE-3);}else o.kvx=o.kvz=0;
  o.ang=wrap(o.ang+(o.kr||0)*dt);const f=Math.exp(-(boat?1.2:3.2)*dt);o.kvx=(o.kvx||0)*f;o.kvz=(o.kvz||0)*f;o.kr=(o.kr||0)*Math.exp(-4*dt);
  if(Math.abs(o.kvx)+Math.abs(o.kvz)<.15)o.kvx=o.kvz=0;if(Math.abs(o.kr)<.03)o.kr=0;}
 
@@ -170,11 +177,11 @@ function step(c,input,list,dt){if(c.yawRate===undefined)reset(c);
  /* facile : la pointe des sportives est rabotée, la ville est petite */
  const inp={th:input.th,st:clamp(input.st,-1,1),brake:input.brake,easy,vmax:easy?Math.min(input.vmax,14+input.vmax*.5):input.vmax,sf:res.surf};
  const v=Math.hypot(c.vx,c.vz),n=Math.max(1,Math.ceil(Math.max(dt/STEP,v*dt/.6))),h=dt/n,S=W().SIZE;
- for(let i=0;i<n;i++){if(isBoat)boat(c,inp,h,res);else{const ox=c.x,oz=c.z;land(c,inp,h);walls(c,inp,h,res);
+ for(let i=0;i<n;i++){if(isBoat)boat(c,inp,h,res);else{const x=c.x,z=c.z,a=c.ang,ok=auSec(c);land(c,inp,h);walls(c,inp,h,res);if(ok)retenir(c,x,z,a,res);
    /* facile : la berge arrête la voiture au lieu de la laisser tomber à l'eau */
-   if(easy&&W().isWater(c.x,c.z)&&!W().isWater(ox,oz)){c.x=ox;c.z=oz;res.impact=Math.max(res.impact,Math.min(8,Math.hypot(c.vx,c.vz)));c.vx*=-.2;c.vz*=-.2;c.stuckT+=.2;}}
+   if(easy&&W().isWater(c.x,c.z)&&!W().isWater(x,z)){c.x=x;c.z=z;res.impact=Math.max(res.impact,Math.min(8,Math.hypot(c.vx,c.vz)));c.vx*=-.2;c.vz*=-.2;c.stuckT+=.2;}}
   if(c.x<3||c.x>S-3){c.x=clamp(c.x,3,S-3);c.vx=0;}if(c.z<3||c.z>S-3){c.z=clamp(c.z,3,S-3);c.vz=0;}}
- cars(c,list,res);
+ const x=c.x,z=c.z,a=c.ang,ok=!isBoat&&auSec(c);cars(c,list,res);if(ok)retenir(c,x,z,a,res);
  res.vf=c.vx*Math.sin(c.ang)+c.vz*Math.cos(c.ang);return res;}
 return{step,coast,reset,surface};
 })();

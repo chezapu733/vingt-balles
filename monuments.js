@@ -22,7 +22,7 @@ function build(K,O){const{obox,cyl,quad,rectPoly}=O,{col,addPoly,addBox,sign,LY}
  /* ---------- cathédrale : clocher carré, pignon à rose ---------- */
  if(M.cathedrale){const[x,z]=M.cathedrale;
   /* le pignon se dresse sur la façade ouest de l'emprise */
-  let b=null;for(const q of G.world.boxes)if(q.p&&G.world.dedans(q,x,z))b=q;
+  let b=null;for(const q of G.world.boxes)if(q.p&&q.y0===undefined&&G.world.dedans(q,x,z))b=q;
   if(b){const r=b.p[0];let best=null,bx0=1e9;for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length,l=Math.hypot(r[j]-r[i],r[j+1]-r[i+1]),mx=(r[i]+r[j])/2;if(l>12&&mx<bx0){bx0=mx;best=[r[j],r[j+1],r[i],r[i+1],l];}}
    if(best){const[ax,az,cx,cz,l]=best,nx=-(cz-az)/l,nz=(cx-ax)/l,mx=(ax+cx)/2,mz=(az+cz)/2,a=Math.atan2(nx,nz),h=b.h,o=.25,
      P=(u,y,e)=>[ax+(cx-ax)*u+nx*(e||o),y,az+(cz-az)*u+nz*(e||o)];
@@ -30,14 +30,14 @@ function build(K,O){const{obox,cyl,quad,rectPoly}=O,{col,addPoly,addBox,sign,LY}
     const rose=(r0,cl,e)=>{for(let i=0;i<16;i++){const t=i/16*6.2832,v=(i+1)/16*6.2832,q=tt=>[mx+Math.cos(a)*Math.cos(tt)*r0+nx*e,h-3.4+Math.sin(tt)*r0,mz-Math.sin(a)*Math.cos(tt)*r0+nz*e];quad([[mx+nx*e,h-3.4,mz+nz*e],q(t),q(v),[mx+nx*e,h-3.4,mz+nz*e]],[nx,0,nz],cl);}};
     rose(2.6,pierre,.3);rose(2.1,col('#33486e'),.36);rose(.6,or,.42);
     obox(mx+nx*.3,mz+nz*.3,a,3.6,.5,0,6,col('#3a2a20'));obox(mx+nx*.5,mz+nz*.5,a,5,.5,6,6.6,claire);for(const u of[-2.4,2.4])obox(mx+Math.cos(a)*u+nx*.45,mz-Math.sin(a)*u+nz*.45,a,.8,.7,0,6,claire,LY.stone);
-    for(const u of[0,1]){const q=P(u,0,.3);obox(q[0],q[2],a,1.4,1.4,0,h+1.5,claire,LY.stone);cyl(q[0],q[2],h+1.5,h+5,.8,0,4,ardoise);}}}
+    for(const u of[0,1]){const q=P(u,0,.3);addBox(q[0]-.7,q[2]-.7,q[0]+.7,q[2]+.7,h);obox(q[0],q[2],a,1.4,1.4,0,h+1.5,claire,LY.stone);cyl(q[0],q[2],h+1.5,h+5,.8,0,4,ardoise);}}}
   obox(x+15,z-9,0,5.5,5.5,b?b.h-1:20,32,pierre,LY.stone);cyl(x+15,z-9,32,40,3.8,0,4,ardoise,LY.tiles);}
 
  /* ---------- halles : toit de verre à deux pans et lanterneau ---------- */
  if(M.halles){const[x,z]=M.halles;obox(x,z,.55,9,20,9,11.2,col('#b9d0d6'),LY.glass);obox(x,z,.55,10,21,11.2,11.6,col('#3f5a52'));sign(x-18,6.2,z+10,Math.atan2(-18,10),9,'LES HALLES','#e8e0d0');}
 
  /* ---------- théâtre : colonnes et fronton côté boulevard ---------- */
- const fronton=(centre,larg,haut,texte)=>{let b=null;for(const q of G.world.boxes)if(q.p&&G.world.dedans(q,centre[0],centre[1]))b=q;if(!b)return;
+ const fronton=(centre,larg,haut,texte)=>{let b=null;for(const q of G.world.boxes)if(q.p&&q.y0===undefined&&G.world.dedans(q,centre[0],centre[1]))b=q;if(!b)return;
   const r=b.p[0];let best=null,bs=-1e9;for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length,l=Math.hypot(r[j]-r[i],r[j+1]-r[i+1]);if(l<7)continue;const nx=(r[j+1]-r[i+1])/l,nz=-(r[j]-r[i])/l,mx=(r[i]+r[j])/2,mz=(r[i+1]+r[j+1])/2,s=G.carte.sol(mx+nx*5,mz+nz*5),score=(s===2||s===3||s===4?100:0)+l;if(score>bs){bs=score;best=[mx,mz,nx,nz,Math.min(l,larg)];}}
   if(!best)return;const[mx,mz,nx,nz,l]=best,a=Math.atan2(nx,nz),tx=Math.cos(a),tz=-Math.sin(a),n=Math.max(4,Math.round(l/3.4));
   for(let k=0;k<=n;k++){const u=-l/2+l*k/n,px=mx+tx*u+nx*1.1,pz=mz+tz*u+nz*1.1;cyl(px,pz,0,haut,.36,.3,8,claire,LY.stone);addBox(px-.35,pz-.35,px+.35,pz+.35,haut,'pilier');}
