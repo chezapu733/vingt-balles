@@ -277,7 +277,7 @@ async function finish(remote){const m=cur.m;cleanup();cur=null;ui().objective(''
 
 function addEnt(kind,o,step){cur.ents.push({kind,o,step});return o;}
 function prop(x,z,icon,y){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='88px system-ui';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#ffd166';g.shadowBlur=24;g.fillText(icon,64,70);
- const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));sp.scale.set(1.5,1.5,1);sp.position.set(x,y||1.1,z);GM().scene.add(sp);return sp;}
+ const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));sp.scale.set(1.5,1.5,1);sp.position.set(x,y||1.1,z);GM().scene.add(G.relief.suivre(sp));return sp;}
 function setup(s){const p=s.at?pos(s.at):null;
  if(s.lend)lend(s.lend);if(s.t==='follow')lend('zig');if(s.t==='chase')lend('ampere');if(s.t==='pickup')lend('ampere');
  for(const a of s.acteurs||[]){const q=typeof a.at==='string'?devant(PL()[a.at],2.5,0):libre(...a.at),who=PEOPLE[a.id];const n=GM().addPed(q[0],q[1],{role:'story',state:'stand',look:who.look,name:who.name});n.keep=true;n.face=typeof a.at==='string'?PL()[a.at].ang:0;addEnt('ped',n,true);}
@@ -289,14 +289,14 @@ function setup(s){const p=s.at?pos(s.at):null;
  else if(s.t==='chase'){const n=W().nodes[W().nearestNode(s.from[0],s.from[1])];const c=GM().addCar('fauve',n.x,n.z,0,{kind:'mission',color:'#20222c'});c.mission=true;const ch=G.chars.make(PEOPLE.varga.look);GM().seat(c,ch);addEnt('car',c,true);cur.data={c,path:[],hits:0,from:W().nearestNode(s.from[0],s.from[1]),to:s.to,lost:0};c.flee=true;}
  else if(s.t==='fight'){const list=[];for(let i=0;i<s.n;i++){const a=i/s.n*6.283,x=p[0]+Math.cos(a)*5,z=p[1]+Math.sin(a)*5;const q={x,z};W().collide(q,.4,0);const n=GM().addPed(q.x,q.z,{role:'enemy',state:'stand',hp:s.gun?90:70,gun:!!s.gun&&i%2===0,speed:3.8+Math.random(),look:Object.assign(G.chars.random(),{top:s.gun?0:1,outfit:s.gun?'suit':'',acc:s.gun?1:3}),id:'m'+cur.i+'_'+i});n.keep=true;list.push(addEnt('ped',n,true));}cur.data.list=list;}
  else if(s.t==='spy'){const guards=[];for(let i=0;i<s.guards;i++){const pl=typeof s.at==='string'?PL()[s.at]:null,g_=pl?devant(pl,-10+i*10,i%2?5:2.5):libre(p[0]-10+i*10,p[1]+(i%2?6:3)),n=GM().addPed(g_[0],g_[1],{role:'story',state:'stand',look:Object.assign(G.chars.random(),{g:'m',outfit:'suit',acc:1})});n.keep=true;n.face=0;addEnt('ped',n,true);
-   const cone=new T.Mesh(new T.CircleGeometry(11,16,-.5,1),new T.MeshBasicMaterial({color:0xff3050,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}));cone.rotation.x=-Math.PI/2;GM().scene.add(cone);addEnt('obj',cone,true);guards.push({n,cone,base:(i*2.4)%6.28,phase:i*2});}cur.data={guards,prog:0};}
+   const cone=new T.Mesh(new T.CircleGeometry(11,16,-.5,1),new T.MeshBasicMaterial({color:0xff3050,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}));cone.rotation.x=-Math.PI/2;GM().scene.add(G.relief.suivre(cone));addEnt('obj',cone,true);guards.push({n,cone,base:(i*2.4)%6.28,phase:i*2});}cur.data={guards,prog:0};}
  else if(s.t==='steal'){const r_=G.carte.proche(p[0],p[1]),c=GM().addCar(s.car,r_.x,r_.z,r_.ang,{kind:'parked'});c.mission=true;c.free=true;addEnt('car',c,false);cur.data.c=c;cur.missionCar=c;
    for(let i=0;i<(s.guards||0);i++){const g_=libre(p[0]-4+i*8,p[1]),n=GM().addPed(g_[0],g_[1],{role:'enemy',state:'stand',hp:60,speed:4});n.aggro=11;n.keep=true;addEnt('ped',n,false);}}
  else if(s.t==='pickup'){const n=GM().addPed(p[0],p[1],{role:'story',state:'stand'});n.wants=true;n.face=0;n.keep=true;addEnt('ped',n,true);cur.data.n=n;}
  else if(s.t==='heat'){let n=s.n;if((S().milieu||0)>=5&&n>1){n--;ui().toast('🦂 Tes contacts du Milieu brouillent une patrouille : une étoile de moins','good');}GM().setWanted(0);GM().raise(n);ui().toast('🚨 '+s.text,'bad');const me=cur,i=cur.i;setTimeout(()=>{if(cur===me&&cur.i===i)advance();},300);}}
 function chickenMesh(){const B=new (W().Builder)(),m=W().mtx,c=W().col;const sp=new T.SphereGeometry(.5,10,8),bx=new T.BoxGeometry(1,1,1);
  B.geo(sp,m(0,.45,0,.5,.46,.6),c('#ffffff'));B.geo(sp,m(0,.75,.24,.28,.3,.28),c('#ffffff'));B.geo(bx,m(0,.93,.24,.05,.12,.16),c('#e8313f'));B.geo(bx,m(0,.73,.42,.09,.07,.12),c('#ffb000'));B.geo(sp,m(0,.62,-.3,.16,.34,.2),c('#f2e6d0'));for(const s of[-1,1]){B.geo(bx,m(s*.1,.12,0,.05,.24,.05),c('#ffb000'));B.geo(sp,m(s*.11,.79,.34,.04,.04,.04),c('#111111'));B.geo(sp,m(s*.25,.46,-.02,.1,.26,.4),c('#e9e9e9'));}
- const k=new T.Mesh(B.build(),new T.MeshLambertMaterial({vertexColors:true}));GM().scene.add(k);return k;}
+ const k=new T.Mesh(B.build(),new T.MeshLambertMaterial({vertexColors:true}));GM().scene.add(G.relief.suivre(k));return k;}
 /* voitures pilotées par la mission */
 function drive(c,dt){if(!cur||!cur.data||cur.data.c!==c)return;const d=cur.data,P=GM().P;let target=null,speed=0;
  if(c.flee){if(!d.path.length||dist(c.x,c.z,d.path[0].x,d.path[0].z)<5){const N=W().nodes,tous=W().adj[d.from],opts=tous.filter(n=>W().adj[n].length>1&&n!==d.prev).concat(tous).slice(0,Math.max(1,tous.filter(n=>W().adj[n].length>1&&n!==d.prev).length));let best=opts[0],bs=-1e9;
@@ -382,7 +382,7 @@ function panneau(x,z,ry,titre,sous,fond,encre,lire,opt){const o=opt||{},w=o.w||2
  const grp=new T.Group(),mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}),geo=new T.PlaneGeometry(w,h);
  for(const k of[0,Math.PI]){const p=new T.Mesh(geo,mat);p.rotation.y=k;p.position.z=k?-.02:.02;grp.add(p);}
  if(!o.mur){const pm=new T.MeshLambertMaterial({color:0x4a4f62});for(const s of[-1,1]){const m=new T.Mesh(new T.BoxGeometry(.09,1.2,.09),pm);m.position.set(s*w*.35,-h/2-.55,0);grp.add(m);}}
- grp.position.set(x,o.mur?h/2+.15:1.1+h/2,z);grp.rotation.y=ry;GM().scene.add(grp);decos.push({grp,x,z,lire,titre});}
+ grp.position.set(x,o.mur?h/2+.15:1.1+h/2,z);grp.rotation.y=ry;GM().scene.add(G.relief.suivre(grp));decos.push({grp,x,z,lire,titre});}
 /* à côté de la porte d'un lieu, face à la rue */
 function aCote(id,dx,...a){const p=PL()[id],tx=Math.cos(p.ang),tz=-Math.sin(p.ang),u=clamp(dx,-p.l/2-1,p.l/2+1);panneau(p.mx+tx*u+p.nx*.9,p.mz+tz*u+p.nz*.9,p.ang,...a);}
 /* sur la devanture elle-même */
@@ -432,11 +432,11 @@ function setupSecrets(){const spots=PT.puces;
  [...spots,...roofs].forEach((s,i)=>{if(S().secrets.includes('p'+i))return;const sp=prop(s[0],s[1],'🪙',(s[2]||0)+1.1);sp.scale.set(1,1,1);chips.push({id:'p'+i,x:s[0],z:s[1],y:s[2]||0,sp});});
  /* canard géant */
  {const B=new (W().Builder)(),m=W().mtx,c=W().col,sp=new T.SphereGeometry(.5,16,12);B.geo(sp,m(0,2,0,11,7,13),c('#ffd91f'));B.geo(sp,m(0,7,3.5,6,6,6),c('#ffd91f'));B.geo(sp,m(0,6.4,6.8,3.4,1.3,3),c('#ff8a1f'));for(const s of[-1,1]){B.geo(sp,m(s*1.7,8,5.6,.9,1.1,.9),c('#14151c'));B.geo(sp,m(s*5,2.4,-.5,1.6,3.6,7),c('#ffc400'));}B.geo(sp,m(0,4,-6,3,4,3),c('#ffd91f'));
-  eggs.duck=new T.Mesh(B.build(),new T.MeshLambertMaterial({vertexColors:true}));eggs.duck.scale.setScalar(.42);eggs.duck.position.set(PT.canard[0],-1.6,PT.canard[1]);GM().scene.add(eggs.duck);}
+  eggs.duck=new T.Mesh(B.build(),new T.MeshLambertMaterial({vertexColors:true}));eggs.duck.scale.setScalar(.42);eggs.duck.position.set(PT.canard[0],-1.6,PT.canard[1]);GM().scene.add(G.relief.suivre(eggs.duck));}
  /* soucoupe */
  {const B=new (W().Builder)(),m=W().mtx,c=W().col,sp=new T.SphereGeometry(.5,16,10);B.geo(sp,m(0,0,0,9,1.6,9),c('#c9d2e8'));B.geo(sp,m(0,.8,0,3.6,2.4,3.6),c('#7fffd4'));for(let i=0;i<8;i++)B.geo(sp,m(Math.cos(i*.785)*3.8,-.3,Math.sin(i*.785)*3.8,.6,.6,.6),c('#ff2fa0'));
-  eggs.ufo=new T.Mesh(B.build(),new T.MeshBasicMaterial({vertexColors:true}));eggs.ufo.visible=false;GM().scene.add(eggs.ufo);
-  eggs.beam=new T.Mesh(new T.CylinderGeometry(1,3.5,9,20,1,true),new T.MeshBasicMaterial({color:0x9affd8,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}));eggs.beam.visible=false;GM().scene.add(eggs.beam);}}
+  eggs.ufo=new T.Mesh(B.build(),new T.MeshBasicMaterial({vertexColors:true}));eggs.ufo.visible=false;GM().scene.add(G.relief.suivre(eggs.ufo));
+  eggs.beam=new T.Mesh(new T.CylinderGeometry(1,3.5,9,20,1,true),new T.MeshBasicMaterial({color:0x9affd8,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}));eggs.beam.visible=false;GM().scene.add(G.relief.suivre(eggs.beam));}}
 function found(id,name,money){if(S().secrets.includes(id))return false;S().secrets.push(id);S().money+=money;G.audio.play('win');ui().banner('SECRET TROUVÉ',name+' · +'+euro(money),'good');G.persist();return true;}
 function secretsUpdate(dt){const P=GM().P,t=GM().state.clock,time=GM().state.time;
  for(const c of chips){if(c.got)continue;c.sp.position.y=c.y+1.1+Math.sin(t*2.5+c.x)*.15;if(dist(P.x,P.z,c.x,c.z)<1.6&&Math.abs(P.y-c.y)<2){c.got=true;c.sp.visible=false;S().secrets.push(c.id);S().money+=60;const n=S().secrets.filter(x=>x[0]==='p').length;G.audio.play('cash');ui().toast(`🪙 Puce dorée ${n}/20 · +60 €`);if(n>=20){S().money+=5000;ui().banner('COLLECTION COMPLÈTE','+ 5 000 €','good');}G.persist();}}
@@ -505,7 +505,7 @@ function goal(){const P=GM().P;if(waypoint)return waypoint;
  const m=nextMain(),n=m&&giverNpc[m.giver];return n?[n.x,n.z]:null;}
 function setWaypoint(p){waypoint=p;}
 function updateBeacon(){if(!beacon){beacon=new T.Group();const c=new T.Mesh(new T.CylinderGeometry(1.1,1.1,60,16,1,true),new T.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.11,depthWrite:false,side:T.DoubleSide,fog:false}));c.position.y=30;beacon.add(c);
-  arrow=new T.Mesh(new T.OctahedronGeometry(.45),new T.MeshBasicMaterial({color:0xffd166,fog:false}));beacon.add(arrow);GM().scene.add(beacon);}
+  arrow=new T.Mesh(new T.OctahedronGeometry(.45),new T.MeshBasicMaterial({color:0xffd166,fog:false}));beacon.add(arrow);GM().scene.add(G.relief.suivre(beacon));}
  const P=GM().P;if(waypoint&&dist(P.x,P.z,waypoint[0],waypoint[1])<6)waypoint=null;const g=goal();beacon.visible=!!g;if(!g)return;const d=dist(P.x,P.z,g[0],g[1]);beacon.position.set(g[0],0,g[1]);beacon.children[0].visible=d>8;arrow.position.y=3+Math.sin(GM().state.clock*4)*.25;arrow.rotation.y+=.05;}
 
 /* ---------- missions d'équipe ---------- */

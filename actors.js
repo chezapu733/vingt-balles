@@ -343,6 +343,7 @@ function makeVehicle(def,color){mats();const g=new T.Group(),B=new (W().Builder)
  v.dispose=()=>{g.traverse(o=>{if(o.geometry&&o.geometry!==shadowGeo&&!o.geometry.userData.shared)o.geometry.dispose();});if(g.parent)g.parent.remove(g);};
  return v;}
 
-G.chars={make:makeChar,random:randomLook,DEF,shadow};
-G.vehicles={make:makeVehicle,frustum,roll,ambient};
+/* personnages et véhicules posés sur le terrain à l'affichage (relief.js) ; les véhicules prennent la pente */
+G.chars={make:look=>{const c=makeChar(look);G.relief.suivre(c.group);return c;},random:randomLook,DEF,shadow};
+G.vehicles={make:(def,color)=>{const v=makeVehicle(def,color);G.relief.suivre(v.group,true);return v;},frustum,roll,ambient};
 })();

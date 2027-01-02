@@ -87,7 +87,7 @@ function enseignes(){const c=document.createElement('canvas');c.width=1024;c.hei
 /* ---------- matière unique du kit ---------- */
 function matieres(){
  const RU=G.render.U,U={uAOb:{value:photo('bati_ao','#ffffff')},uNorB:{value:photo('bati_nor','#8080ff')},uFer:{value:photo('bati_fer','#000000')},uEnd:{value:photo('bati_enduit','#bebebe')},
-  uFeu:{value:photo('feuilles','#4a6a3a',{srgb:true})},uSig:{value:enseignes()},uInt:{value:photo('interieurs','#6a5a48',{srgb:true})},
+  uFeu:{value:photo('feuilles','#4a6a3a',{srgb:true})},uAlt:{value:G.relief.texAlt()},uSig:{value:enseignes()},uInt:{value:photo('interieurs','#6a5a48',{srgb:true})},
   uPho:{value:photo('photo_facade','#c9a66a',{srgb:true})},uPhoM:{value:photo('photo_masque','#000000')}};
  const VS='attribute float aMat;attribute vec3 aTint2;attribute vec4 aInfo2;varying float vMat;varying vec3 vT2,vW,vL,vNw;varying vec2 vUvA;varying vec4 vI2;\n';
  const COUPE=`#include <begin_vertex>
@@ -99,11 +99,11 @@ function matieres(){
    vMat=aMat;vT2=aTint2;vUvA=uv;vI2=aInfo2;vL=transformed;
    {mat4 M=modelMatrix*instanceMatrix;vW=(M*vec4(transformed,1.)).xyz;vec3 ax=M[0].xyz,az=M[2].xyz;
     vNw=normalize(ax/dot(ax,ax)*objectNormal.x+vec3(0.,1.,0.)*objectNormal.y+az/dot(az,az)*objectNormal.z);}`);
-  sh.fragmentShader=`uniform sampler2D uAOb,uNorB,uFer,uEnd,uFeu,uSig,uInt,uPho,uPhoM;uniform float uNight,uWet;uniform vec3 uSunC;varying float vMat;varying vec3 vT2,vW,vL,vNw;varying vec2 vUvA;varying vec4 vI2;
+  sh.fragmentShader=`uniform sampler2D uAlt,uAOb,uNorB,uFer,uEnd,uFeu,uSig,uInt,uPho,uPhoM;uniform float uNight,uWet;uniform vec3 uSunC;varying float vMat;varying vec3 vT2,vW,vL,vNw;varying vec2 vUvA;varying vec4 vI2;
   float bh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   `+G.render.SKY_GLSL+sh.fragmentShader
    .replace('#include <color_fragment>',`
-   float m=floor(vMat+.5);vec3 Nw=normalize(vNw)*(gl_FrontFacing?1.:-1.);
+   float m=floor(vMat+.5),hs=vW.y-texture2D(uAlt,(vW.xz/10.+.5)/161.).r;vec3 Nw=normalize(vNw)*(gl_FrontFacing?1.:-1.);
    vec3 Tw=abs(Nw.y)>.95?vec3(1.,0.,0.):normalize(cross(vec3(0.,1.,0.),Nw)),V=normalize(vW-cameraPosition);
    float u=dot(vW,Tw),carte=step(29.,m)+step(m,-1.),ao=carte>.5?1.:texture2D(uAOb,vUvA).r;
    vec3 tint=vec3(1.),tint2=vT2,c=vec3(.5),lueur=vec3(0.);
@@ -113,7 +113,7 @@ function matieres(){
   float rugo=.85,metal=0.;
    float grain=texture2D(uEnd,vec2(u,vW.y)*.42).r,large=texture2D(uEnd,vec2(u*.06+vI2.z,vW.y*.045)).r;
    /* salissures : coulures sous les reliefs et pied des murs */
-   float coul=texture2D(uEnd,vec2(u*.55,vW.y*.05)).r,sale=1.-.16*smoothstep(.5,.85,1.-coul)-.2*(1.-smoothstep(.0,1.1,vW.y));
+   float coul=texture2D(uEnd,vec2(u*.55,vW.y*.05)).r,sale=1.-.16*smoothstep(.5,.85,1.-coul)-.2*(1.-smoothstep(.0,1.1,hs));
    if(m<.5){c=tint*(.7+.55*grain)*(.72+.5*large)*sale;rugo=.92;
      if(vI2.w>.5){ /* pierre de taille : assises et joints */ float r=floor(vW.y/.44),bl=(u+mod(r,2.)*.55)/1.12;float jy=abs(fract(vW.y/.44)-.5)*.44,jx=abs(fract(bl)-.5)*1.12,px=max(fwidth(vW.y),.004);
        float j=max(smoothstep(.212-px,.212+px*.5,jy),smoothstep(.552-px,.552+px*.5,jx));c*=(.86+.26*bh(vec2(floor(bl),r)))*(1.-.34*j*clamp(.012/px,.3,1.));}}
@@ -166,9 +166,9 @@ function matieres(){
      vec3 q1p=cross(q1,normal),q0p=cross(normal,q0),tg=q1p*s0.x+q0p*s1.x,bt=q1p*s0.y+q0p*s1.y;float det=max(dot(tg,tg),dot(bt,bt));
      if(det>1e-20){float sc=inversesqrt(det);normal=normalize(tg*(nm.x*sc)+bt*(nm.y*sc)+normal*nm.z);}}`)
    .replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=lueur;
-   totalEmissiveRadiance+=diffuseColor.rgb*uNight*(vec3(.05,.065,.12)+vec3(.22,.14,.08)*exp(-max(0.,vW.y)/9.));
+   totalEmissiveRadiance+=diffuseColor.rgb*uNight*(vec3(.05,.065,.12)+vec3(.22,.14,.08)*exp(-max(0.,vW.y-texture2D(uAlt,(vW.xz/10.+.5)/161.).r)/9.));
    /* lumière renvoyée par la rue ensoleillée sur le bas des façades */
-   totalEmissiveRadiance+=diffuseColor.rgb*vec3(.17,.115,.066)*exp(-max(0.,vW.y)/11.)*(1.-uNight);`);};
+   totalEmissiveRadiance+=diffuseColor.rgb*vec3(.17,.115,.066)*exp(-max(0.,vW.y-texture2D(uAlt,(vW.xz/10.+.5)/161.).r)/11.)*(1.-uNight);`);};
  mat.customProgramCacheKey=()=>'bati';G.render.suivre(mat,.9);
  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
  depth.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
@@ -178,7 +178,7 @@ function matieres(){
 
 /* ---------- poses ---------- */
 const teintes=new Map();const col=h=>{let c=teintes.get(h);if(!c){c=new T.Color(h);teintes.set(h,c);}return c;};
-function poser(nom,m,c,c2,kL,kR,seed,style,cx,cz){(poses[nom]||(poses[nom]=[])).push({m,c,c2,i:[kL,kR,seed,style],x:cx,z:cz,hab});}
+function poser(nom,m,c,c2,kL,kR,seed,style,cx,cz){m.elements[13]+=G.carte.dy(m.elements[12],m.elements[14]);(poses[nom]||(poses[nom]=[])).push({m,c,c2,i:[kL,kR,seed,style],x:cx,z:cz,hab});}
 let hab=0;/* 1 : habillage posé devant une maison de la carte, visible moins loin */
 const BLANC=()=>col('#ffffff');
 function objet(nom,x,z,o){o=o||{};const s=o.s||1,m=new T.Matrix4().compose(new T.Vector3(x,o.y===undefined?.1:o.y,z),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),o.ry||0),new T.Vector3(s,s,s));
@@ -225,7 +225,7 @@ function facade(ax,az,bx,bz,o){o=o||{};hab=o.habillage?1:0;const base=o.base||0,
  /* appliques en fer sous les façades italiennes */
  if(style!=='arcades'&&o.appliques!==false)for(let k=2;k<nb;k+=4)mettre('applique',k,0,1,0,BLANC(),BLANC(),0);
  if(o.collision!==false){/* volumes orientés comme le mur (des boîtes droites débordaient en dents de scie) */
-  const boite=(d0,d1,u0,u1,h)=>{const r=[];for(const[u,d]of[[u0,d0],[u1,d0],[u1,d1],[u0,d1]])r.push(ax+tx*u+nx*d,az+tz*u+nz*d);G.world.addPoly([r],h);};
+  const boite=(d0,d1,u0,u1,h)=>{const r=[];for(const[u,d]of[[u0,d0],[u1,d0],[u1,d1],[u0,d1]])r.push(ax+tx*u+nx*d,az+tz*u+nz*d);const v=G.world.addPoly([r],h);if(G.carte.fixe!==null)v.sol=G.carte.fixe;};
   /* les arcades ne sont ouvertes que là où le rez-de-chaussée en est fait : un pignon à boutiques est un mur plein */
   const arc=style==='arcades'&&!o.rdc;boite(arc?-4:-1.2,arc?-3:0,0,len,haut);
   const na=arcP?np:nb,wa=arcP?pw:bw,demi=arcP?.14*pw:.3;if(arc)for(let k=0;k<=na;k++)boite(-.55,0,k*wa-(k?demi:0),k*wa+(k<na?demi:0),HR);}
@@ -233,7 +233,9 @@ function facade(ax,az,bx,bz,o){o=o||{};hab=o.habillage?1:0;const base=o.base||0,
 
 /* toits fermés : une dalle par îlot, fondues en un seul maillage à la fin */
 const dalles=[],lueurs=[],emprises=[];
-function ilot(pts,o){o=o||{};let P=pts.slice(),A=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];}if(A>0)P.reverse();
+/* un îlot composé est posé à plat, au point le plus bas de son contour */
+function ilot(pts,o){const CA=G.carte;if(CA.fixe!==null)return ilot_(pts,o);let lo=1e9;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];for(let t=0;t<1;t+=.25)lo=Math.min(lo,CA.alt(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t));}return CA.poser(lo,()=>ilot_(pts,o));}
+function ilot_(pts,o){o=o||{};let P=pts.slice(),A=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];}if(A>0)P.reverse();
  const n=P.length,dir=i=>{const a=P[i%n],b=P[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/l,(b[1]-a[1])/l];};
  /* cotangente du demi-angle à chaque sommet */
  const cot=[];for(let i=0;i<n;i++){const d0=dir(i+n-1),d1=dir(i),c=-(d0[0]*d1[0]+d0[1]*d1[1]),th=Math.acos(clamp(c,-1,1));cot.push(clamp(1/Math.tan(th/2||1e-3),-2,3));}
@@ -245,8 +247,8 @@ function ilot(pts,o){o=o||{};let P=pts.slice(),A=0;for(let i=0;i<P.length;i++){c
     /* intersection des deux côtés rentrés (l'intérieur est à gauche de la façade vue de la rue) */
     m0=[d0[1],-d0[0]],m1=[d1[1],-d1[0]],det=m0[0]*m1[1]-m0[1]*m1[0],p=P[i];
    if(Math.abs(det)<.05)r.push(p[0]+m1[0]*Math.max(r0,r1),p[1]+m1[1]*Math.max(r0,r1));else r.push(p[0]+(r0*m1[1]-r1*m0[1])/det,p[1]+(m0[0]*r1-m1[0]*r0)/det);}
-  const h=HR+ne*H,plein=G.world.addPoly([r],h,'bati');emprises.push([r]);
-  if(arcs.some(Boolean)){const voute=G.world.addPoly([P.flat()],h,'voute');voute.y0=HR;}}
+  const h=HR+ne*H,plein=G.world.addPoly([r],h,'bati');plein.sol=G.carte.fixe;emprises.push([r]);
+  if(arcs.some(Boolean)){const voute=G.world.addPoly([P.flat()],h,'voute');voute.y0=HR;voute.sol=G.carte.fixe;}}
  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],vue=o.faces?o.faces(a,b):1;if(!vue)continue;r=facade(a[0],a[1],b[0],b[1],Object.assign({},o,{couleur,couleur2,graine:g+i*13,angle0:cot[i],angle1:cot[(i+1)%n]},vue===2?{rdc:o.rdcBout||['rdc_boutique'],appliques:false}:{}));}
  if(o.chaines!==false)for(let i=0;i<n;i++){if(i===o.tourelle)continue;const d1=dir(i),d0=dir(i+n-1);
   for(let e=0;e<ne;e++){const y=HR+e*H;
@@ -255,11 +257,11 @@ function ilot(pts,o){o=o||{};let P=pts.slice(),A=0;for(let i=0;i<P.length;i++){c
  if(toit!=='aucun'){const recul=TOITS[toit]?TOITS[toit].recul:.2,y=toit==='mansarde'?haut+.5+2.88:toit==='ardoise'?haut+.34+3.18:haut+.45;
   /* retrait du contour : chaque sommet glisse le long de la bissectrice */
   const Q=P.map((p,i)=>{const d1=dir(i),d0=dir(i+n-1),n0=[-d0[1],d0[0]],n1=[-d1[1],d1[0]],k=1+n0[0]*n1[0]+n0[1]*n1[1]||1;return[p[0]-(n0[0]+n1[0])/k*recul,p[1]-(n0[1]+n1[1])/k*recul];});
-  dalles.push({Q,y,c:toit==='ardoise'?7:6});}
+  dalles.push({Q,y:y+G.carte.fixe,c:toit==='ardoise'?7:6});}
  if(o.tourelle!==undefined){const p=P[o.tourelle%n],m=(y,s,sy)=>new T.Matrix4().set(s,0,0,p[0], 0,sy||1,0,y, 0,0,s,p[1], 0,0,0,1),c=col(couleur),c2=col(couleur2),st=style==='pierre'?1:0;
   for(let e=0;e<ne;e++)poser('tour_etage',m(HR+e*H,1),c,c2,-99,-99,.2+e*.1,st,p[0],p[1]);
   poser('tour_etage',m(haut,.96,.8),c,c2,-99,-99,.8,st,p[0],p[1]);poser('tour_toit',m(haut+H*.8,.98),c,c2,-99,-99,.3,st,p[0],p[1]);
-  G.world.addBox(p[0]-1.5,p[1]-1.5,p[0]+1.5,p[1]+1.5,haut);}
+  G.world.addBox(p[0]-1.5,p[1]-1.5,p[0]+1.5,p[1]+1.5,haut).sol=G.carte.fixe;}
  return r;}
 
 /* un pan d'arcade de pierre tendu entre deux piliers de la carte (a vers b, rue à droite) */

@@ -28,7 +28,7 @@ function poser(K){const B=G.bati,col=K.col;
  /* ---------- sol ---------- */
  const sol=(u0,u1,v0,v1,y,c,surf)=>{const pas=24,n=Math.max(1,Math.ceil((u1-u0)/pas)),cc=col(c);
   for(let i=0;i<n;i++){const a=u0+(u1-u0)*i/n,b=u0+(u1-u0)*(i+1)/n,q=[P(a,v0),P(a,v1),P(b,v1),P(b,v0)],m=P((a+b)/2,(v0+v1)/2);K.B(m[0],m[1],'ground');const g=K.chunk(m[0],m[1]).b.gnd;
-   for(const k of[0,1,2,0,2,3]){g.p.push(q[k][0],y,q[k][1]);g.n.push(0,1,0);g.c.push(cc.r,cc.g,cc.b);g.u.push(0,0);g.s.push(surf);}}};
+   for(const[i_,j_,k_]of[[0,1,2],[0,2,3]])G.carte.decouper(q[i_],q[j_],q[k_],(...t)=>{for(const p of t){g.p.push(p[0],y+G.carte.alt(p[0],p[1]),p[1]);const n_=G.carte.normale(p[0],p[1]);g.n.push(n_[0],n_[1],n_[2]);g.c.push(cc.r,cc.g,cc.b);g.u.push(0,0);g.s.push(surf);}});}};
  const dalle='#efe9dd',trottoir='#dcd9d3',route='#e4e4e8',blanc='#f2f2ee',jaune='#f5bd2a';
  sol(U0,U1,V0,V1,.085,trottoir,1);
  sol(U0,U1,-12.5,-.7,.098,route,0);sol(22.5,32,-.7,V1,.099,route,0);
@@ -68,7 +68,7 @@ function poser(K){const B=G.bati,col=K.col;
  for(let k=0;k<11;k++){const u=14+k*3,p=P(u,-16.45);if(k%3!==2)B.objet('store',p[0],p[1],{y:.05,ry:axeZ(R),c:'#d8c6a0',c2:toiles[(k/2|0)%6]});}
  const parasols=[];
  for(const[u,v]of[[29.8,8.5],[29.8,13.4],[30.2,18.5],[58,-14.8],[30,-14.4]]){parasols.push(P(u,v));if(u>29&&v>0){const q=P(u,v);B.objet('table',q[0],q[1],{y:.11});for(const s of[-.8,.8])chaise(u,v+s,axeZ(s>0?[-R[0],-R[1]]:R));K.addBox(q[0]-.4,q[1]-.4,q[0]+.4,q[1]+.4,.8);}}
- {const toile=new THREE.ConeGeometry(1.75,.6,8,1,true);toile.translate(0,2.55,0);const mat=new THREE.Vector3(),im=(g,m)=>{const i=new THREE.InstancedMesh(g,G.render.suivre(m),parasols.length),M=new THREE.Matrix4();parasols.forEach((p,k)=>i.setMatrixAt(k,M.makeTranslation(p[0],.1,p[1])));i.castShadow=true;i.computeBoundingSphere();K.scene.add(i);};
+ {const toile=new THREE.ConeGeometry(1.75,.6,8,1,true);toile.translate(0,2.55,0);const mat=new THREE.Vector3(),im=(g,m)=>{const i=new THREE.InstancedMesh(g,G.render.suivre(m),parasols.length),M=new THREE.Matrix4();parasols.forEach((p,k)=>i.setMatrixAt(k,M.makeTranslation(p[0],.1+G.carte.alt(p[0],p[1]),p[1])));i.castShadow=true;i.computeBoundingSphere();K.scene.add(i);};
   im(toile,new THREE.MeshStandardMaterial({color:'#f4ecd8',roughness:.9,side:THREE.DoubleSide,emissive:'#4a4438'}));const pied=new THREE.CylinderGeometry(.04,.04,2.8,6);pied.translate(0,1.4,0);im(pied,new THREE.MeshStandardMaterial({color:'#3a3f48',roughness:.5,metalness:.6}));}
  /* potelets au carrefour */
  for(let i=0;i<8;i++)for(const u of[22.2,32.3]){const p=P(u,3.9+i*1.5);if(i%2===0){B.objet('potelet',p[0],p[1],{y:.1});K.addBox(p[0]-.07,p[1]-.07,p[0]+.07,p[1]+.07,1);}}}

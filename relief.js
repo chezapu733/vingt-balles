@@ -25,6 +25,19 @@ function libre(x,z){let d;
 /* Chambéry : le centre est presque plat, le sol jouable reste à zéro ; les montagnes sont en toile de fond (ville.js) */
 function H(){return 0;}
 
+/* ---------- ce qui bouge : posé sur le terrain à l'affichage, sans toucher aux coordonnées du jeu ---------- */
+/* o est un objet placé dans la ville avec une hauteur comptée depuis le sol ; « incline » : il prend la pente (véhicules) */
+const HAUT=new T.Vector3(0,1,0),Q=new T.Quaternion(),NQ=new T.Vector3(),R1=new T.Matrix4(),R2=new T.Matrix4();
+function suivre(o,incline){o.userData.suit=1;o.updateMatrixWorld=function(force){let a=this.parent,ville=false;for(;a;a=a.parent){if(a.userData.suit)return T.Object3D.prototype.updateMatrixWorld.call(this,force);if(a.userData.ville)ville=true;}
+  if(!ville)return T.Object3D.prototype.updateMatrixWorld.call(this,force);
+  if(this.matrixAutoUpdate)this.updateMatrix();const m=this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix),e=m.elements,x=e[12],z=e[14];
+  if(incline){const n=G.carte.normale(x,z);Q.setFromUnitVectors(HAUT,NQ.set(n[0],n[1],n[2]));const y=e[13];m.premultiply(R1.makeTranslation(-x,-y,-z)).premultiply(R2.makeRotationFromQuaternion(Q)).premultiply(R1.makeTranslation(x,y,z));}
+  m.elements[13]+=G.carte.alt(x,z);this.matrixWorldNeedsUpdate=false;for(const c of this.children)c.updateMatrixWorld(true);};return o;}
+/* altitude du sol lue par les matières (les effets qui dépendent de la hauteur au-dessus du trottoir) */
+let texSol=null;
+function texAlt(){if(texSol)return texSol;const R=G.carte.C.relief,d=new Uint16Array(R.n*R.n);for(let i=0;i<d.length;i++)d[i]=T.DataUtils.toHalfFloat(R.h[i]);
+ texSol=new T.DataTexture(d,R.n,R.n,T.RedFormat,T.HalfFloatType);texSol.magFilter=texSol.minFilter=T.LinearFilter;texSol.needsUpdate=true;return texSol;}
+
 /* ---------- matières : brume des lointains et translucidité ---------- */
 const BRUME={uBrumeC:{value:new T.Color('#a9bfd6')},uBrumeK:{value:.0016}};
 const VERT_MONDE='varying vec3 vMonde;\n';
@@ -132,9 +145,9 @@ function update(px,pz){const c=BRUME.uBrumeC.value;if(!herbe||Math.hypot(px-cx,p
   const y=herbeIci(x,z);if(y<0)continue;
   let pris=false;for(const b of pres(x,z,.3))if(x>b.x0-.2&&x<b.x1+.2&&z>b.z0-.2&&z<b.z1+.2&&b.h>.3&&(!b.p||G.world.dedans(b,x,z,.2))){pris=true;break;}if(pris)continue;
   const a=h2(i+7,j+3),s=(.7+a*.75)*(1-lisse(rayon*.7,rayon,d))*(vn(x/4.3,z/4.3)*1.1+.4);
-  m.compose(po.set(x,y-.02,z),q.setFromAxisAngle(Y,a*6.283),sc.set(s,s,s));herbe.setMatrixAt(k,m);
+  m.compose(po.set(x,y-.02+G.carte.alt(x,z),z),q.setFromAxisAngle(Y,a*6.283),sc.set(s,s,s));herbe.setMatrixAt(k,m);
   const t=vn(x/11,z/11);col.setRGB(.8+t*.5,.9+t*.2,.8+a*.3);herbe.setColorAt(k,col);k++;}
  herbe.count=k;herbe.instanceMatrix.needsUpdate=true;if(herbe.instanceColor)herbe.instanceColor.needsUpdate=true;}
 /* couleur et densité de la brume des lointains, d'après celle de la scène */
 function brume(fog){BRUME.uBrumeC.value.copy(fog.color);BRUME.uBrumeK.value=.85/fog.far;}
-return{H,init:l=>{lieux=l;},lointain,herbes,update,brume,feuillage,refaire:()=>{cx=1e9;},L};})();
+return{H,suivre,texAlt,init:l=>{lieux=l;},lointain,herbes,update,brume,feuillage,refaire:()=>{cx=1e9;},L};})();

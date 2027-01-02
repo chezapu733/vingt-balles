@@ -36,8 +36,13 @@ function cotes(anneaux,f){for(const r of anneaux)for(let i=0;i<r.length;i+=2){co
 /* ---------- sols ---------- */
 const TEINTE={[SOL.cour]:['#cfc8ba',5,.03],[SOL.route]:['#e4e4e8',0,.02],[SOL.trottoir]:['#dcd9d3',1,.09],[SOL.pieton]:['#f3dfc2',1,.06],[SOL.sentier]:['#f0dcb4',5,.055],[SOL.herbe]:['#dfeac6',2,.05],[SOL.rail]:['#8a7c6e',5,.035]};
 function gnd(x,z){K.B(x,z,'ground');return K.chunk(x,z).b.gnd;}
-function gface(b,P,n,color,surf){for(const i of[0,1,2,0,2,3]){const p=P[i];b.p.push(p[0],p[1],p[2]);b.n.push(n[0],n[1],n[2]);b.c.push(color.r,color.g,color.b);b.u.push(0,0);b.s.push(surf);}}
-function gtri(b,pts,y,color,surf){for(const p of pts){b.p.push(p.x,y,p.y);b.n.push(0,1,0);b.c.push(color.r,color.g,color.b);b.u.push(0,0);b.s.push(surf);}}
+/* sommet de sol : y au-dessus du terrain */
+function gs(b,x,y,z,n,color,surf){b.p.push(x,y+CA.alt(x,z),z);if(n[1]>.9)n=CA.normale(x,z);b.n.push(n[0],n[1],n[2]);b.c.push(color.r,color.g,color.b);b.u.push(0,0);b.s.push(surf);}
+/* une facette horizontale est découpée comme le terrain ; un muret vertical, en tronçons de 3 m le long de son premier côté */
+function gface(b,P,n,color,surf){if(n[1]>.9){for(const[i,j,k]of[[0,1,2],[0,2,3]])CA.decouper([P[i][0],P[i][2]],[P[j][0],P[j][2]],[P[k][0],P[k][2]],(A,B,C)=>{for(const q of[A,B,C])gs(b,q[0],P[0][1],q[1],n,color,surf);});return;}
+ const m=Math.max(1,Math.ceil(Math.hypot(P[1][0]-P[0][0],P[1][2]-P[0][2])/3)),L=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
+ for(let s=0;s<m;s++){const Q=[L(P[0],P[1],s/m),L(P[0],P[1],(s+1)/m),L(P[3],P[2],(s+1)/m),L(P[3],P[2],s/m)];for(const i of[0,1,2,0,2,3])gs(b,Q[i][0],Q[i][1],Q[i][2],n,color,surf);}}
+function gtri(b,pts,y,color,surf){CA.decouper([pts[0].x,pts[0].y],[pts[1].x,pts[1].y],[pts[2].x,pts[2].y],(A,B,C)=>{for(const q of[A,B,C])gs(b,q[0],y,q[1],[0,1,0],color,surf);});}
 const bordDeTuile=(ax,az,bx,bz)=>(Math.abs(ax-bx)<.05&&Math.abs(ax/200-Math.round(ax/200))<.001)||(Math.abs(az-bz)<.05&&Math.abs(az/200-Math.round(az/200))<.001);
 function sols(){const col=K.col,pierre=col('#c9c5bd'),mur=col('#b7ad9a'),fer=col('#3a3f48');
  CA.tuiles.forEach((lot,k)=>{const n=SIZE/200,cx=(k%n)*200+100,cz=Math.floor(k/n)*200+100,b=gnd(cx,cz);
@@ -52,8 +57,10 @@ function sols(){const col=K.col,pierre=col('#c9c5bd'),mur=col('#b7ad9a'),fer=col
      detail(()=>{for(let u=0;u<l;u+=2.4){const t=u/l;obox(ax+(bx-ax)*t+ox,az+(bz-az)*t+oz,ang,.07,.07,.05,1,fer);}});
      if(pont)K.addPoly(rectPoly(mx+ox,mz+oz,ang,.3,l+.1),1.1,'gardecorps');});}});
  /* au-delà de la carte : la campagne, jusqu'au pied des montagnes */
- const champ=col('#9fae86');for(const[x0,z0,x1,z1]of[[-700,-700,SIZE+700,0],[-700,SIZE,SIZE+700,SIZE+700],[-700,0,0,SIZE],[SIZE,0,SIZE+700,SIZE]])
-  gface(gnd(clamp((x0+x1)/2,1,SIZE-1),clamp((z0+z1)/2,1,SIZE-1)),[[x0,-.02,z1],[x1,-.02,z1],[x1,-.02,z0],[x0,-.02,z0]],[0,1,0],champ,2);
+ /* (hors carte l'altitude est celle du bord : des bandes de 10 m perpendiculaires au bord suffisent) */
+ const champ=col('#9fae86'),bande=(x0,z0,x1,z1)=>{const b=gnd(clamp((x0+x1)/2,1,SIZE-1),clamp((z0+z1)/2,1,SIZE-1));for(const q of[[x0,z1],[x1,z1],[x1,z0],[x0,z1],[x1,z0],[x0,z0]])gs(b,q[0],-.02,q[1],[0,1,0],champ,2);};
+ for(let u=0;u<SIZE;u+=10){bande(u,-700,u+10,0);bande(u,SIZE,u+10,SIZE+700);bande(-700,u,0,u+10);bande(SIZE,u,SIZE+700,u+10);}
+ for(const x of[-700,SIZE])for(const z of[-700,SIZE])bande(x,z,x+700,z+700);
  for(const[x0,z0,x1,z1]of[[-30,-30,1,SIZE+30],[SIZE-1,-30,SIZE+30,SIZE+30],[-30,-30,SIZE+30,1],[-30,SIZE-1,SIZE+30,SIZE+30]])K.addBox(x0,z0,x1,z1,60,'bord');}
 function marquages(){const col=K.col,blanc=col('#eef1f7'),C=CA.C;
  const trait=(x,z,ang,w,d,y)=>{const s=Math.sin(ang),c=Math.cos(ang),P=(u,v)=>[x+c*u+s*v,y,z-s*u+c*v];gface(gnd(x,z),[P(-w/2,d/2),P(w/2,d/2),P(w/2,-d/2),P(-w/2,-d/2)],[0,1,0],blanc,4);};
@@ -121,17 +128,24 @@ function toit(anneaux,h,style,seed,plat){const{col,LY}=K,ardoise=col(style===4||
  return h;}
 
 /* ---------- bâtiments ---------- */
+/* altitude du plancher : celle de la porte d'un lieu du jeu s'il y en a une, sinon près du point le plus haut
+   (au plus 70 cm enterrés en amont ; en aval un soubassement rattrape la pente) */
+function plancher(r){let lo=1e9,hi=-1e9;const a=r[0];for(let i=0;i<a.length;i+=2){const j=(i+2)%a.length,n=Math.max(1,Math.ceil(Math.hypot(a[j]-a[i],a[j+1]-a[i+1])/5));for(let k=0;k<n;k++){const h=CA.alt(a[i]+(a[j]-a[i])*k/n,a[i+1]+(a[j+1]-a[i+1])*k/n);lo=Math.min(lo,h);hi=Math.max(hi,h);}}
+ for(const p of Object.values(K.PLACES))if(p.mx!==undefined&&CA.bord(r,p.mx,p.mz).d<2)return CA.alt(p.mx,p.mz);
+ return hi-Math.min(.7,(hi-lo)*.4);}
+function soubassement(anneaux,base){const c=K.col('#a59e90');cotes(anneaux,(ax,az,bx,bz,nx,nz,len)=>{const n=Math.max(1,Math.ceil(len/4));for(let k=0;k<n;k++){const px=ax+(bx-ax)*k/n,pz=az+(bz-az)*k/n,qx=ax+(bx-ax)*(k+1)/n,qz=az+(bz-az)*(k+1)/n,y0=CA.alt(px,pz)-base,y1=CA.alt(qx,qz)-base;
+   if(y0>-.04&&y1>-.04)continue;quad([[px,Math.min(y0,0)-.25,pz],[qx,Math.min(y1,0)-.25,qz],[qx,.02,qz],[px,.02,pz]],[nx,0,nz],c,K.LY.stone,[[0,0],[len/n/3,0],[len/n/3,-y1/3],[0,-y0/3]]);}});}
 function batiments(){const{col,addPoly,builds}=K,C=CA.C;
  const lots=[];for(const o of C.b){const l={h:o[0]/10,style:o[1],r:o[2].map(CA.metres),rdc:o[3]?o[3].map(a=>a.map(CA.metres)):null,piliers:o[4]||null};
   /* la vue de départ est composée à part (rue.js) : on garde seulement ce qui dépasse de sa zone */
   const parts=G.rue.decoupe(l.r);if(!parts)lots.push(l);else for(const r of parts)lots.push({h:l.h,style:l.style,r,rdc:null,piliers:null});}
- for(const l of lots){
-  if(l.rdc){for(const a of l.rdc)l.col=addPoly(a,l.h);/* les étages au-dessus du portique : on passe dessous, on marche dessus */addPoly(l.r,l.h,'voute').y0=3.9;}else l.col=addPoly(l.r,l.h,l.style===4||l.style===5||l.style===11?'monument':'bati');}
+ for(const l of lots){l.base=plancher(l.r);
+  if(l.rdc){for(const a of l.rdc){l.col=addPoly(a,l.h);l.col.sol=l.base;}/* les étages au-dessus du portique : on passe dessous, on marche dessus */const v=addPoly(l.r,l.h,'voute');v.y0=3.9;v.sol=l.base;for(const b of[l.col])b.sol=l.base;}else{l.col=addPoly(l.r,l.h,l.style===4||l.style===5||l.style===11?'monument':'bati');l.col.sol=l.base;}}
  /* un autre volume aussi haut couvre-t-il ce point ? */
- const couvert=(x,z,moi)=>{let h=0;for(const b of G.world.near(x,z,.1))if(b!==moi&&b.p&&b.tag!=='gardecorps'&&b.y0===undefined&&b.h>h&&G.world.dedans(b,x,z))h=b.h;return h;};
+ const couvert=(x,z,moi)=>{let h=0;const s=moi.sol;for(const b of G.world.near(x,z,.1))if(b!==moi&&b.p&&b.tag!=='gardecorps'&&b.y0===undefined&&G.world.dedans(b,x,z))h=Math.max(h,(b.sol===undefined?CA.alt(x,z):b.sol)+b.h-s);return h;};
  const rue=(x,z,nx,nz)=>{for(const d of[2,4,6.5]){const s=CA.sol(x+nx*d,z+nz*d);if(s===SOL.route||s===SOL.trottoir||s===SOL.pieton)return true;}return false;};
  let echelles=0;
- lots.forEach((l,k)=>{const r=l.r,seed=hasard(r[0][0],r[0][1]),st=l.style,h=l.h;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<r[0].length;i+=2){x0=Math.min(x0,r[0][i]);x1=Math.max(x1,r[0][i]);z0=Math.min(z0,r[0][i+1]);z1=Math.max(z1,r[0][i+1]);}
+ lots.forEach((l,k)=>CA.poser(l.base,()=>{const r=l.r,seed=hasard(r[0][0],r[0][1]),st=l.style,h=l.h;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<r[0].length;i+=2){x0=Math.min(x0,r[0][i]);x1=Math.max(x1,r[0][i]);z0=Math.min(z0,r[0][i+1]);z1=Math.max(z1,r[0][i+1]);}
   const color=col(st===0?ENDUITS[seed*193%ENDUITS.length|0]:st===1||st===12?MODERNES[seed*157%MODERNES.length|0]:st===2?ENDUITS[(seed*89%4|0)+4]:st===3?'#c4c6c4':st===4?'#cfc4ab':st===5||st===11?'#c2b69c':st===7?'#e6cfa0':st===8?'#e4e4e0':st===9?'#e8c374':st===10?'#b8b2a6':'#d8d4cc');
   const mince=st===0||st===1||st===2||st===9||st===12;
   let fiche=null;const pan=(ax,az,bx,bz,nx,nz,len,y0,haut)=>{let y=y0;const c1=couvert(ax+(bx-ax)*.25+nx*.35,az+(bz-az)*.25+nz*.35,l.col),c2=couvert(ax+(bx-ax)*.75+nx*.35,az+(bz-az)*.75+nz*.35,l.col),c=Math.min(c1,c2);
@@ -154,12 +168,13 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
   if(echelles<40&&mince&&!l.rdc&&h>5.5&&h<11.5&&k%7===3){const a=r[0],n=a.length/2;for(let i=0;i<n;i++){const j=(i+1)%n,ax=a[i*2],az=a[i*2+1],bx=a[j*2],bz=a[j*2+1],len=Math.hypot(bx-ax,bz-az);if(len<4)continue;
      const nx=(bz-az)/len,nz=-(bx-ax)/len,mx=(ax+bx)/2,mz=(az+bz)/2,x=mx+nx*.55,z=mz+nz*.55,tx=mx-nx*1.6,tz=mz-nz*1.6;
      if(CA.sol(x,z)===SOL.eau||couvert(x+nx*.6,z+nz*.6,l.col)||!CA.dansPoly(r,tx,tz))continue;
-     const ang=Math.atan2(nx,nz),ux=Math.cos(ang),uz=-Math.sin(ang),fer=col('#3a3f48');for(const u of[-.3,.3])obox(x-nx*.4+ux*u,z-nz*.4+uz*u,ang,.07,.07,0,h+1,fer);for(let y=.4;y<h+.4;y+=.34)obox(x-nx*.4,z-nz*.4,ang,.6,.05,y,y+.05,fer);
-     G.world.ladders.push({x,z,top:h,tx,tz,ang:Math.atan2(-nx,-nz)});echelles++;plat=true;break;}}
-  toit(r,h,st,seed,plat||st===3||st===8||st===13);});}
+     const ang=Math.atan2(nx,nz),ux=Math.cos(ang),uz=-Math.sin(ang),fer=col('#3a3f48'),sol=CA.alt(x,z)-l.base;for(const u of[-.3,.3])obox(x-nx*.4+ux*u,z-nz*.4+uz*u,ang,.07,.07,sol,h+1,fer);for(let y=sol+.4;y<h+.4;y+=.34)obox(x-nx*.4,z-nz*.4,ang,.6,.05,y,y+.05,fer);
+     G.world.ladders.push({x,z,top:h-sol,tx,tz,ang:Math.atan2(-nx,-nz)});echelles++;plat=true;break;}}
+  soubassement(r,l.base);if(l.rdc)for(const a of l.rdc)soubassement(a,l.base);
+  toit(r,h,st,seed,plat||st===3||st===8||st===13);}));}
 /* rue de Boigne : piliers et arcs sous les étages, on marche dessous */
 function arcades(l,color){const pierre=K.col(G.bati.pret?'#a9a59c':'#d9c9a6'),P=l.piliers.map(([x,z,a])=>[x/10,z/10,a]);
- for(let i=0;i<P.length;i++){const[x,z,a]=P[i];obox(x,z,a,.6,.6,0,3,pierre,K.LY.stone);obox(x,z,a,.74,.74,2.75,3,pierre);K.addBox(x-.28,z-.28,x+.28,z+.28,3,'pilier');
+ for(let i=0;i<P.length;i++){const[x,z,a]=P[i];obox(x,z,a,.6,.6,Math.min(0,CA.alt(x,z)-CA.fixe-.2),3,pierre,K.LY.stone);obox(x,z,a,.74,.74,2.75,3,pierre);K.addBox(x-.28,z-.28,x+.28,z+.28,3,'pilier');
   const q=P[i+1];if(!q||Math.abs(q[2]-a)>.02)continue;const dx=q[0]-x,dz=q[1]-z,d=Math.hypot(dx,dz);if(d>5.5||d<1.5)continue;
   const nx=Math.sin(a),nz=Math.cos(a),N=8,pt=u=>[x+dx*u,z+dz*u],fl=u=>2.95+.7*Math.sin(Math.PI*u),
    face=(u,v)=>{const A=pt(u),B=pt(v),ex=nx*.3,ez=nz*.3,Q=[[A[0]+ex,fl(u),A[1]+ez],[B[0]+ex,fl(v),B[1]+ez],[B[0]+ex,3.9,B[1]+ez],[A[0]+ex,3.9,A[1]+ez]];
@@ -174,14 +189,15 @@ function arcades(l,color){const pierre=K.col(G.bati.pret?'#a9a59c':'#d9c9a6'),P=
 const FERMES=['banque','kross','bijou','musee','entrepot'];
 function lieux(){const{col,sign,addPoly,PLACES}=K;
  for(const id in PLACES){const p=PLACES[id];if(['basket','kart','lot','gare','belvedere'].includes(id))continue;const a=p.ang,cx=p.mx+p.nx*.12,cz=p.mz+p.nz*.12,tx=Math.cos(a),tz=-Math.sin(a),c=col(p.color);
-  if(FERMES.includes(id)){/* rideau métallique baissé sur toute la devanture, sans store : manifestement fermé */
+  if(FERMES.includes(id)){CA.poser(CA.alt(p.mx,p.mz),()=>{/* rideau métallique baissé sur toute la devanture, sans store : manifestement fermé */
    const l=Math.min(p.l-1,5);obox(cx,cz,a,l,.22,0,2.85,col('#8b8f96'));for(let y=.25;y<2.8;y+=.22)obox(cx+p.nx*.12,cz+p.nz*.12,a,l,.05,y,y+.05,col('#5f636b'));obox(cx,cz,a,l+.3,.34,2.85,3.05,col('#4a4e55'));
-   sign(p.mx+p.nx*.35,4.15,p.mz+p.nz*.35,a,Math.min(p.l,6),p.name,'#aab0b8');continue;}
+   sign(p.mx+p.nx*.35,4.15,p.mz+p.nz*.35,a,Math.min(p.l,6),p.name,'#aab0b8');});continue;}
+  CA.poser(CA.alt(p.mx,p.mz),()=>{
   obox(cx,cz,a,2.5,.3,0,2.85,col('#20242e'));for(const u of[-.55,.55])obox(cx+p.nx*.06+tx*u,cz+p.nz*.06+tz*u,a,1,.24,.08,2.5,col('#4a6478'));
   obox(p.mx+p.nx*.6,p.mz+p.nz*.6,a,Math.min(p.l-1,6),1.2,3.02,3.2,c);
+  sign(p.mx+p.nx*.35,4.15,p.mz+p.nz*.35,a,Math.min(p.l,9),p.name,p.color);});
   /* paillasson à la couleur du lieu : ici, on peut entrer */
-  obox(p.mx+p.nx*1.1,p.mz+p.nz*1.1,a,2.4,1.5,.08,.13,c);obox(p.mx+p.nx*1.1,p.mz+p.nz*1.1,a,2,1.1,.13,.14,col('#2b2f37'));
-  sign(p.mx+p.nx*.35,4.15,p.mz+p.nz*.35,a,Math.min(p.l,9),p.name,p.color);}
+  obox(p.mx+p.nx*1.1,p.mz+p.nz*1.1,a,2.4,1.5,.08,.13,c);obox(p.mx+p.nx*1.1,p.mz+p.nz*1.1,a,2,1.1,.13,.14,col('#2b2f37'));}
  /* gare : abri et banc au départ */
  {const p=PLACES.gare,x=p.x-3.4,z=p.z,m=col('#2b2f37');for(const u of[-2.5,2.5])obox(x,z+u,0,.14,.14,0,2.75,m);obox(x+.6,z,0,2,5.6,2.75,2.88,col('#c9ccd1'));obox(x+.2,z,0,.45,4.4,.42,.5,col('#8a5a34'));obox(x-.25,z,0,.08,5,.4,2.4,col('#5d7584'));addPoly(rectPoly(x,z,0,.7,5.4),2.9,'abri');sign(x+1.7,3.3,z,Math.PI/2,3.8,'GARE DE CHAMBÉRY','#23c4d8');}
  {const p=PLACES.basket,x=p.x,z=p.z,b=gnd(x,z),sol=col('#ff9a70'),blanc=col('#eef1f7');gface(b,[[x-11,.07,z+8],[x+11,.07,z+8],[x+11,.07,z-8],[x-11,.07,z-8]],[0,1,0],sol,5);
@@ -197,7 +213,7 @@ function lieux(){const{col,sign,addPoly,PLACES}=K;
 function mobilier(){const{col,rng,tree,lampadaire,meuble,garee,addPoly}=K,C=CA.C,R=rng(73011),niveau=K.niveau;
  const pres=(x,z)=>{for(const[dx,dz]of[[5,0],[-5,0],[0,5],[0,-5]]){const s=CA.sol(x+dx,z+dz);if(s===SOL.route||s===SOL.trottoir||s===SOL.pieton)return true;}return false;};
  let proches=0;const max={low:120,mid:260,high:700}[niveau]||260;
- C.arbres.forEach(([x,z],i)=>{x/=10;z/=10;if(G.rue.dans(x,z,2))return;if(niveau==='low'&&i%2)return;const p=pres(x,z)&&proches<max&&hasard(x,z)<.7;if(p)proches++;const pin=z>1300&&R()<.45;tree(x,z,.7+R()*.45,pin?'pine':'oak',R,!p||pin);});
+ C.arbres.forEach(([x,z],i)=>{x/=10;z/=10;if(G.rue.dans(x,z,2))return;if(niveau==='low'&&i%2)return;const p=pres(x,z)&&proches<max&&hasard(x,z)<.7;if(p)proches++;const pin=z>1300&&R()<.45;CA.poser(CA.alt(x,z),()=>tree(x,z,.7+R()*.45,pin?'pine':'oak',R,!p||pin));});
  /* le modèle détaillé (900 triangles) est réservé au niveau haut */
  for(const[x,z,a]of C.lampes){if(G.rue.dans(x/10,z/10))continue;if(niveau==='high')lampadaire(x/10,z/10,a);else K.lampeSimple(x/10,z/10,a);}
  for(const[x,z,a]of C.bancs){if(G.rue.dans(x/10,z/10))continue;meuble('painted_wooden_bench',x/10,z/10,a);}
@@ -231,8 +247,8 @@ const api={
  build(k){K=k;sols();marquages();batiments();lieux();mobilier();G.monuments&&G.monuments.build(K,api.outils);return api;},
  apres(scene){montagnes(scene);},
  /* l'eau : la Leysse et ses affluents, sous les ponts compris */
- eau(){const p=[];for(const a of CA.C.riviere)triangles(a.map(CA.metres),(u,v,w)=>p.push(u.x,0,u.y,v.x,0,v.y,w.x,0,w.y));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g;},
- update(cam,nuit,fog){if(!mont)return;const c=cam.position||cam;mont.position.set(c.x,0,c.z);montMat.uniforms.uB.value.copy(fog.color).lerp(bleu,.75*(1-nuit));montMat.uniforms.uL.value=1-.82*nuit;montMat.uniforms.uPlus.value=clamp((450-fog.far)/500,0,.7);},
+ eau(){const p=[];for(const a of CA.C.riviere)triangles(a.map(CA.metres),(u,v,w)=>CA.decouper([u.x,u.y],[v.x,v.y],[w.x,w.y],(...q)=>{for(const[x,z]of q)p.push(x,CA.alt(x,z),z);}));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g;},
+ update(cam,nuit,fog){if(!mont)return;const c=cam.position||cam;mont.position.set(c.x,c.y-4,c.z);montMat.uniforms.uB.value.copy(fog.color).lerp(bleu,.75*(1-nuit));montMat.uniforms.uL.value=1-.82*nuit;montMat.uniforms.uPlus.value=clamp((450-fog.far)/500,0,.7);},
  facade,
  outils:{ville,quad,obox,cyl,rectPoly,plafond,cotes,triangles,gnd,gface}
 };

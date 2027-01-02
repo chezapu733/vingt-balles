@@ -15,7 +15,7 @@ function Ribbon(max,life,y,rgb,alpha,grow){const pos=new Float32Array(max*12),co
  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10}));mesh.frustumCulled=false;mesh.renderOrder=1;mesh.visible=false;
  const seg=Array.from({length:max},()=>null),last=new Map();let head=0,live=0,tick=0,dirty=false;
  function write(i){const s=seg[i],u=(clock-s.t)/life,a=u>=1?0:s.a*alpha*(u<.6?1:(1-u)/.4),w=1+grow*u;
-  const put=(k,cx,cz,nx,nz)=>{const o=(i*4+k)*3;pos[o]=cx+nx*w;pos[o+1]=y;pos[o+2]=cz+nz*w;col[(i*4+k)*4+3]=a;};
+  const put=(k,cx,cz,nx,nz)=>{const o=(i*4+k)*3;pos[o]=cx+nx*w;pos[o+1]=y+G.carte.alt(cx+nx*w,cz+nz*w);pos[o+2]=cz+nz*w;col[(i*4+k)*4+3]=a;};
   put(0,s.x0,s.z0,s.n0x,s.n0z);put(1,s.x0,s.z0,-s.n0x,-s.n0z);put(2,s.x1,s.z1,s.n1x,s.n1z);put(3,s.x1,s.z1,-s.n1x,-s.n1z);
   if(u>=1){seg[i]=null;live--;}dirty=true;}
  return{mesh,
@@ -91,7 +91,7 @@ function retombee(){const g=G.game;if(!g||!g.P)return;const P=g.P;if(!P.car&&pre
 function majFeuilles(dt){if(!fpts)return;let live=0;
  for(let i=0;i<NF;i++){const p=leaves[i];if(p.t>=p.life){FC[i*4+3]=0;FS[i*2]=0;continue;}p.t+=dt;live++;const f=Math.exp(-1.9*dt);p.vx*=f;p.vz*=f;p.vy=Math.max(p.vy-6*dt,-1.1);
   p.x+=(p.vx+Math.sin(p.t*7+p.r)*.45)*dt;p.z+=(p.vz+Math.cos(p.t*5+p.r)*.45)*dt;p.y+=p.vy*dt;if(p.y<.08){p.y=.08;p.vx*=.8;p.vz*=.8;p.w*=.85;}p.r+=p.w*dt;
-  FP[i*3]=p.x;FP[i*3+1]=p.y;FP[i*3+2]=p.z;FS[i*2]=p.s;FS[i*2+1]=p.r;FC[i*4]=p.rgb[0];FC[i*4+1]=p.rgb[1];FC[i*4+2]=p.rgb[2];FC[i*4+3]=Math.min(1,(p.life-p.t)*3);}
+  FP[i*3]=p.x;FP[i*3+1]=p.y+G.carte.alt(p.x,p.z);FP[i*3+2]=p.z;FS[i*2]=p.s;FS[i*2+1]=p.r;FC[i*4]=p.rgb[0];FC[i*4+1]=p.rgb[1];FC[i*4+2]=p.rgb[2];FC[i*4+3]=Math.min(1,(p.life-p.t)*3);}
  fpts.visible=live>0;if(live||fwas){const a=fpts.geometry.attributes;a.position.needsUpdate=a.aF.needsUpdate=a.aCol.needsUpdate=true;}fwas=live>0;}
 
 function streak(i,z){const a=Math.random()*6.283,r=2.6+Math.random()*4,x=Math.cos(a)*r*1.5,y=Math.sin(a)*r*.8,o=i*6;linePos[o]=linePos[o+3]=x;linePos[o+1]=linePos[o+4]=y;linePos[o+2]=z;linePos[o+5]=z-1.4;}
@@ -101,7 +101,7 @@ function speedLines(camera,k,dt){if(!lines)return;lines.visible=k>.02;if(!lines.
 function update(dt,camera){if(!pts)return;clock+=dt;let live=0;
  if(renderer&&camera)mat.uniforms.scale.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
  for(let i=0;i<N;i++){const p=parts[i];if(p.t>=p.life){Col[i*4+3]=0;Sz[i]=0;continue;}p.t+=dt;const u=Math.min(1,p.t/p.life);live++;p.vy-=p.grav*dt;const f=Math.exp(-1.6*dt);p.vx*=f;p.vz*=f;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
-  P[i*3]=p.x;P[i*3+1]=p.y;P[i*3+2]=p.z;Sz[i]=lerp(p.s0,p.s1,u);Col[i*4]=p.rgb[0];Col[i*4+1]=p.rgb[1];Col[i*4+2]=p.rgb[2];Col[i*4+3]=p.a*(1-u)*Math.min(1,u*8+.35);}
+  P[i*3]=p.x;P[i*3+1]=p.y+G.carte.alt(p.x,p.z);P[i*3+2]=p.z;Sz[i]=lerp(p.s0,p.s1,u);Col[i*4]=p.rgb[0];Col[i*4+1]=p.rgb[1];Col[i*4+2]=p.rgb[2];Col[i*4+3]=p.a*(1-u)*Math.min(1,u*8+.35);}
  pts.visible=live>0;if(live||was){const a=pts.geometry.attributes;a.position.needsUpdate=a.aSize.needsUpdate=a.aCol.needsUpdate=true;}was=live>0;
  retombee();majFeuilles(dt);skid.update(dt);wake.update(dt);}
 

@@ -293,7 +293,7 @@ function markers(){const g=GM();if(!g||!g.scene)return;const T=THREE,l=L();
  for(const id in LOCALS){const want=l.on&&(!!l.own[id]||localOpen(id)&&!!LOCALS[id].price),owned=!!l.own[id];
   if(signs[id]&&(!want||signs[id].owned!==owned)){g.scene.remove(signs[id].sp);signs[id].sp.material.map.dispose();signs[id].sp.material.dispose();delete signs[id];}
   if(want&&!signs[id]){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(20,14,44,.86)';x.fillRect(4,4,248,88);x.strokeStyle=owned?'#35e08a':'#ffd166';x.lineWidth=6;x.strokeRect(4,4,248,88);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='bold 30px system-ui';x.fillText((owned?'🚪 ':'🔑 ')+LOCALS[id].short,128,34,236);x.font='22px system-ui';x.fillText(owned?'Ton local':euro(LOCALS[id].price),128,68,236);
-   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}));sp.scale.set(2.3,.86,1);const p=doorSpot(id);sp.position.set(p[0],2.9,p[1]);g.scene.add(sp);signs[id]={sp,owned};}}}
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}));sp.scale.set(2.3,.86,1);const p=doorSpot(id);sp.position.set(p[0],2.9,p[1]);g.scene.add(G.relief.suivre(sp));signs[id]={sp,owned};}}}
 function enter(id){const P=GM().P;if(P.car)return ui().toast('Descends d’abord');if(GM().state.wanted)return ui().toast('Pas avec la police sur les talons','bad');if(ST().cur&&ST().cur.t>0)return ui().toast('Pas le temps : ta mission est chronométrée','bad');INT().enter(id);}
 const inside=()=>!!(G.laboInt&&G.laboInt.inside);
 

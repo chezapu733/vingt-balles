@@ -105,15 +105,15 @@ function lumieres(){const niv=G.qualite.niveau;
  cones=new T.InstancedMesh(lg,matFaisceau(.2,'#ffbc72'),16);cones.userData.ombre=false;cones.frustumCulled=false;cones.renderOrder=4;cones.count=0;cones.visible=false;scene.add(cones);
  G.render.sansReflet.push(phares,cones);}
 function faisceaux(px,pz,cam,meteo,night){const gm=G.game,P=gm&&gm.P,car=P&&P.car,y=P?P.y||0:0;
- const d=U.uSunD.value;rempli.target.position.set(px,0,pz);rempli.position.set(px-d.x*60,45,pz-d.z*60);rempli.intensity=(1-night)*.95;
+ const d=U.uSunD.value;const a0=G.carte.alt(px,pz);rempli.target.position.set(px,a0,pz);rempli.position.set(px-d.x*60,a0+45,pz-d.z*60);rempli.intensity=(1-night)*.95;
  /* appoint : on distingue les personnages la nuit */
- const c=cam.position||cam,dx=c.x-px,dz=c.z-pz,l=Math.hypot(dx,dz)||1;appoint.position.set(px+dx/l*2.2,y+3,pz+dz/l*2.2);appoint.intensity=night*14;
+ const c=cam.position||cam,dx=c.x-px,dz=c.z-pz,l=Math.hypot(dx,dz)||1;appoint.position.set(px+dx/l*2.2,a0+y+3,pz+dz/l*2.2);appoint.intensity=night*14;
  const nuit=clamp(night*1.4+(meteo==='brume'?.8:meteo==='pluie'?.5:0),0,1),allume=car&&nuit>.3&&car.def&&car.def.type!=='kart';
  phares.visible=!!allume;if(spot)spot.intensity=allume?900*nuit:0;
  if(allume){const fx=Math.sin(car.ang),fz=Math.cos(car.ang),L=(car.v&&car.v.len||4)/2,w=(car.v&&car.v.wid||2)/2-.35,hy=(car.def.type==='boat'?-.3:.68);
   phares.children[0].material.uniforms.k.value=.17+(meteo==='brume'?.22:meteo==='pluie'?.14:0);
-  for(const q of phares.children){const s=q.userData.cote;q.position.set(car.x+fx*(L-.1)+fz*w*s,hy,car.z+fz*(L-.1)-fx*w*s);q.rotation.set(.045,car.ang,0,'YXZ');}
-  if(spot){spot.position.set(car.x+fx*(L+.1),1,car.z+fz*(L+.1));spot.target.position.set(car.x+fx*(L+14),0,car.z+fz*(L+14));}}
+  for(const q of phares.children){const s=q.userData.cote;q.position.set(car.x+fx*(L-.1)+fz*w*s,hy+G.carte.alt(car.x,car.z),car.z+fz*(L-.1)-fx*w*s);q.rotation.set(.045,car.ang,0,'YXZ');}
+  if(spot){spot.position.set(car.x+fx*(L+.1),1+G.carte.alt(car.x,car.z),car.z+fz*(L+.1));spot.target.position.set(car.x+fx*(L+14),G.carte.alt(car.x+fx*(L+14),car.z+fz*(L+14)),car.z+fz*(L+14));}}
  const halo=night*(meteo==='brume'?1:meteo==='pluie'?.75:.28),pts=G.render.lampes;cones.visible=halo>.05&&!!pts;
  if(cones.visible){cones.material.uniforms.k.value=.2*halo;if((compteCones++%15)===0){const pres=[];for(let i=0;i<pts.length;i+=3){const d=(pts[i]-px)**2+(pts[i+2]-pz)**2;if(d<75*75)pres.push([d,i]);}pres.sort((a,b)=>a[0]-b[0]);
    const m=new T.Matrix4(),n=Math.min(16,pres.length);for(let k=0;k<n;k++){const i=pres[k][1];cones.setMatrixAt(k,m.makeTranslation(pts[i],pts[i+1],pts[i+2]));}cones.count=n;cones.instanceMatrix.needsUpdate=true;}}}
@@ -175,9 +175,9 @@ function ambiance(dt,time,cam,px,pz,meteo,night){
  const ei=nombre(W,5);for(const o of mats)o.m.envMapIntensity=ei*o.k;
  /* ombres : la boîte suit le joueur, devant la caméra, calée sur un pas fixe */
  if(P.ombre&&cam.getWorldDirection){const R=P.portee,pas=2*R/P.ombre*8;cam.getWorldDirection(f);
-  const cx=Math.round((px+f.x*R*.45)/pas)*pas,cz=Math.round((pz+f.z*R*.45)/pas)*pas;sun.target.position.set(cx,0,cz);sun.position.set(cx+d.x*140,d.y*140,cz+d.z*140);}
+  const cx=Math.round((px+f.x*R*.45)/pas)*pas,cz=Math.round((pz+f.z*R*.45)/pas)*pas;const a1=G.carte.alt(cx,cz);sun.target.position.set(cx,a1,cz);sun.position.set(cx+d.x*140,a1+d.y*140,cz+d.z*140);}
  else sun.position.copy(d);
- const c=cam.position||cam;sky.position.set(c.x,0,c.z);
+ const c=cam.position||cam;sky.position.set(c.x,c.y,c.z);
  faisceaux(px,pz,cam,meteo,night);}
 
 /* ---------- images intermédiaires ---------- */
@@ -286,8 +286,8 @@ function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%6)===0)omb
  if(G.laboInt&&G.laboInt.inside){const e=renderer.toneMappingExposure;renderer.toneMappingExposure=1;renderer.setRenderTarget(null);renderer.render(sc,cam);renderer.toneMappingExposure=e;vpOk=false;return;}
  if(P.ombre)renderer.shadowMap.needsUpdate=G.qualite.niveau==='high'||compte%2===1;/* téléphone : ombres une image sur deux */
  U.uReflK.value=0;U.uRefl.value=null;U.uEauK.value=0;U.uEau.value=null;
- if(rtEau&&eauProche(cam.position)){miroir(sc,cam,-1.1,rtEau,G.render.sansReflet,U.uEauM.value);U.uEau.value=rtEau.texture;U.uEauK.value=1;}
- if(rtRefl&&Math.max(U.uWet.value,U.uMouille.value)>.05){miroir(sc,cam,.06,rtRefl,G.render.sansReflet,U.uReflM.value);U.uRefl.value=rtRefl.texture;U.uReflK.value=1;}
+ if(rtEau&&eauProche(cam.position)){miroir(sc,cam,G.carte.alt(cam.position.x,cam.position.z)-1.1,rtEau,G.render.sansReflet,U.uEauM.value);U.uEau.value=rtEau.texture;U.uEauK.value=1;}
+ if(rtRefl&&Math.max(U.uWet.value,U.uMouille.value)>.05){miroir(sc,cam,G.carte.alt(cam.position.x,cam.position.z)+.06,rtRefl,G.render.sansReflet,U.uReflM.value);U.uRefl.value=rtRefl.texture;U.uReflK.value=1;}
  if(!rtMain){renderer.setRenderTarget(null);renderer.render(sc,cam);return;}
  renderer.setRenderTarget(rtMain);renderer.render(sc,cam);
  const auto=renderer.autoClear;renderer.autoClear=false;

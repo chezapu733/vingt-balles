@@ -45,10 +45,10 @@ function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
  if(mode==='play'){if(!gm.state.paused&&!held)gm.update(dt);else if(G.ui.speaker&&!held)gm.talk(dt,G.ui.speaker);else if(held)G.mobile.idle(dt);G.net.tick(dt);G.ui.tick(dt);
   saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
  else{orbit+=dt;gm.me.anim(dt,mode==='creator'?'idle':'wave',0);gm.me.group.rotation.y=P.ang;
-  if(mode==='creator'){const a=P.ang+Math.sin(orbit*.5)*.5,wide=camera.aspect;camera.position.set(P.x+Math.sin(a)*3.4,P.y+1.5,P.z+Math.cos(a)*3.4);
+  if(mode==='creator'){const a=P.ang+Math.sin(orbit*.5)*.5,wide=camera.aspect;const h=G.carte.alt(P.x,P.z);camera.position.set(P.x+Math.sin(a)*3.4,h+P.y+1.5,P.z+Math.cos(a)*3.4);
    const side=.62*Math.min(1.4,wide/1.6);camera.lookAt(P.x-Math.cos(a)*-side,P.y+1,P.z+Math.sin(a)*-side);gm.state.time=15;}
   /* écran titre : lent travelling au-dessus du canal, à la tombée de la nuit, tours allumées en face */
-  else{const x=985+Math.sin(orbit*.05)*45;camera.position.set(x,20,766);camera.lookAt(x-210,9,742);}}
+  else{const x=985+Math.sin(orbit*.05)*45;const h=G.carte.alt(x,766);camera.position.set(x,h+20,766);camera.lookAt(x-210,h+9,742);}}
  G.world.update(held?0:dt,mode==='title'?20.2:gm.state.time,camera,mode==='title'?987:P.x,mode==='title'?850:P.z);}
 G.debug={step,get mode(){return mode},render:()=>G.render.frame(scene,camera),get renderer(){return renderer},get scene(){return scene},get camera(){return camera}};
 addEventListener('load',()=>setTimeout(()=>charger().catch(e=>{const l=$('#loading');if(l)l.textContent='Erreur au démarrage : '+e.message;console.error(e);}),30));

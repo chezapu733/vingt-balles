@@ -73,7 +73,30 @@ function bord(anneaux,x,z){let bx=0,bz=0,bd=1e18;for(const r of anneaux)for(let 
 function district(x,z){if(x>520&&x<1240&&z>640&&z<1160)return'centre';if(z>1290||(x>950&&x<1230&&z<520))return'forest';if(x<640&&z<660)return'verney';if(x>640&&x<950&&z<520)return'gare';return x<640?'quartier':'mixte';}
 const DNAME={centre:'Chambéry',forest:'Les coteaux',verney:'Le Verney',gare:'Quartier de la gare',quartier:'Faubourg Maché',mixte:'Les quais',beach:'Les coteaux',port:'Les quais',indus:'Les quais',neon:'Centre ancien'};
 
+/* ---------- relief ---------- */
+/* Terrain en facettes sur une grille de 10 m (deux triangles par maille) : alt(x,z) est l'unique altitude du jeu,
+   et les sols sont découpés selon les mêmes facettes, donc posés exactement dessus. Les hauteurs du jeu (y) sont
+   comptées depuis ce terrain. */
+const RL=G.RELIEF,PAS=RL?RL.pas:10,NG=RL?RL.n:161,hauteurs=new Float32Array(NG*NG);
+if(RL){const M=RL.alpha.length>>1,v=new Int32Array(NG*NG);v[0]=RL.h0;for(let k=1;k<NG*NG;k++)v[k]=v[k%NG?k-1:k-NG]+RL.alpha.indexOf(RL.d[k-1])-M;for(let k=0;k<NG*NG;k++)hauteurs[k]=v[k]/10;}
+function alt(x,z){const a=clamp(x/PAS,0,NG-1.0001),b=clamp(z/PAS,0,NG-1.0001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*NG+i,H=hauteurs;
+ return u+v<=1?H[k]+(H[k+1]-H[k])*u+(H[k+NG]-H[k])*v:H[k+NG+1]+(H[k+NG]-H[k+NG+1])*(1-u)+(H[k+1]-H[k+NG+1])*(1-v);}
+/* normale lissée du terrain */
+function normale(x,z){const e=4,gx=(alt(x+e,z)-alt(x-e,z))/(2*e),gz=(alt(x,z+e)-alt(x,z-e))/(2*e),l=Math.hypot(gx,1,gz);return[-gx/l,1/l,-gz/l];}
+/* pendant qu'on bâtit une maison, tout est posé à l'altitude de son plancher ; sinon on épouse le terrain */
+let fixe=null;
+const dy=(x,z)=>fixe===null?alt(x,z):fixe;
+function poser(y,f){const avant=fixe;fixe=y;try{return f();}finally{fixe=avant;}}
+/* découpe le triangle (a,b,c : [x,z]) selon les facettes du terrain ; f reçoit chaque morceau, même sens */
+function decouper(a,b,c,f){const x0=Math.min(a[0],b[0],c[0]),x1=Math.max(a[0],b[0],c[0]),z0=Math.min(a[1],b[1],c[1]),z1=Math.max(a[1],b[1],c[1]);
+ const coupe=(P,k,l,s)=>{const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],u=((k===2?p[0]+p[1]:p[k])-l)*s,v=((k===2?q[0]+q[1]:q[k])-l)*s;if(u>=0)o.push(p);if((u<0)!==(v<0)){const t=u/(u-v);o.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}}return o;};
+ const donner=P=>{for(let i=1;i+1<P.length;i++){const A=P[0],B=P[i],C_=P[i+1];if(Math.abs((B[0]-A[0])*(C_[1]-A[1])-(B[1]-A[1])*(C_[0]-A[0]))>.002)f(A,B,C_);}};
+ for(let i=Math.floor(x0/PAS);i<=Math.floor(x1/PAS);i++){const colonne=coupe(coupe([a,b,c],0,i*PAS,1),0,(i+1)*PAS,-1);if(colonne.length<3)continue;
+  for(let j=Math.floor(z0/PAS);j<=Math.floor(z1/PAS);j++){const m=coupe(coupe(colonne,1,j*PAS,1),1,(j+1)*PAS,-1);if(m.length<3)continue;
+   donner(coupe(m,2,(i+j+1)*PAS,1));donner(coupe(m,2,(i+j+1)*PAS,-1));}}}
+Object.assign(C,{alt,normale,dy,poser,decouper,relief:{pas:PAS,n:NG,h:hauteurs},get fixe(){return fixe;}});
+
 /* rues autour d'un point, carrossables */
 const PT=C.pts;
-return{C,SIZE,SOL,grille,sol,remplir,tuiles,nodes,aretes,arete,adj,adjT,adjP,principale,trafic,proche,nearestNode,route,dansPoly,bord,district,DNAME,metres,PT};
+return{alt,normale,dy,poser,decouper,get fixe(){return fixe;},C,SIZE,SOL,grille,sol,remplir,tuiles,nodes,aretes,arete,adj,adjT,adjP,principale,trafic,proche,nearestNode,route,dansPoly,bord,district,DNAME,metres,PT};
 })();

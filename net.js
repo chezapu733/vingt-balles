@@ -19,7 +19,7 @@ const refresh=()=>{G.menu&&G.menu.netRefresh();};
 const etat=(msg,erreur)=>{status=msg||'';bad=!!erreur;refresh();};
 function label(name){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='700 30px Barlow,system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(14,17,24,.8)';const w=Math.min(250,g.measureText(name).width+28);g.fillRect(128-w/2,10,w,44);g.fillStyle='#f6f3ea';g.fillText(name,128,33,236);
  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(2.4,.6,1);return s;}
-function addPlayer(id,d){if(id===myId||players.has(id))return;const look=Object.assign({},G.chars.DEF,d.look||{}),name=String(d.name||'Joueur').slice(0,14);const root=new T.Group(),ch=G.chars.make(look),tag=label(name);root.add(ch.group,tag);GM().scene.add(root);
+function addPlayer(id,d){if(id===myId||players.has(id))return;const look=Object.assign({},G.chars.DEF,d.look||{}),name=String(d.name||'Joueur').slice(0,14);const root=new T.Group(),ch=G.chars.make(look),tag=label(name);G.relief.suivre(root);root.add(ch.group,tag);GM().scene.add(root);
  players.set(id,{id,name,look,root,ch,tag,x:0,y:0,z:0,a:0,tx:0,ty:0,tz:0,ta:0,s:0,st:'idle',veh:null,vm:null,seen:false});root.visible=false;toast(`👋 ${name} a rejoint la partie`,'good');refresh();}
 function dropPlayer(id,muet){const p=players.get(id);if(!p)return;if(p.vm)p.vm.dispose();p.ch.dispose();GM().scene.remove(p.root);players.delete(id);if(!muet)toast(`${p.name} a quitté la partie`);refresh();}
 const num=v=>Number.isFinite(v)?v:0;

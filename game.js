@@ -278,12 +278,12 @@ function hitPed(n,dmg,w,move){G.net&&G.net.hit&&G.net.hit(n.id,dmg);const was=n.
 /* éclats d'impact et barres de vie */
 let sparkTex;const sparks=[];
 function spark(x,y,z,size){if(!sparkTex){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.translate(64,64);g.fillStyle='#fff3b0';g.strokeStyle='#ff7a1a';g.lineWidth=6;g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?22:i%4?44:60;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.closePath();g.fill();g.stroke();sparkTex=new T.CanvasTexture(c);}
- const sp=new T.Sprite(new T.SpriteMaterial({map:sparkTex,transparent:true,depthWrite:false,depthTest:false}));sp.position.set(x,y,z);sp.material.rotation=Math.random()*6;scene.add(sp);sparks.push({sp,t:0,size});}
+ const sp=new T.Sprite(new T.SpriteMaterial({map:sparkTex,transparent:true,depthWrite:false,depthTest:false}));sp.position.set(x,y,z);sp.material.rotation=Math.random()*6;scene.add(G.relief.suivre(sp));sparks.push({sp,t:0,size});}
 function sparksUpdate(dt){for(let i=sparks.length-1;i>=0;i--){const e=sparks[i];e.t+=dt;const u=e.t/.18;if(u>=1){scene.remove(e.sp);e.sp.material.dispose();sparks.splice(i,1);continue;}const k=e.size*(.35+u*.8);e.sp.scale.set(k,k,1);e.sp.material.opacity=1-u*u;}}
 function healthBar(n,dt){if(n.barT>0){n.barT-=dt;if(!n.bar){const c=document.createElement('canvas');c.width=64;c.height=10;n.bar=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));n.bar.scale.set(.9,.14,1);n.bar.position.y=2.2;n.ch.group.add(n.bar);n.barHp=null;}
    if(n.barHp!==n.hp){n.barHp=n.hp;const c=n.bar.material.map.image,g=c.getContext('2d');g.clearRect(0,0,64,10);g.fillStyle='rgba(10,8,25,.8)';g.fillRect(0,0,64,10);g.fillStyle='#ff3b5c';g.fillRect(2,2,60*clamp(n.hp/(n.max||60),0,1),6);n.bar.material.map.needsUpdate=true;}}
  if(n.bar)n.bar.visible=n.barT>0&&n.state!=='down';}
-function tracer(x,y,z,x2,y2,z2,color){const g=new T.BufferGeometry().setFromPoints([new T.Vector3(x,y,z),new T.Vector3(x2,y2,z2)]);const l=new T.Line(g,new T.LineBasicMaterial({color,transparent:true}));scene.add(l);tracers.push({l,t:.09});}
+function tracer(x,y,z,x2,y2,z2,color){const g=new T.BufferGeometry().setFromPoints([new T.Vector3(x,y,z),new T.Vector3(x2,y2,z2)]);const l=new T.Line(g,new T.LineBasicMaterial({color,transparent:true}));l.position.y=alt(x,z);scene.add(l);tracers.push({l,t:.09});}
 
 /* esquive (avec une direction) ou parade (sans bouger) */
 function dodge(){if(P.car||P.dead||P.climb||swimming()||P.dodgeCd>0)return;const mx=input.mx,my=input.my,m=Math.hypot(mx,my);P.pending=null;P.punch=0;P.emote=null;
