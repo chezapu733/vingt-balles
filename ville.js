@@ -185,6 +185,10 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
  const couvert=(x,z,moi)=>{let h=0;const s=moi.sol;for(const b of G.world.near(x,z,.1))if(b!==moi&&b.p&&b.tag!=='gardecorps'&&b.y0===undefined&&G.world.dedans(b,x,z))h=Math.max(h,(b.sol===undefined?CA.alt(x,z):b.sol)+b.h-s);return h;};
  const rue=(x,z,nx,nz)=>{for(const d of[2,4,6.5]){const s=CA.sol(x+nx*d,z+nz*d);if(s===SOL.route||s===SOL.trottoir||s===SOL.pieton)return true;}return false;};
  let echelles=0;
+ /* habillages déjà posés : la carte a des bâtiments en double, deux devantures au même nu se battraient à l'écran */
+ const poses=[];
+ const doublons=(ax,az,bx,bz,nx,nz,len)=>poses.filter(p=>{if(p.nx*nx+p.nz*nz<.98)return false;const d=(x,z)=>Math.abs((x-p.ax)*p.nx+(z-p.az)*p.nz);if(d(ax,az)>.5||d(bx,bz)>.5)return false;
+  const t=(x,z)=>((x-p.ax)*(p.bx-p.ax)+(z-p.az)*(p.bz-p.az))/p.l,u=t(ax,az),v=t(bx,bz);return Math.min(p.l,Math.max(u,v))-Math.max(0,Math.min(u,v))>len*.5;});
  lots.forEach((l,k)=>CA.poser(l.base,()=>{const r=l.r,seed=hasard(r[0][0],r[0][1]),st=l.style,h=l.h;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<r[0].length;i+=2){x0=Math.min(x0,r[0][i]);x1=Math.max(x1,r[0][i]);z0=Math.min(z0,r[0][i+1]);z1=Math.max(z1,r[0][i+1]);}
   const color=col(l.piliers?BOIGNE[seed*97%BOIGNE.length|0]:st===0||st===1&&seed*37%1<.6?ENDUITS[seed*193%ENDUITS.length|0]:st===1||st===12?MODERNES[seed*157%MODERNES.length|0]:st===2?ENDUITS[(seed*89%4|0)+3]:st===3?'#c4c6c4':st===4?'#cfc4ab':st===5||st===11?'#c2b69c':st===7?'#e6cfa0':st===8?'#e4e4e0':st===9?'#e8c374':st===10?'#b8b2a6':'#d8d4cc');
   const mince=st===0||st===1||st===2||st===9||st===12;
@@ -202,7 +206,8 @@ function batiments(){const{col,addPoly,builds}=K,C=CA.C;
     if(kit){if(!fiche){fiche={id:builds.length+1,x0,z0,x1,z1,bays:[],mesh:null};builds.push(fiche);}K.city(fiche);}
     const bas=pose&&!haute?4.2*haut/(4.2+ne*3.1):0;
     api.facade(K,{ax,az,bx,bz,nx,nz,l:len,y0:Math.max(y,bas),h:haut,style:st,seed,color,rue:sr,habille:pose,nu:!pose&&!kit&&len>2.2&&(st===0||st===1)&&CA.district(ax,az)==='centre'});K.city(null);
-    if(pose){const o=.16,parts=len>15&&!haute?Math.round(len/10):1;
+    const avant=pose?doublons(ax,az,bx,bz,nx,nz,len):[];
+    if(pose&&!avant.some(p=>p.haut>=haut-.3)){poses.push({ax,az,bx,bz,nx,nz,l:len,haut});const o=.16+.09*avant.length,parts=len>15&&!haute?Math.round(len/10):1;
      for(let q=0;q<parts;q++){const u=q/parts,v=(q+1)/parts,qx=ax+(bx-ax)*u+nx*o,qz=az+(bz-az)*u+nz*o;
       /* chaque maison : sa couleur, ses volets, sa largeur de travée, ses étages et son rez-de-chaussée */
       const g=n=>hasard(qx*.131+n*3.7,qz*.173-n*1.9),n=Math.max(1,ne-(parts>1&&g(1)>.62?1:0)),ey=haute?libre/(n*3.1):(haut-y)/(4.2+n*3.1),t=g(2),variante=t<.34?0:t<.58?1:t<.82?2:3;
