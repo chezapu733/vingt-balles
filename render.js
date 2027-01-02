@@ -233,7 +233,7 @@ const final=fsMat({brumeK:{value:0},sol:{value:new T.Vector3()},brumeF:{value:ne
   /* netteté : on accentue l'écart avec les quatre voisins, sans dépasser un halo */
   {vec3 m=(texture2D(t,v+vec2(tx.x,0.)).rgb+texture2D(t,v-vec2(tx.x,0.)).rgb+texture2D(t,v+vec2(0.,tx.y)).rgb+texture2D(t,v-vec2(0.,tx.y)).rgb)*.25;c=max(c+clamp(c-m,-c*.35,c*.35+.02)*net*2.,0.);}
   /* flou de mouvement : plusieurs instants le long du déplacement de la caméra ; la voiture reste nette */
-  if(flou>0.){vec3 w=monde(v);if(distance(w,auto.xyz)>auto.w){vec4 pp=prevVP*vec4(w,1.);vec2 vel=(v-(pp.xy/pp.w*.5+.5))*flou;float l=length(vel);vel*=min(1.,.07/max(l,1e-5));
+  if(flou>0.){vec3 w=monde(v);if(distance(w,auto.xyz)>auto.w){vec4 pp=prevVP*vec4(w,1.);vec2 vel=(v-(pp.xy/pp.w*.5+.5))*flou;float l=length(vel);vel*=min(1.,.018/max(l,1e-5));
      if(l>.002){vec3 s=c;float m=1.;float j=h(v*517.+temps)-.5;for(int i=0;i<16;i++){if(i>=nb)break;vec2 u=v-vel*((float(i)+.5+j)/float(nb)-.5);if(distance(monde(u),auto.xyz)>auto.w){s+=texture2D(t,u).rgb;m+=1.;}}c=s/m;}}}
   if(aok>0.){float o=(texture2D(tAO,v+pao).r+texture2D(tAO,v-pao).r+texture2D(tAO,v+vec2(pao.x,-pao.y)).r+texture2D(tAO,v+vec2(-pao.x,pao.y)).r)*.17+(texture2D(tAO,v+vec2(pao.x*2.2,0.)).r+texture2D(tAO,v-vec2(pao.x*2.2,0.)).r+texture2D(tAO,v+vec2(0.,pao.y*2.2)).r+texture2D(tAO,v-vec2(0.,pao.y*2.2)).r)*.08;c*=mix(1.,o,aok);}
   /* perspective aérienne : voile froid au loin, doré du côté du soleil, plus dense près du sol */
@@ -319,7 +319,8 @@ function frame(sc,cam){const P=G.qualite.profil;cibles();if((compte++%6)===0)omb
  /* flou de mouvement en conduisant */
  const auto_=G.game&&G.game.P.car,v=auto_?Math.hypot(auto_.vx||0,auto_.vz||0):0;
  vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);F.flou.value=0;
- if(D&&P.flou&&auto_&&v>(P.flou>6?7:15)&&vpOk){F.flou.value=clamp((v-6)/22,0,1)*1.1;F.nb.value=P.flou;F.invVP.value.copy(vp).invert();F.prevVP.value.copy(prevVP);F.auto.value.set(auto_.x,(auto_.y||0)+.8,auto_.z,auto_.v&&auto_.v.len?auto_.v.len*.62:3);}
+ /* léger, et seulement à vive allure : au-delà on ne lit plus la route */
+ if(D&&P.flou&&auto_&&v>20&&vpOk){F.flou.value=clamp((v-20)/30,0,1)*.35;F.nb.value=P.flou;F.invVP.value.copy(vp).invert();F.prevVP.value.copy(prevVP);F.auto.value.set(auto_.x,(auto_.y||0)+.8,auto_.z,auto_.v&&auto_.v.len?auto_.v.len*.62:3);}
  F.tD.value=D;prevVP.copy(vp);vpOk=true;
  /* brume : réglage d'après le temps qu'il fait */
  F.brumeK.value=0;if(D){F.invVP.value.copy(vp).invert();F.oeil.value.copy(cam.position);F.sol.value.copy(U.uSunD.value);

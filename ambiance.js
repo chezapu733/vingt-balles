@@ -223,10 +223,22 @@ function majFeuilles(dt,px,pz,cam,vent){if(!G.fx.leaf)return;feuT-=dt;if(feuT>0)
 function creerVoile(){const L=G.render.lampes;if(!L)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(L,3));
  voile=new T.Points(g,new T.PointsMaterial({map:tache(),size:7.5,color:0xffa458,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));voile.visible=false;scene.add(voile);(G.render.sansReflet||[]).push(voile);}
 
+/* ---------- fond de sécurité sous le sol ---------- */
+/* Les sols de la carte laissent par endroits des fentes entre deux polygones : on y voyait le ciel à travers la rue et au
+   pied des immeubles. Un pavage sombre, 25 cm dessous et absent de la rivière, les bouche. Un morceau par carré de 200 m. */
+function poserFond(){const C=20,N=160,mat=new T.MeshStandardMaterial({color:0x5f5b55,roughness:1,metalness:0});
+ const eau=(x,z)=>{for(let j=0;j<=4;j++)for(let i=0;i<=4;i++){const s=CA.sol(x+i*2.5,z+j*2.5);if(s===CA.SOL.eau)return true;}return false;};
+ for(let J=0;J<N;J+=C)for(let I=0;I<N;I+=C){const p=[],n=[];
+  for(let j=J;j<J+C;j++)for(let i=I;i<I+C;i++){const x=i*10,z=j*10;if(eau(x,z))continue;
+   const a=[x,CA.alt(x,z)-.25,z],b=[x+10,CA.alt(x+10,z)-.25,z],c=[x,CA.alt(x,z+10)-.25,z+10],d=[x+10,CA.alt(x+10,z+10)-.25,z+10];
+   for(const v of[a,c,b,b,c,d]){p.push(...v);n.push(0,1,0);}}
+  if(!p.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.computeBoundingSphere();
+  const m=new T.Mesh(g,mat);m.receiveShadow=true;m.userData.ombre=false;m.matrixAutoUpdate=false;m.renderOrder=1;scene.add(m);(G.render.sansReflet||[]).push(m);}}
+
 /* ---------- mise en place et image par image ---------- */
 const objets=[];
 function init(sc){scene=sc;CA=G.carte;const avant=sc.children.length;poserFeux();
- drapeaux();creerPigeons();creerPluie();creerFlammes();creerVoile();objets.push(...sc.children.slice(avant));}
+ drapeaux();creerPigeons();creerPluie();creerFlammes();creerVoile();objets.push(...sc.children.slice(avant));poserFond();}
 let rafale=0;
 function update(dt,time,cam,px,pz,night,meteo){if(!scene||!cam.getWorldDirection)return;temps+=dt;const U=G.render.U,b=beau();
  /* le vent forcit avec la pluie, par rafales */

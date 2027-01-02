@@ -47,6 +47,7 @@ function step(dt){const gm=G.game,P=gm.P,held=mode==='play'&&G.mobile.holds();
   if((gm.state.paused||held||G.labo&&G.labo.inside)&&G.monde.doitTourner())gm.mondeSeul(dt);G.net.tick(dt);G.ui.tick(dt);
   saveT-=dt;if(saveT<=0){saveT=5;if(!P.car&&!P.ride&&P.y>=0&&P.y<1&&!G.world.isWater(P.x,P.z))G.save.pos={x:P.x,z:P.z};G.save.time=gm.state.time;G.persist();}}
  else{orbit+=dt;gm.me.anim(dt,mode==='creator'?'idle':'wave',0);gm.me.group.rotation.y=P.ang;
+  if(camera.near!==.3){camera.near=.3;camera.updateProjectionMatrix();}
   if(mode==='creator'){const a=P.ang+Math.sin(orbit*.5)*.5,wide=camera.aspect;const h=G.carte.alt(P.x,P.z);camera.position.set(P.x+Math.sin(a)*3.4,h+P.y+1.5,P.z+Math.cos(a)*3.4);
    const side=.62*Math.min(1.4,wide/1.6);camera.lookAt(P.x-Math.cos(a)*-side,h+P.y+1,P.z+Math.sin(a)*-side);gm.state.time=15;}
   /* écran titre : lent travelling au-dessus du canal, à la tombée de la nuit, tours allumées en face */

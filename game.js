@@ -461,11 +461,19 @@ function cameraUpdate(dt){const c=P.car||(P.ride&&P.ride.veh);cam.drag+=dt;
   jx=(Math.sin(t*113)+Math.sin(t*71+1.7))*.5*am,jy=(Math.sin(t*97+4)+Math.sin(t*59))*.5*am;
  let camx=tx-f[0]*cp*u-f[1]*jx,camz=tz-f[1]*cp*u+f[0]*jx,camy=Math.max(ty+sp*u,.4-(P.y<-1?.8:0));
  let lift=Math.max(0,3-u)*1.15;while(lift>.05&&dans(camx,camz,camy+lift,.3))lift-=.3;camy+=Math.max(0,lift);
- /* trop près d'un mur sur le côté : on s'en écarte, sans passer au travers */
- for(const b of w_.near(camx,camz,.6)){const yy=camy+a0-alt(camx,camz),t=w_.haut(b,camx,camz);if(!b.p||t<1.4||yy>t+.2||yy<w_.bas(b,camx,camz)-.2)continue;const q=G.carte.bord(b.p,camx,camz);if(q.d>=.4||q.d<.01||G.carte.dansPoly(b.p,camx,camz))continue;
-  const nx=q.x+(camx-q.x)/q.d*.4,nz=q.z+(camz-q.z)/q.d*.4;if(!dans(nx,nz,camy,.05)){camx=nx;camz=nz;}}
+ /* trop près d'un mur : on s'en écarte, sans passer au travers ; s'il n'y a pas la place (ruelle), le plan avant de la
+    caméra se rapproche pour ne jamais entamer la façade : on ne voit pas à travers les bâtiments */
+ const th=Math.tan(camera.fov*Math.PI/360),coin=Math.sqrt(1+th*th*(1+camera.aspect*camera.aspect)),voulu=Math.min(.85,.3*coin+.15);
+ const murs=()=>{const out=[],yy0=camy+a0-alt(camx,camz);for(const b of w_.near(camx,camz,voulu)){const t=w_.haut(b,camx,camz);if(t<1.4||yy0>t+.4||yy0<w_.bas(b,camx,camz)-.35)continue;
+   if(b.p){if(G.carte.dansPoly(b.p,camx,camz))continue;const q=G.carte.bord(b.p,camx,camz);if(q.d<voulu)out.push(q);}
+   else{const x=clamp(camx,b.x0,b.x1),z=clamp(camz,b.z0,b.z1),d=Math.hypot(camx-x,camz-z);if(d<voulu&&d>0)out.push({x,z,d});}}return out;};
+ for(let i=0;i<2;i++)for(const q of murs()){const d=Math.hypot(camx-q.x,camz-q.z);if(d<.01||d>=voulu)continue;const nx=q.x+(camx-q.x)/d*voulu,nz=q.z+(camz-q.z)/d*voulu;if(!dans(nx,nz,camy,.05)){camx=nx;camz=nz;}}
+ let dmin=9;for(const q of murs())dmin=Math.min(dmin,Math.hypot(camx-q.x,camz-q.z));
+ const pres=clamp((dmin-.14)/coin,.04,.3);if(Math.abs(camera.near-pres)>.008){camera.near=pres;camera.updateProjectionMatrix();}
  camera.position.set(camx,camy+a0+jy,camz);
- camera.lookAt(tx+f[0]*1.2-f[1]*cam.side,a0+ty+(c?-.15:.9),tz+f[1]*1.2+f[0]*cam.side);
+ /* mur juste derrière : la caméra est montée, elle regarde alors le personnage et non devant lui */
+ const pr=c?0:clamp((2.4-u)/1.8,0,1),av=1.2*(1-pr);
+ camera.lookAt(tx+f[0]*av-f[1]*cam.side,a0+ty+(c?-.15:lerp(.9,-.35,pr)),tz+f[1]*av+f[0]*cam.side);
  const fov=c?60+22*Math.pow(k,1.1):50;cam.fov=lerp(cam.fov||camera.fov,fov,smooth(3.5,dt));if(Math.abs(camera.fov-cam.fov)>.1){camera.fov=cam.fov;camera.updateProjectionMatrix();}
  G.fx.speedLines(camera,c?clamp((Math.abs(c.speed)-24)/28,0,1):0,dt);G.fx.update(dt,camera);}
 
