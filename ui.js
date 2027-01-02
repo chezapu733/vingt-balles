@@ -56,7 +56,7 @@ function pay(n){if(S().money<n){toast('Pas assez d\'argent ('+euro(n)+')','bad')
 function ask(title,value,yesNo){return new Promise(res=>{const m=$('#ask'),i=$('#askIn');$('#askT').textContent=title;i.value=value||'';i.classList.toggle('off',!!yesNo);show('#ask',true);
  const done=v=>{show('#ask',false);i.blur();res(v);};$('#askOk').onclick=()=>done(yesNo?true:i.value.trim());$('#askNo').onclick=()=>done(yesNo?false:null);});}
 /* ---------- lieux ---------- */
-const clothes=body=>{const l=S().look;for(const[k,label]of[['hair','Coiffure'],['hairC','Couleur des cheveux'],['top','Haut'],['pants','Bas'],['shoes','Chaussures'],['acc','Accessoire']]){const list=G.LOOK[k];
+const clothes=body=>{const l=S().look;row(body,'Style du haut',HAUTS[hautDe(l)],[{t:'◀',alt:1,run:()=>{mettreHaut(l,hautDe(l)-1);GM().makeMe();}},{t:'▶',run:()=>{mettreHaut(l,hautDe(l)+1);GM().makeMe();}}]);for(const[k,label]of[['hair','Coiffure'],['hairC','Couleur des cheveux'],['top','Haut'],['pants','Bas'],['shoes','Chaussures'],['acc','Accessoire']]){const list=G.LOOK[k];
  row(body,label,typeof list[l[k]]==='string'&&list[l[k]][0]!=='#'?list[l[k]]:`Teinte ${l[k]+1}`,[{t:'◀',alt:1,run:()=>{l[k]=(l[k]+list.length-1)%list.length;GM().makeMe();}},{t:'▶',run:()=>{l[k]=(l[k]+1)%list.length;GM().makeMe();}}]);}};
 const sleep=()=>{GM().P.hp=100;GM().state.time=8;toast('😴 Une bonne nuit. Il est 8 h.','good');close();};
 function homePanel(body,h){const o=S().homes[h.id];if(!o){row(body,h.name,`Loyer si tu le loues : ${euro(h.rent)} toutes les 4 min`,[{t:'Acheter '+euro(h.price),off:S().money<h.price,run:()=>{if(pay(h.price)){S().homes[h.id]={rented:false};banner('NOUVEAU CHEZ TOI',h.name,'good');}}}],'🔑');return;}
@@ -66,7 +66,8 @@ const eat=(body,label,price,hp,icon)=>row(body,label,`Rend ${hp} de santé`,[{t:
 function sellVehicles(body,types){const ch=ST().chapter();for(const v of G.VEHICLES.filter(v=>types.includes(v.type))){const own=S().veh.includes(v.id),lock=ST().VEH_CH[v.id]>ch;
  row(body,v.brand+' '+v.name,`${Math.round(v.vmax*3.6)} km/h · accélération ${v.acc}${lock?' · débloqué au chapitre '+ST().VEH_CH[v.id]:''}`,[own?{t:'Faire livrer',alt:1,run:()=>deliverVeh(v.id)}:{t:lock?'🔒':euro(v.price),off:lock||S().money<v.price,run:()=>{if(pay(v.price)){S().veh.push(v.id);banner('NOUVEAU VÉHICULE',v.brand+' '+v.name,'good');deliverVeh(v.id);}}}],v.type==='car'?'🚗':v.type==='boat'?'⛵':v.type==='moto'?'🏍️':'🛵');}}
 function deliverVeh(id){const v=G.veh(id),P=GM().P,w=W();if(P.car){toast('Descends d\'abord');return;}
- GM().cars.filter(c=>c.owned&&c.def.id===id).forEach(c=>GM().removeCar(c));let x,z,a=Math.PI/2;
+ /* seulement les miens et libres : jamais la copie d'un autre ni celui qu'il conduit */
+ GM().cars.filter(c=>c.owned&&c.def.id===id&&!c.distant&&!c.pris&&!c.invite&&!(GM().P.ride&&GM().P.ride.veh.v===c.v)).forEach(c=>GM().removeCar(c));let x,z,a=Math.PI/2;
  if(v.type==='boat'){const d=G.CARTE.pts.garage.bateaux.slice().sort((p,q)=>dist(p[0],p[1],P.x,P.z)-dist(q[0],q[1],P.x,P.z))[0];x=d[0];z=d[1];ST().setWaypoint(d);toast('⛵ Ton bateau t\'attend sur la Leysse (voir carte)');}
  else{const p=G.carte.proche(P.x,P.z),o=Math.max(0,p.e.w/2-1);x=p.x+Math.cos(p.ang)*o;z=p.z-Math.sin(p.ang)*o;a=p.ang;ST().setWaypoint([x,z]);toast('🚚 Véhicule livré sur la route la plus proche');}
  const c=GM().addCar(id,x,z,a,{owned:true});c.kind='parked';close();}
@@ -267,15 +268,24 @@ function tick(dt){if(!laboIcones)habillerCombine();readInput();shakeV=Math.max(0
 
 function fullscreen(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f)return;try{const p=f.call(d);if(p&&p.then)p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}}
 
+/* ---------- le haut : sa forme (dont la veste en cuir : veste « cut 2 » en matière « pat 2 ») ---------- */
+const HAUTS=['Tee-shirt','Sweat à capuche','Veste','Veste en cuir'];
+const estCuir=l=>(l.cut|0)===2&&(l.pat|0)===2;
+const hautDe=l=>estCuir(l)?3:l.cut|0;
+const mettreHaut=(l,i)=>{i=(i+4)%4;const etait=estCuir(l);l.cut=i===3?2:i;if(i===3)l.pat=2;else if(etait)l.pat=0;};
 /* ---------- création du héros ---------- */
 function creator(done){creating=true;const l=Object.assign({},G.chars.DEF,S().look||G.chars.DEF);S().look=l;GM().makeMe();document.body.classList.add('creating');show('#creator',true);
  const body=$('#cbody');const render=()=>{const sc=body.scrollTop;body.innerHTML='';const seg=el('div','seg');for(const[v,n]of[['f','Fille'],['m','Garçon']]){const b=el('button','btn'+(l.g===v?'':' alt'),n);b.onclick=()=>{l.g=v;click();GM().makeMe();render();};seg.appendChild(b);}body.appendChild(seg);
-  for(const[k,label]of[['skin','Peau'],['hair','Coupe'],['hairC','Cheveux'],['top','Haut'],['pants','Bas'],['shoes','Chaussures'],['acc','Accessoire']]){const list=G.LOOK[k],r=el('div','crow',`<span>${label}</span>`);
+  for(const[k,label]of[['skin','Peau'],['hair','Coupe'],['hairC','Cheveux'],['cut','Style du haut'],['top','Haut'],['pants','Bas'],['shoes','Chaussures'],['acc','Accessoire']]){
+   if(k==='cut'){const r=el('div','crow',`<span>${label}</span>`),sw=el('div','pick'),a=el('button','btn alt',IC().svg('left')),z=el('button','btn alt',IC().svg('right'));a.setAttribute('aria-label',label+' précédent');z.setAttribute('aria-label',label+' suivant');const va=d=>()=>{mettreHaut(l,hautDe(l)+d);click();GM().makeMe();render();};a.onclick=va(-1);z.onclick=va(1);sw.append(a,el('b','',HAUTS[hautDe(l)]),z);r.appendChild(sw);body.appendChild(r);continue;}
+   /* en cuir, la couleur du haut est celle du cuir */
+   if(k==='top'&&estCuir(l)){const r=el('div','crow','<span>Cuir</span>'),sw=el('div','sw');G.CUIRS.forEach((c,i)=>{const b=el('button',(l.cuirC!=null?l.cuirC:l.top+l.pants)%4===i?'sel':'');b.style.background=c;b.setAttribute('aria-label','Cuir '+(i+1));b.onclick=()=>{l.cuirC=i;click();GM().makeMe();render();};sw.appendChild(b);});r.appendChild(sw);body.appendChild(r);continue;}
+   const list=G.LOOK[k],r=el('div','crow',`<span>${label}</span>`);
    if(typeof list[0]==='string'&&list[0][0]==='#'){const sw=el('div','sw');list.forEach((c,i)=>{const b=el('button',l[k]===i?'sel':'');b.style.background=c;b.setAttribute('aria-label',label+' '+(i+1));b.onclick=()=>{l[k]=i;click();GM().makeMe();render();};sw.appendChild(b);});r.appendChild(sw);}
    else{const sw=el('div','pick');const a=el('button','btn alt',IC().svg('left')),z=el('button','btn alt',IC().svg('right'));a.setAttribute('aria-label',label+' précédent');z.setAttribute('aria-label',label+' suivant');a.onclick=()=>{l[k]=(l[k]+list.length-1)%list.length;click();GM().makeMe();render();};z.onclick=()=>{l[k]=(l[k]+1)%list.length;click();GM().makeMe();render();};sw.append(a,el('b','',list[l[k]]),z);r.appendChild(sw);}body.appendChild(r);}body.scrollTop=sc;more();};
  const more=()=>$('#cmore').classList.toggle('hid',body.scrollHeight-body.scrollTop-body.clientHeight<12);body.onscroll=more;$('#cmore').onclick=()=>body.scrollBy({top:body.clientHeight*.8,behavior:'smooth'});
  render();requestAnimationFrame(more);$('#cname').value=S().name||'';
- $('#crand').onclick=()=>{Object.assign(l,G.chars.random(),{g:l.g});click();GM().makeMe();render();};
+ $('#crand').onclick=()=>{Object.assign(l,G.chars.random(),{g:l.g,cuirC:null});click();GM().makeMe();render();};
  $('#cgo').onclick=()=>{S().name=$('#cname').value.trim().slice(0,14)||(l.g==='f'?'Lina':'Sacha');creating=false;show('#creator',false);document.body.classList.remove('creating');askTilt();G.persist();done();};}
 
 function init(r){renderer=r;mini=$('#mini');mctx=mini.getContext('2d');mctx.scale(mini.width/220,mini.height/220);IC().hydrate(document);bind();G.pc.init(r);}

@@ -100,7 +100,7 @@ function pieces(l){const D=G.PERSOS,g=l.g==='f'?'f':'m',o=l.outfit,B=D.bodies[g+
  if(l.bag&&!o)out.push([P.bag,null]);
  return{list:out,piv:B.piv,head:[[H.r[0],H.r[1],H.r[2]],[H.c[0],H.c[1]+dy,H.c[2]+dz]]};}
 function charGeo(l){const col=palette(l),S_=pieces(l),list=S_.list,hat=l.outfit==='cop'||l.acc===2||l.acc===3,[hr,hc]=S_.head,poils=[],B=G.PERSOS.bodies[(l.g==='f'?'f':'m')+buildOf(l)],piv=S_.piv,
- cuir=!l.outfit&&l.cut===2&&(l.pat|0)===2;if(cuir){col.top=C(CUIRS[(l.top+l.pants)%4]).clone();col.topD=col.top.clone().multiplyScalar(.7);}let nv=0,ni=0;
+ cuir=!l.outfit&&l.cut===2&&(l.pat|0)===2;if(cuir){col.top=C(CUIRS[(l.cuirC!=null?l.cuirC:l.top+l.pants)%4]).clone();col.topD=col.top.clone().multiplyScalar(.7);}let nv=0,ni=0;
  for(const e of list)for(const g of part(e[0])){nv+=g.p.length/3;ni+=g.i.length;}
  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),K=new Float32Array(nv*3),SF=new Float32Array(nv*4),PO=new Float32Array(nv*3),UV=new Float32Array(nv*2).fill(-1),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4),I=new (nv>65535?Uint32Array:Uint16Array)(ni);let v=0,o=0;
  /* le cuir chevelu est teint dans la couleur des cheveux : aucune peau ne perce sous la coiffure, et les coupes rases y sont peintes */
@@ -285,12 +285,14 @@ function carGeo(id,part,color,kind){const k=[id,part,kind===0?color:'',kind].joi
    for(let j=0;j<m*3;j++){P[v*3+j]=g.p[j]/1000;N[v*3+j]=g.n[j]/127;}
    for(let j=0;j<m;j++){K[(v+j)*3]=col.r;K[(v+j)*3+1]=col.g;K[(v+j)*3+2]=col.b;if(S)S.set(PBR[g.name]||PBR.black,(v+j)*3);}
    for(let j=0;j<g.i.length;j++)I[o+j]=g.i[j]+v;v+=m;o+=g.i.length;}
+  /* conduite à gauche, comme en France : la caisse est retournée d'un bord à l'autre */
+  if(part==='body'){for(let i=0;i<nv*3;i+=3){P[i]=-P[i];N[i]=-N[i];}for(let i=0;i<ni;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t;}}
   out=new T.BufferGeometry();out.setAttribute('position',new T.BufferAttribute(P,3));out.setAttribute('normal',new T.BufferAttribute(N,3));out.setAttribute('color',new T.BufferAttribute(K,3));if(S)out.setAttribute('pbr',new T.BufferAttribute(S,3));out.setIndex(new T.BufferAttribute(I,1));out.userData.shared=true;}
  CARGEO.set(k,out);return out;}
 function blenderCar(g,v,def,color){carMats();const m=G.MODELS[def.id],mat=[CARLIT,CARGLOW,CARGLASS],add=(parent,part)=>{for(let kind=0;kind<3;kind++){const geo=carGeo(def.id,part,color,kind);if(geo){const me=new T.Mesh(geo,mat[kind]);if(kind===2)me.renderOrder=2;parent.add(me);}}};
  add(g,'body');v.wheels=[];v.wheelR=m.r;
  for(const[x,y,z,front]of m.wheels){const pivot=new T.Group(),spin=new T.Group(),side=new T.Group();pivot.position.set(x,y,z);if(x<0)side.rotation.y=Math.PI;add(side,'wheel');spin.add(side);pivot.add(spin);g.add(pivot);v.wheels.push({pivot,spin,front:!!front});}
- v.len=m.l;v.wid=m.w;v.roof=m.roof;v.seat={x:m.seat[0],y:m.seat[1],z:m.seat[2]};v.hidden=true;}
+ v.len=m.l;v.wid=m.w;v.roof=m.roof;v.seat={x:m.seat[0],y:m.seat[1],z:m.seat[2]};v.hidden=false;}
 /* les roues tournent avec la vitesse ; celles de devant braquent */
 function roll(v,speed,steer,dt){if(!v.wheels)return;for(const w of v.wheels){w.spin.rotation.x=(w.spin.rotation.x+speed/v.wheelR*dt)%(Math.PI*2);if(w.front)w.pivot.rotation.y+=(-steer*.45-w.pivot.rotation.y)*Math.min(1,dt*10);}}
 
@@ -323,6 +325,7 @@ function makeVehicle(def,color){mats();const g=new T.Group(),B=new (W().Builder)
  return v;}
 
 /* personnages et véhicules posés sur le terrain à l'affichage (relief.js) ; les véhicules prennent la pente */
+G.CUIRS=CUIRS;
 G.chars={make:look=>{const c=makeChar(look);G.relief.suivre(c.group);return c;},random:randomLook,DEF,shadow};
 G.vehicles={make:(def,color)=>{const v=makeVehicle(def,color);G.relief.suivre(v.group,true);return v;},frustum,roll,ambient};
 })();
