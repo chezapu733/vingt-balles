@@ -112,10 +112,10 @@ function devant(P){const w=W(),fx=Math.sin(P.ang),fz=Math.cos(P.ang);let d0=0,d1
  if(!d0)return null;
  const face=(a,b)=>{for(let n=0;n<5;n++){const m=(a+b)/2;if(!haut(m)===!haut(a))a=m;else b=m;}return(a+b)/2;};
  return{d0,d1,h,fx,fz,f:face(Math.max(0,d0-.08),d0),b:d1-d0<=1.4?face(d1-.08,d1):d1};}
-let cote=1;
+let cote=1,nk=0;
 function franchir(P){const o=devant(P);if(!o||o.h>3.6)return null;const w=W(),{d0,d1,h,fx,fz,f,b}=o,top=P.y+h,mince=d1-d0<=1.25;
  const pt=d=>[P.x+fx*d,P.z+fz*d],libre=(d,y,m)=>{const[x,z]=pt(d);return w.libre(x,z,m,y);};
- const faire=(mv,D,y1,passe)=>{cote=-cote;const k={mv,t:0,u:0,d:0,x:P.x,z:P.z,y:P.y,fx,fz,d0,d1,f,b,h,D,y1,passe,s:cote,elan:P.speed||0};
+ const faire=(mv,D,y1,passe)=>{cote=-cote;const k={mv,n:++nk,t:0,u:0,d:0,x:P.x,z:P.z,y:P.y,fx,fz,d0,d1,f,b,h,D,y1,passe,s:cote,elan:P.speed||0};
   G.franchir.preparer(k,os(GM().me).hy*os(GM().me).body.scale.y);G.audio.play('jump');return k;};
  if(mince&&h<=2.6){/* jusqu'à l'autre côté : rien de plus haut sur le trajet, réception libre et au sec */
   const D=d1+.55,[x,z]=pt(D),y1=w.ground(x,z,top-.6);
@@ -128,6 +128,15 @@ function avancer(P,ch,dt){const k=P.climb;k.t+=dt;const u=clamp(k.t/k.dur,0,1),q
  P.x=k.x+k.fx*q.d;P.z=k.z+k.fz*q.d;P.y=k.y+q.y;P.vy=0;P.speed=k.D/k.dur;P.ang=Math.atan2(k.fx,k.fz);k.d=q.d;k.u=u;
  ch.anim(dt,'idle',0);/* pose de fond ; les os sont calés ensuite par caler() */
  if(u>=1){lacher(ch);P.climb=null;P.y=k.passe?k.y1:k.y+k.h;G.audio.play(k.passe&&k.y+k.h-k.y1>.8?'land':'step');}}
+/* le franchissement d'un autre joueur : rejoué ici à partir de ce qu'il en envoie (quelques nombres) */
+const MV=['saut','passe','escalade'];
+const envoi=k=>k&&k.mv?[k.n,MV.indexOf(k.mv),...[k.t,k.x,k.y,k.z,k.fx,k.fz,k.h,k.f,k.b,k.D,k.y1].map(v=>+v.toFixed(3)),k.passe?1:0,k.s,+k.dur.toFixed(2)]:0;
+function distant(ch,a,dt){let k=ch.franchi;
+ if(!Array.isArray(a)||a.length!==16||!a.every(Number.isFinite)||!MV[a[1]]){ch.franchi=null;return;}
+ if(!k||k.n!==a[0]){const[n,m,t,x,y,z,fx,fz,h,f,b,D,y1,passe,s,dur]=a;if(Math.abs(b)>8||Math.abs(f)>8||h<0||h>4)return;
+  k=ch.franchi={n,mv:MV[m],t,x,y,z,fx,fz,h,f,b,D,y1,passe:!!passe,s:s<0?-1:1,elan:0,recu:a};const sq=os(ch);G.franchir.preparer(k,sq.hy*sq.body.scale.y);k.dur=clamp(dur,.4,4);}
+ else if(k.recu!==a){k.recu=a;k.t=Math.max(k.t,a[2]);}
+ k.t+=dt;}
 const localDe=P=>(o,x,y,z)=>local(o,P,x,y,z);
 function caler(ch,k){const P=pose(ch);if(!P)return;const sq=os(ch),b=sq.body;ch.marche=null;ch.phase=undefined;
  /* les premiers instants : on glisse depuis la pose que l'on avait */
@@ -242,7 +251,7 @@ function construire(sc){const rue=G.rue,R=[-Math.sin(rue.CAP-Math.PI/2),-Math.co
    const coins=[];for(const[a,b]of[[-e/2,-l/2],[-e/2,l/2],[e/2,l/2],[e/2,-l/2]]){const q=rue.P(uc+a,v+b);coins.push(q[0],q[1]);}W().addPoly([coins],g+h,'marche');}}}
 
 function init(sc){SC=sc;if(!prets)indexer();construire(sc);}
-return{sol,init,apres,suivreChar,franchir,avancer,aTerre,renverser,ragdoll,OBST,ik,chars};
+return{envoi,distant,sol,init,apres,suivreChar,franchir,avancer,aTerre,renverser,ragdoll,OBST,ik,chars};
 })();
 /* le jeu lit le sol ici, et chaque personnage créé est suivi */
 G.relief.H=(x,z)=>G.mouv.sol(x,z);

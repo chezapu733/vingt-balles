@@ -23,7 +23,7 @@ function addPlayer(id,d){if(id===myId||players.has(id))return;const look=Object.
  players.set(id,{id,name,look,root,ch,tag,x:0,y:0,z:0,a:0,tx:0,ty:0,tz:0,ta:0,s:0,st:'idle',veh:null,vm:null,vmId:'',cn:0,pass:'',dead:false,seen:false});root.visible=false;toast(`👋 ${name} a rejoint la partie`,'good');refresh();}
 function dropPlayer(id,muet){const p=players.get(id);if(!p)return;G.monde.debout(p);if(p.vm)p.vm.dispose();p.ch.dispose();GM().scene.remove(p.root);players.delete(id);G.monde.parti(id);if(!muet)toast(`${p.name} a quitté la partie`);refresh();}
 const num=v=>Number.isFinite(v)?v:0;
-function apply(id,m){const p=players.get(id);if(!p)return;p.tx=num(m.x);p.ty=num(m.y);p.tz=num(m.z);p.ta=num(m.a);p.s=num(m.s);p.st=String(m.st);p.cn=num(m.cn);p.pass=String(m.pa||'').slice(0,80);p.dead=!!m.mort;const an=num(m.an);if(p.an!==undefined&&an!==p.an&&!p.veh&&!p.pass)p.ch.play(String(m.am));p.an=an;
+function apply(id,m){const p=players.get(id);if(!p)return;p.tx=num(m.x);p.ty=num(m.y);p.tz=num(m.z);p.ta=num(m.a);p.s=num(m.s);p.st=String(m.st);p.fr=m.fr||0;p.cn=num(m.cn);p.pass=String(m.pa||'').slice(0,80);p.dead=!!m.mort;const an=num(m.an);if(p.an!==undefined&&an!==p.an&&!p.veh&&!p.pass)p.ch.play(String(m.am));p.an=an;
  /* renversé : le même ragdoll chez nous, puis le relevé */
  const rg=Array.isArray(m.rg);if(rg&&!p.rg&&!p.veh&&!p.pass)p.ch.ragdoll(clamp(num(m.rg[0]),-30,30),clamp(num(m.rg[1]),-30,30),2);else if(!rg&&p.rg)p.ch.play('getup');p.rg=rg;
  /* renversé : le même ragdoll chez nous, puis le relevé */
@@ -39,10 +39,11 @@ function tick(dt){
  /* véhicules, places et monde partagé */
  G.monde.tick(dt);
  players.forEach(p=>{p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.a;p.tag.position.y=p.pass?3.1:p.veh?2.6:2.35;
-  const pv=p.pass&&G.monde.vehicule(p.pass),type=p.pass?(pv?pv.def.type:null):p.veh==='kart'?'car':p.veh?G.veh(p.veh).type:null,t=type?(type==='car'?'sit':type==='boat'?'idle':'ride'):p.st;p.ch.anim(dt,t,p.s);});
+  const pv=p.pass&&G.monde.vehicule(p.pass),type=p.pass?(pv?pv.def.type:null):p.veh==='kart'?'car':p.veh?G.veh(p.veh).type:null,t=type?(type==='car'?'sit':type==='boat'?'idle':'ride'):p.st;p.ch.anim(dt,t,p.s);G.mouv.distant(p.ch,!type&&!p.rg?p.fr:0,dt);});
  if(!active())return;sendT-=dt;if(sendT>0)return;sendT=1/12;const P=GM().P,c=P.car;
  if(c&&host&&G.monde.carPartage(c))G.monde.nid(c);
  const m={k:'p',id:myId,x:+P.x.toFixed(2),y:+(c?c.y:P.y).toFixed(2),z:+P.z.toFixed(2),a:+P.ang.toFixed(3),s:+P.speed.toFixed(1),veh:c?c.def.id:null,cn:c&&c.nid||0,pa:P.ride?P.ride.id:'',mort:P.dead?1:0,an:P.actN||0,am:P.act||'',rg:P.rag&&P.rag.leve===undefined?P.rag.v:0,st:!c&&P.emote?P.emote:!c&&P.y<-.2&&G.world.isWater(P.x,P.z)?'swim':P.climb?'climb':Math.abs(P.speed)>4.5?'run':Math.abs(P.speed)>.2?'walk':'idle'};
+ if(!c&&!P.ride&&P.climb&&P.climb.mv)m.fr=G.mouv.envoi(P.climb);
  toAll(m);}
 function retirer(id){const c=conns.get(id);if(!c)return;conns.delete(id);heard.delete(id);uids.delete(id);toAll({k:'leave',id});dropPlayer(id);try{c.close();}catch(e){}refresh();}
 function handle(from,m){if(!m||typeof m!=='object')return;
