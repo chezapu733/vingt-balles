@@ -163,7 +163,7 @@ const MAIN=[
     choice:{key:'end',options:[{label:'Tout publier : sauver le Quartier',val:'expose'},{label:'Prendre l\'argent et sa place',val:'take'}]}},
    {t:'heat',n:4,text:'La sécurité privée et la police débarquent'},{t:'escape',text:'Disparais'}];},
   get outro(){const bilan=[F().varga==='warn'?'Sami est resté.':F().varga==='give'?'Sami ne reparle à personne.':'',F().momo==='payer'?'Momo a témoigné à visage découvert.':F().momo==='saisir'?'Le salon de Momo n\'a jamais rouvert.':'',F().malik==='ban'?'L\'atelier du QG est resté fermé.':F().malik==='pardon'?'Malik travaille gratuitement pour tout le Quartier.':''].filter(Boolean).join(' ');
-   return(F().end==='expose'?[L('lou','Tu passes à la télé, mon enfant. Le Quartier reste debout.'),L('recit',F().rendu_argent?`Le tribunal annule les créances de Varga et te rend les ${euro(F().rendu_argent)} déjà versés : c\'était de l\'usure.`:'Le tribunal annule les créances de Varga : c\'était de l\'usure.')]:[L('kross','Bienvenue au sommet.'),L('zo','La vue est belle. D\'ici, on voit le rideau baissé de Mamie Lou.'),L('recit','Kross solde tous tes comptes. Sur les affiches du Projet Vitrine, c\'est désormais ton nom.')]).concat(bilan?[L('recit',bilan)]:[],[L('recit','Fin de l\'histoire. La ville reste ouverte : il reste du monde à voir et des défis à relever.')]);},
+   return(F().end==='expose'?[L('lou','Tu passes à la télé, mon enfant. Le Quartier reste debout.'),L('recit',F().rendu_argent?`Le tribunal annule les créances de Varga et te rend les ${euro(F().rendu_argent)} déjà versés : c\'était de l\'usure.`:'Le tribunal annule les créances de Varga : c\'était de l\'usure.')]:[L('kross','Bienvenue au sommet.'),L('zo','La vue est belle. D\'ici, on voit le rideau baissé de Mamie Lou.'),L('recit','Kross solde tous tes comptes. Sur les affiches du Projet Vitrine, c\'est désormais ton nom.')]).concat(bilan?[L('recit',bilan)]:[],[L('recit','La ville respire. Il reste pourtant une question : qui avait signé, au tout début ?')]);},
   done(){const rendu=Math.max(0,5000+S().penal-S().debt);if(F().end==='take'){S().money+=60000;jauges(-5,5);}else{F().rendu_argent=rendu;S().money+=rendu;jauges(8,0);}S().debt=0;}},
  {id:'epi_expose',ch:6,title:'La fête du Quartier',giver:'lou',reward:1500,si:()=>F().end==='expose',
   intro:[L('lou','On fait la fête. Il me faut des lampions, et les miens se sont envolés vers le terrain de basket.')],
@@ -181,7 +181,7 @@ const CHAPTERS=['','Vingt balles','Les intérêts','Le Quartier à vendre','Le c
 function gardes(){return clamp(6-(F().varga==='warn'?2:0)-(F().gang==='scorp'&&F().accuse!=='rico'?1:0)-(S().rep>=6?1:0)-(F().libre?1:0),2,6);}
 function mainIndex(){let i=S().story;while(MAIN[i]&&MAIN[i].si&&!MAIN[i].si())i++;return i;}
 function nextMain(){return MAIN[mainIndex()]||null;}
-function chapter(){const m=nextMain();return m?m.ch:7;}
+function chapter(){const m=nextMain();return m?m.ch:CHAPTERS.length-1;}
 function attend(id){const m=nextMain();return!!m&&m.id===id;}
 function ferme(id){return id==='epicerie'&&F().end==='take'&&!F().rendu;}
 const VEH_CH={zig:1,glisse:1,puce:1,cargo:2,tanto:2,ampere:2,tetard:2,bison:3,fauve:4,comete:4,eclair:4,raijin:5};
@@ -267,6 +267,7 @@ async function finish(remote){const m=cur.m;cleanup();cur=null;ui().objective(''
  if(m.job){reward=paieBoulot(m.job,reward);const r=S().rangs,av=rang(m.job);r[m.job]=(r[m.job]||0)+1;if(rang(m.job)>av)setTimeout(()=>ui().toast(`🏅 ${JOBS[m.job].name} : rang ${rang(m.job)}, paie +15 %`,'good'),1800);}
  if(m.team){reward=Math.round(reward*1.2);teamCp=null;if(!remote&&G.net&&G.net.missionEnd)G.net.missionEnd(true,m.id);}
  S().jobs++;
+ if(G.defis){G.defis.compte('mission');if(m.job){G.defis.compte('boulot');G.defis.compte('boulot:'+m.job);}if(m.team)G.defis.compte('duo');}
  if(story(m)){S().story=MAIN.indexOf(m)+1;delete S().cp[m.id];S().active='';}
  /* retard de paiement : Varga se sert à la source (l'argent réduit la dette, il n'est pas perdu) */
  let saisi=0;if(S().late>0&&S().debt>0){saisi=Math.min(S().debt,Math.round(reward*.25));S().debt-=saisi;}
@@ -279,7 +280,7 @@ function addEnt(kind,o,step){cur.ents.push({kind,o,step});return o;}
 function prop(x,z,icon,y){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='88px system-ui';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#ffd166';g.shadowBlur=24;g.fillText(icon,64,70);
  const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));sp.scale.set(1.5,1.5,1);sp.position.set(x,y||1.1,z);GM().scene.add(G.relief.suivre(sp));return sp;}
 function setup(s){const p=s.at?pos(s.at):null;
- if(s.lend)lend(s.lend);if(s.t==='follow')lend('zig');if(s.t==='chase')lend('ampere');if(s.t==='pickup')lend('ampere');
+ if(s.lend&&(!partenaire()||cur.role==='A'))lend(s.lend);if(s.t==='follow')lend('zig');if(s.t==='chase')lend('ampere');if(s.t==='pickup')lend('ampere');
  for(const a of s.acteurs||[]){const q=typeof a.at==='string'?devant(PL()[a.at],2.5,0):libre(...a.at),who=PEOPLE[a.id];const n=GM().addPed(q[0],q[1],{role:'story',state:'stand',look:who.look,name:who.name});n.keep=true;n.face=typeof a.at==='string'?PL()[a.at].ang:0;addEnt('ped',n,true);}
  if(s.t==='pick'){cur.data.items=s.items.map(([x,z])=>({x,z,sp:addEnt('obj',prop(x,z,s.icon||'📦',W().isWater(x,z)?-.2:1.1),true),got:false}));}
  else if(s.t==='chicken'){const q=libre(p[0]+3,p[1]-3),n=GM().addPed(q[0],q[1],{look:G.chars.random(),state:'run',speed:6.1,role:'story'});n.home={x:p[0],z:p[1]};n.keep=true;addEnt('ped',n,true);
@@ -287,12 +288,14 @@ function setup(s){const p=s.at?pos(s.at):null;
    n.ch.group.children.forEach(k=>k.visible=false);const b=chickenMesh();GM().scene.remove(b);n.ch.group.add(b);cur.data={n,b};}
  else if(s.t==='follow'){const f0=G.carte.proche(...s.from),r=W().route(f0.x,f0.z,s.to[0],s.to[1]);r.pop();const c=GM().addCar('ampere',f0.x,f0.z,r.length?Math.atan2(r[0].x-f0.x,r[0].z-f0.z):0,{kind:'mission',color:s.color||'#19b37a'});c.mission=true;const ch=G.chars.make(s.driver?PEOPLE[s.driver].look:G.chars.random());GM().seat(c,ch);addEnt('car',c,true);cur.data={c,path:r,lost:0,near:0,sus:0};}
  else if(s.t==='chase'){const n=W().nodes[W().nearestNode(s.from[0],s.from[1])];const c=GM().addCar('fauve',n.x,n.z,0,{kind:'mission',color:'#20222c'});c.mission=true;const ch=G.chars.make(PEOPLE.varga.look);GM().seat(c,ch);addEnt('car',c,true);cur.data={c,path:[],hits:0,from:W().nearestNode(s.from[0],s.from[1]),to:s.to,lost:0};c.flee=true;}
- else if(s.t==='fight'){const list=[];for(let i=0;i<s.n;i++){const a=i/s.n*6.283,x=p[0]+Math.cos(a)*5,z=p[1]+Math.sin(a)*5;const q={x,z};W().collide(q,.4,0);const n=GM().addPed(q.x,q.z,{role:'enemy',state:'stand',hp:s.gun?90:70,gun:!!s.gun&&i%2===0,speed:3.8+Math.random(),look:Object.assign(G.chars.random(),{top:s.gun?0:1,outfit:s.gun?'suit':'',acc:s.gun?1:3}),id:'m'+cur.i+'_'+i});n.keep=true;list.push(addEnt('ped',n,true));}cur.data.list=list;}
+ else if(s.t==='fight'||s.t==='hold'&&s.gardes){const list=[],nb=s.t==='hold'?s.gardes:s.n;for(let i=0;i<nb;i++){const a=i/nb*6.283,x=p[0]+Math.cos(a)*5,z=p[1]+Math.sin(a)*5;const q={x,z};W().collide(q,.4,0);const n=GM().addPed(q.x,q.z,{role:'enemy',state:'stand',hp:s.hp||(s.gun?90:70),gun:!!s.gun&&i%2===0,speed:3.8+Math.random(),look:Object.assign(G.chars.random(),{top:s.gun?0:1,outfit:s.gun?'suit':'',acc:s.gun?1:3}),id:'m'+cur.i+'_'+i});n.keep=true; if(s.gardes)n.aggro=14;list.push(addEnt('ped',n,true));}cur.data.list=list;}
+ else if(s.t==='franchir'){cur.data={vu:s.types.map(()=>0),dernier:GM().P.climb};}
+ else if(s.t==='deux'){const pl=PL()[s.at],pts=[-1,1].map(k=>devant(pl,k*s.ecart,s.recul||5));cur.data={pts,fait:[0,0],t:0,sp:pts.map(q=>addEnt('obj',prop(q[0],q[1],'🔘',1.1),true))};}
  else if(s.t==='spy'){const guards=[];for(let i=0;i<s.guards;i++){const pl=typeof s.at==='string'?PL()[s.at]:null,g_=pl?devant(pl,-10+i*10,i%2?5:2.5):libre(p[0]-10+i*10,p[1]+(i%2?6:3)),n=GM().addPed(g_[0],g_[1],{role:'story',state:'stand',look:Object.assign(G.chars.random(),{g:'m',outfit:'suit',acc:1})});n.keep=true;n.face=0;addEnt('ped',n,true);
    const cone=new T.Mesh(new T.CircleGeometry(11,16,-.5,1),new T.MeshBasicMaterial({color:0xff3050,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}));cone.rotation.x=-Math.PI/2;GM().scene.add(G.relief.suivre(cone));addEnt('obj',cone,true);guards.push({n,cone,base:(i*2.4)%6.28,phase:i*2});}cur.data={guards,prog:0};}
  else if(s.t==='steal'){const r_=G.carte.proche(p[0],p[1]),c=GM().addCar(s.car,r_.x,r_.z,r_.ang,{kind:'parked'});c.mission=true;c.free=true;addEnt('car',c,false);cur.data.c=c;cur.missionCar=c;
    for(let i=0;i<(s.guards||0);i++){const g_=libre(p[0]-4+i*8,p[1]),n=GM().addPed(g_[0],g_[1],{role:'enemy',state:'stand',hp:60,speed:4});n.aggro=11;n.keep=true;addEnt('ped',n,false);}}
- else if(s.t==='pickup'){const n=GM().addPed(p[0],p[1],{role:'story',state:'stand'});n.wants=true;n.face=0;n.keep=true;addEnt('ped',n,true);cur.data.n=n;}
+ else if(s.t==='pickup'){const n=GM().addPed(p[0],p[1],{role:'story',state:'stand',look:s.who?PEOPLE[s.who].look:undefined});n.wants=true;n.face=0;n.keep=true;addEnt('ped',n,true);cur.data.n=n;}
  else if(s.t==='heat'){let n=s.n;if((S().milieu||0)>=5&&n>1){n--;ui().toast('🦂 Tes contacts du Milieu brouillent une patrouille : une étoile de moins','good');}GM().setWanted(0);GM().raise(n);ui().toast('🚨 '+s.text,'bad');const me=cur,i=cur.i;setTimeout(()=>{if(cur===me&&cur.i===i)advance();},300);}}
 function chickenMesh(){const B=new (W().Builder)(),m=W().mtx,c=W().col;const sp=new T.SphereGeometry(.5,10,8),bx=new T.BoxGeometry(1,1,1);
  B.geo(sp,m(0,.45,0,.5,.46,.6),c('#ffffff'));B.geo(sp,m(0,.75,.24,.28,.3,.28),c('#ffffff'));B.geo(bx,m(0,.93,.24,.05,.12,.16),c('#e8313f'));B.geo(bx,m(0,.73,.42,.09,.07,.12),c('#ffb000'));B.geo(sp,m(0,.62,-.3,.16,.34,.2),c('#f2e6d0'));for(const s of[-1,1]){B.geo(bx,m(s*.1,.12,0,.05,.24,.05),c('#ffb000'));B.geo(sp,m(s*.11,.79,.34,.04,.04,.04),c('#111111'));B.geo(sp,m(s*.25,.46,-.02,.1,.26,.4),c('#e9e9e9'));}
@@ -309,13 +312,32 @@ function drive(c,dt){if(!cur||!cur.data||cur.data.c!==c)return;const d=cur.data,
 
 const COURSES=['Suivez cette mouette ! Non, je rigole.','Vite, j\'ai un mariage. Pas le mien.','Roulez doucement, je transporte un gâteau.','Au plus court, je paie au plus long.','Mon ex est au café d\'en face. Klaxonnez pas.','J\'ai oublié où j\'habite. Vous avez une préférence ?','Mettez la radio. Non, pas celle-là. Aucune.','Si on demande, je suis monté hier.'];
 const sansRepeter=(cle,list)=>{let t=pick(list);for(let k=0;k<6&&list.length>1&&t===lastBark[cle];k++)t=pick(list);lastBark[cle]=t;return t;};
-function stepUpdate(dt){const s=cur.s,d=cur.data,P=GM().P,p=s.at?pos(s.at):null,w=W();
+/* missions à deux : un partenaire est-il vraiment là ? Sinon on fait les deux rôles, sans impasse. */
+const partenaire=()=>!!(cur&&cur.m.team&&G.net&&G.net.active&&G.net.active()&&G.net.players.size);
+const texte=s=>partenaire()&&s[cur.role.toLowerCase()]||s.text;
+const passagerAbord=()=>[...G.net.players.values()].some(o=>o.pass===G.net.id);
+/* la pièce montée : la vitesse et les coups de frein l'abîment */
+function gateau(d,max,dt){const P=GM().P,v=P.car||P.ride?Math.abs(P.speed):0;d.choc=d.choc||0;if(v>max)d.choc+=(v-max)*dt*5;if(d.v!==undefined&&d.v-v>5)d.choc+=25;d.v=v;return Math.max(0,Math.round(100-d.choc));}
+function stepUpdate(dt){const s=cur.s,d=cur.data,P=GM().P,p=s.at?pos(s.at):null,w=W(),duo=partenaire();
+ if(duo&&s.qui&&s.qui!==cur.role){ui().objective(texte(s),cur.m.title);ui().progress(0);return;}
+ if(cur.m.team&&!['pick','fight','follow','chase','franchir','go'].includes(s.t))ui().objective(texte(s),cur.m.title);
  if(cur.t>0){cur.t-=dt;if(cur.t<=0){fail('Trop tard !');return;}}
  const near=(x,z,r)=>dist(P.x,P.z,x,z)<r;
- if(s.t==='go'){const r=P.car?7:4;if(near(p[0],p[1],s.at==='contrebande'&&P.car?14:r)&&!(s.pied&&P.car)&&(!s.veh||P.car)&&Math.abs(P.speed)<(s.drop?2:40)){
+ if(s.t==='go'){const chrono=cur.t>0?' · '+Math.ceil(cur.t)+' s':'';let etat='',bloque=false,roule=!!P.car;
+   if(s.passager&&duo){roule=!!(P.car||P.ride);if(cur.role==='A'){if(!P.car||!passagerAbord()){bloque=true;etat=' · attends que ton partenaire soit à bord';}}else if(!P.ride){bloque=true;etat=' · monte avec ton pilote';}}
+   if(s.gateau){const reste=gateau(d,s.gateau,dt);if(!duo||cur.role==='B')etat+=` · gâteau ${reste} %`;if(reste<=0&&(!duo||cur.role==='A'))return fail('La pièce montée a fini en crêpe');}
+   ui().objective(texte(s)+chrono+etat,cur.m.title);
+   const r=roule?7:4;if(!bloque&&near(p[0],p[1],s.at==='contrebande'&&P.car?14:r)&&!(s.pied&&P.car)&&(!(s.veh||s.passager)||roule)&&Math.abs(P.speed)<(s.drop?2:40)){
    if(s.veh==='mission'&&P.car!==cur.missionCar)return;advance();}}
+ else if(s.t==='embarque'){if(!duo?P.car:cur.role==='A'?P.car&&passagerAbord():P.ride)advance();}
+ else if(s.t==='franchir'){const k=P.climb;if(k&&k.mv&&k!==d.dernier){d.dernier=k;const i=s.types.indexOf(k.mv);if(i>=0&&!d.vu[i]&&near(p[0],p[1],s.r||40)){d.vu[i]=1;G.audio.play('pop');ui().toast({saut:'💨 Muret sauté',passe:'💨 Clôture passée',escalade:'💪 Grand mur escaladé'}[s.types[i]],'good');}}
+   const n=d.vu.filter(Boolean).length;ui().objective(`${texte(s)} (${n}/${s.types.length})`,cur.m.title);if(!P.climb&&n>=s.types.length)advance();}
+ else if(s.t==='deux'){const sur=q=>!P.car&&!P.ride&&near(q[0],q[1],2.4)||duo&&[...G.net.players.values()].some(o=>o.seen&&dist(o.x,o.z,q[0],q[1])<2.4);
+   let actif=false;if(duo){if(sur(d.pts[0])&&sur(d.pts[1])){actif=true;d.t+=dt;if(d.t>=s.time){ui().progress(0);return advance();}}else d.t=0;}
+   else{const i=d.pts.findIndex((q,k)=>!d.fait[k]&&sur(q));if(i>=0){actif=true;d.t+=dt;if(d.t>=s.time){d.fait[i]=1;d.sp[i].visible=false;d.t=0;G.audio.play('pop');if(d.fait[0]&&d.fait[1]){ui().progress(0);return advance();}ui().toast('✅ Un sur deux. À l\'autre !','good');}}else d.t=0;}
+   ui().progress(actif?d.t/s.time:0,'Ne lâche pas…');}
  else if(s.t==='talk'){if(!s.at){talkStep(s);}}
- else if(s.t==='pickup'){if(P.car&&P.car.def.type==='car'&&near(p[0],p[1],8)&&Math.abs(P.speed)<1.5){ui().toast('🧍 « '+sansRepeter('taxi',COURSES)+' »');advance();}}
+ else if(s.t==='pickup'){if(P.car&&P.car.def.type==='car'&&near(p[0],p[1],8)&&Math.abs(P.speed)<1.5){ui().toast('🧍 « '+(s.dit||sansRepeter('taxi',COURSES))+' »');advance();}}
  else if(s.t==='pick'){let left=0;for(const it of d.items){if(it.got)continue;it.sp.position.y=(w.isWater(it.x,it.z)?-.2:1.1)+Math.sin(GM().state.clock*3+it.x)*.15;if(near(it.x,it.z,P.car?4.5:1.6)){it.got=true;it.sp.visible=false;G.audio.play('cash');}else left++;}if(!left)advance();else ui().objective(`${s.text} (${d.items.length-left}/${d.items.length})${cur.t>0?' · '+Math.ceil(cur.t)+' s':''}`,cur.m.title);}
  else if(s.t==='chicken'){const n=d.n;d.b.position.y=Math.abs(Math.sin(GM().state.clock*14))*.18;if(near(n.x,n.z,1.5)){G.audio.play('pop');ui().toast('🐔 Attrapé ! Cot cot.');advance();}}
  else if(s.t==='follow'){const c=d.c,dd=dist(c.x,c.z,P.x,P.z);if(!d.started){ui().objective('Approche-toi de la voiture à suivre pour commencer',cur.m.title);return;}
@@ -335,12 +357,15 @@ function stepUpdate(dt){const s=cur.s,d=cur.data,P=GM().P,p=s.at?pos(s.at):null,
 function disguise(on){const l=Object.assign({},S().look);if(on)l.outfit=F().heist==='soft'?'work':'mask';S().tmpLook=on?l:null;const keep=S().look;S().look=l;GM().makeMe();S().look=keep;}
 let talking=false;
 async function talkStep(s){if(talking)return;talking=true;const me=cur,i=cur.i;
- try{const lines=s.lines,opts=s.choice&&s.choice.options;
-  if(s.cost&&S().money<s.cost){ui().toast('Pas assez d\'argent : il faut '+euro(s.cost));return;}
-  const k=await ui().dialog(lines,opts&&opts.map(o=>o.label));
+ try{const lines=s.lines,tous=s.choice&&s.choice.options,opts=tous&&tous.filter(o=>!o.cost||S().money>=o.cost);
+  const trop=tous&&tous.find(o=>o.cost&&S().money<o.cost),plusTard=!!(trop&&s.at);
+  if(s.cost&&S().money<s.cost)ui().toast('Il te manque '+euro(s.cost-S().money)+' : Zo avance le reste, pour cette fois.','good');
+  if(trop)ui().toast('Pas assez d\'argent pour « '+trop.label+' »','bad');
+  const labels=opts&&opts.map(o=>o.label).concat(plusTard?['Plus tard, le temps de gagner des sous']:[]);
+  const k=await ui().dialog(lines,labels);
   if(cur!==me||cur.i!==i)return;
-  if(s.cost)S().money-=s.cost;
-  if(s.choice){let o=opts[k||0];if(o.cost){if(S().money<o.cost){ui().toast('Pas assez d\'argent : il faut '+euro(o.cost),'bad');o=opts.find(x=>!x.cost);}else S().money-=o.cost;}
+  if(s.cost)S().money=Math.max(0,S().money-s.cost);
+  if(s.choice){const o=opts[k||0];if(!o)return;if(o.cost)S().money-=o.cost;
    F()[s.choice.key]=o.val;if(o.eff)o.eff();G.persist();refreshWorld();}
   advance();}finally{talking=false;}}
 
@@ -373,6 +398,7 @@ function barks(id){const c=chapter(),f=F(),a=[];const add=(...x)=>a.push(...x);
  case'vera':add('Je paie comptant. Je n\'oublie jamais un visage.');break;
  case'kross':add('Vous n\'avez pas rendez-vous.','Votre Quartier sera très joli. En parking.','J\'ai gardé vos photos. Excellent cadrage.');break;
  case'sami':add(...(f.varga==='warn'?['Tu m\'as sauvé la mise. Je l\'oublie pas.','La porte de service de la Tour ferme mal. Je dis ça…','Je dors à la gare. Les bus, ça ne pose pas de questions.']:['…Ne me prends pas en photo.','Des semaines dans une cave. Il y avait une seule chaise.','Va-t\'en.']));break;}
+ if(PEOPLE[id]&&PEOPLE[id].barks)add(...PEOPLE[id].barks());
  return a.length?a:['…'];}
 
 /* ---------- traces dans la ville ---------- */
@@ -488,11 +514,11 @@ function defis(){if(!F().end)return;for(const d of DEFIS)if(!S().defis[d.id]&&d.
 /* ---------- boucle ---------- */
 function consigne(){const P=GM().P;if(cur||P.car&&P.car.def.type==='kart'||G.labo&&G.labo.consigne())return;const m=nextMain();
  if(m){const cp=S().cp[m.id]&&S().cp[m.id].i>0;ui().objective(`${cp?'Reprends « '+m.title+' » : va':'Va'} voir ${PEOPLE[m.giver].name} (❗)`,rappelDette()||CHAPTERS[m.ch]);}
- else{const d=DEFIS.find(x=>!S().defis[x.id]),n=DEFIS.filter(x=>S().defis[x.id]).length;ui().objective(d?'Défi : '+d.nom:'Tu as tout réussi. La ville est à toi.',`Ville libre · ${n}/${DEFIS.length} défis`);}}
+ else{const d=DEFIS.find(x=>!S().defis[x.id]),n=DEFIS.filter(x=>S().defis[x.id]).length;ui().objective(d?'Défi : '+d.nom:G.defis&&G.defis.resume()||'Tu as tout réussi. La ville est à toi.',`Ville libre · ${n}/${DEFIS.length} défis`);}}
 function reprendreSauvegarde(){const m=nextMain();if(m&&S().active===m.id&&S().cp[m.id])start(m,{skip:true});}
 function update(dt){if(!GM())return;
  if(!started){started=true;retour();refreshPeople();refreshWorld();reprendreSauvegarde();}
- revenus(dt);dette(dt);releverGens();
+ revenus(dt);dette(dt);releverGens();G.defis&&G.defis.tick(dt);
  for(let i=thugs.length-1;i>=0;i--){const n=thugs[i];if(!GM().peds.includes(n)){thugs.splice(i,1);continue;}if(dist(n.x,n.z,GM().P.x,GM().P.z)>90){GM().removePed(n);thugs.splice(i,1);}}
  if(cur)stepUpdate(dt);
  hudT-=dt;if(hudT<=0){hudT=2;consigne();refreshPeople();refreshWorld();defis();}
@@ -500,7 +526,11 @@ function update(dt){if(!GM())return;
 /* le point posé à la main passe avant la cible de la mission, jusqu'à ce qu'on l'atteigne ou qu'on l'annule */
 function goal(){const P=GM().P;if(waypoint)return waypoint;
  if(!cur&&G.labo){const q=G.labo.goal();if(q)return q;}
- if(cur){const s=cur.s,d=cur.data;if(s.t==='chicken'&&d.n)return[d.n.x,d.n.z];if((s.t==='follow'||s.t==='chase')&&d.c)return[d.c.x,d.c.z];
+ if(cur){const s=cur.s,d=cur.data,duo=partenaire();
+  /* le copilote seul voit la balise : à lui de guider */
+  if(duo&&s.aveugle===cur.role)return null;
+  if(s.t==='deux'&&d.pts){const l=d.pts.filter((q,k)=>!d.fait[k]).sort((a,b)=>dist(a[0],a[1],P.x,P.z)-dist(b[0],b[1],P.x,P.z));return l[duo&&cur.role==='B'?l.length-1:0]||null;}
+  if(s.t==='chicken'&&d.n)return[d.n.x,d.n.z];if((s.t==='follow'||s.t==='chase')&&d.c)return[d.c.x,d.c.z];
   if(s.t==='pick'&&d.items){if(W().isWater(d.items[0].x,d.items[0].z)&&!(P.car&&P.car.def.type==='boat')){const bt=GM().cars.filter(c=>c.def.type==='boat').sort((a,b)=>dist(a.x,a.z,P.x,P.z)-dist(b.x,b.z,P.x,P.z))[0];if(bt)return[bt.x,bt.z];}const l=d.items.filter(i=>!i.got).sort((a,b)=>dist(a.x,a.z,P.x,P.z)-dist(b.x,b.z,P.x,P.z))[0];return l?[l.x,l.z]:null;}
   if(s.t==='escape'||s.t==='heat')return null;if(s.at)return pos(s.at);return null;}
  const m=nextMain(),n=m&&giverNpc[m.giver];return n?[n.x,n.z]:null;}
@@ -515,7 +545,9 @@ const TEAM=[
  {id:'t_banque',title:'Le coup de la banque',reward:2600,steps:[{t:'go',at:'armurerie',text:'Équipement à l\'armurerie'},{t:'go',at:'banque',text:'Rendez-vous devant la banque'},{t:'hold',at:'banque',time:12,text:'Percez le coffre',disguise:true},{t:'heat',n:4,text:'Alarme générale !'},{t:'escape',text:'Semez la police'},{t:'go',at:'contrebande',text:'Planquez le butin au Ponton 13'}]},
  {id:'t_caisses',title:'Pêche en bande',reward:900,steps:[{t:'go',at:'marina',text:'Rendez-vous à la marina'},{t:'pick',items:PT.peche,text:'Repêchez les caisses',icon:'📦',time:240},{t:'go',at:'contrebande',text:'Livrez au Ponton 13'}]}
 ];
-function lancerEquipe(m,i){cur={m:Object.assign({team:true},m),i:i-1,ents:[],t:0,data:{}};ui().banner('MISSION D\'ÉQUIPE',m.title+(i?' · reprise':''),'good');advance(true);}
+/* celui qui lance a le rôle A, ceux qui rejoignent le rôle B */
+function lancerEquipe(m,i,remote){cur={m:Object.assign({team:true},m),i:i-1,ents:[],t:0,data:{},role:remote?'B':'A'};
+ const role=partenaire()&&m.roles&&m.roles[cur.role];ui().banner(m.roles?'MISSION À DEUX':'MISSION D\'ÉQUIPE',m.title+(role?' · tu es '+role:'')+(i?' · reprise':''),'good');advance(true);}
 async function startTeam(id,remote,step){const m=TEAM.find(x=>x.id===id);if(!m)return;
  let i=clamp(step|0,0,m.steps.length-1);if(!remote&&teamCp&&teamCp.id===id)i=teamCp.i;
  if(cur){if(!remote){ui().toast('Termine d\'abord la mission en cours');return;}
@@ -524,7 +556,7 @@ async function startTeam(id,remote,step){const m=TEAM.find(x=>x.id===id);if(!m)r
    const inv=invite={id,step:i},perte=cur.m.job?'Ton boulot en cours sera perdu.':'Ta mission « '+cur.m.title+' » sera mise de côté, avec son point de reprise.';
    const k=await ui().dialog([L('zo',`Une mission d\'équipe démarre : « ${m.title} ». ${perte}`)],['Rejoindre l\'équipe','Rester sur ma mission']);
    if(invite!==inv)return;invite=null;if(k!==0)return;abort();i=inv.step;}}
- lancerEquipe(m,i);if(!remote&&G.net)G.net.team(id,i);}
+ lancerEquipe(m,i,remote);if(!remote&&G.net)G.net.team(id,i);}
 function syncStep(i,id){if(invite&&(!id||invite.id===id)){invite.step=Math.max(invite.step,i);return;}
  if(!cur||!cur.m.team||(id&&cur.m.id!==id))return;while(cur&&cur.m.team&&cur.i<i)advance(false,true);}
 /* un équipier a réussi ou raté : c'est pareil pour tout le monde */
@@ -533,5 +565,5 @@ function teamEnd(id,ok,why,name){if(invite&&invite.id===id){invite=null;ui().toa
 
 function init(){migrate();const s=S();if(!s.cp)s.cp={};if(!s.rangs)s.rangs={};if(!s.defis)s.defis={};monde='';refreshPeople();setupSecrets();refreshWorld();const m=nextMain();ui().objective(m?`Va voir ${PEOPLE[m.giver].name} (❗)`:'Ville libre : ouvre ton téléphone',m?CHAPTERS[m.ch]:'Fin');}
 return{init,update,emit,drive,context,start,startJob,startTeam,syncStep,teamEnd,abort,busy,goal,setWaypoint,refreshGivers,nextMain,chapter,income,found,barks,rappelDette,
- PEOPLE,MAIN,JOBS,TEAM,CHAPTERS,DEFIS,VEH_CH,get cur(){return cur},hasPerk:k=>!!F()[k]||(k==='cardio'&&S().jobs>=25)};
+ PEOPLE,MAIN,JOBS,TEAM,CHAPTERS,DEFIS,VEH_CH,get cur(){return cur},get role(){return cur&&cur.role},partenaire,hasPerk:k=>!!F()[k]||(k==='cardio'&&S().jobs>=25)};
 })();
