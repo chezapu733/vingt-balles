@@ -18,7 +18,10 @@ if(nativeVib)try{navigator.vibrate=p=>S().vibration===false?false:nativeVib(p);}
 const vibrate=p=>{if(nativeVib&&S().vibration!==false)try{nativeVib(p);}catch(e){}};
 
 /* ---------- affichage ---------- */
-function apply(){document.body.classList.toggle('lefty',!!S().lefty);document.documentElement.style.setProperty('--ts',[1,1.15,1.3][S().textSize||0]);}
+/* commandes simplifiées : les flèches deviennent la direction de départ, l'inclinaison reste au choix dans les réglages */
+let avis=false;
+function migrer(){const s=S();if(s.cmd!==2){if(s.steer==='tilt'){avis=true;}s.steer='arrows';s.cmd=2;}}
+function apply(){migrer();document.body.classList.toggle('lefty',!!S().lefty);document.documentElement.style.setProperty('--ts',[1,1.15,1.3][S().textSize||0]);}
 
 /* ---------- pause ---------- */
 const portrait=matchMedia('(orientation:portrait) and (pointer:coarse)');
@@ -45,7 +48,11 @@ function keep(){try{navigator.storage&&navigator.storage.persist&&navigator.stor
 
 /* ---------- descendre ---------- */
 const tooFast=()=>!!GM().P.car&&Math.abs(GM().P.speed)>8.3;
-function tryExit(){if(!GM().P.car)return;if(tooFast()){ui().toast('Ralentis avant de descendre','bad');vibrate(30);return;}GM().exitCar();}
+/* lancé à pleine vitesse, « Descendre » freine tout seul puis fait sortir */
+let sortie=null;
+function tryExit(){const c=GM().P.car;if(!c)return;if(tooFast()){sortie=c;vibrate(20);ui().toast('On freine pour descendre…');return;}GM().exitCar();}
+function sortieTick(){if(!sortie)return;const P=GM().P,I=GM().input;if(P.car!==sortie){sortie=null;I.brake=0;return;}
+ if(tooFast()){I.brake=1;I.gas=0;}else{sortie=null;I.brake=0;GM().exitCar();}}
 
 /* ---------- choix du volant ---------- */
 let wheelTimer=0;
@@ -53,12 +60,12 @@ function range(label,min,max,step,value,on,fmt){const r=make('label','slide',`<s
  const txt=()=>v.textContent=fmt?fmt(+i.value):Math.round(i.value*100)+' %';i.oninput=()=>{on(+i.value);txt();G.persist();};txt();r.append(i,v);return r;}
 function btn(t,run,alt){const b=make('button','btn'+(alt?' alt':''),G.icons.rich(t));b.onclick=()=>{G.audio.play('click');run();};return b;}
 function closeWheel(){clearInterval(wheelTimer);const w=$('#wheel');if(w)w.remove();G.persist();}
-function arrows(){S().steer='arrows';closeWheel();ui().toast('◀ ▶ Flèches à droite, pédales à gauche');}
+function arrows(){S().steer='arrows';closeWheel();ui().toast('◀ ▶ Flèches pour tourner');}
 function wheel(){ui().releaseAll();let w=$('#wheel');if(w)w.remove();w=make('div');w.id='wheel';const box=make('div','wbox');w.appendChild(box);document.body.appendChild(w);
- box.appendChild(make('h2','','Comment tu veux conduire ?'));const row=make('div','wchoice');box.appendChild(row);
- const tilt=make('button','wcard best',`<i class="phone-turn">${G.icons.svg('phone')}</i><b>Incliner</b><span>Ton téléphone devient le volant</span><em>Conseillé</em>`);
- const arr=make('button','wcard',`<i>${G.icons.svg('left')}${G.icons.svg('right')}</i><b>Flèches</b><span>Deux boutons à droite</span>`);row.append(tilt,arr);
- box.appendChild(make('p','note','Pédales à gauche dans les deux cas. Tu pourras changer dans les réglages.'));
+ box.appendChild(make('h2','','Direction en voiture'));const row=make('div','wchoice');box.appendChild(row);
+ const tilt=make('button','wcard best',`<i class="phone-turn">${G.icons.svg('phone')}</i><b>Incliner</b><span>Ton téléphone devient le volant</span>`);
+ const arr=make('button','wcard',`<i>${G.icons.svg('left')}${G.icons.svg('right')}</i><b>Flèches</b><span>Deux gros boutons</span>`);row.append(tilt,arr);
+ box.appendChild(make('p','note','Tu pourras changer dans les réglages.'));
  arr.onclick=()=>{G.audio.play('click');arrows();};
  tilt.onclick=()=>{G.audio.play('click');S().steer='tilt';ui().askTilt(true);calibrate(box);};}
 function calibrate(box){const T=ui().tilt;box.innerHTML='';box.appendChild(make('h2','','Tiens-le droit, comme un volant'));
@@ -75,13 +82,13 @@ function recalibrate(){ui().close();S().steer='tilt';ui().askTilt(true);wheel();
 let tut=null;
 const touch=()=>ui().isTouch&&!pad.on;
 const STEPS=[
- {t:()=>touch()?'Pose ton pouce sur le joystick et marche':'Marche avec ZQSD, les flèches ou le stick gauche',hl:'#stick',
+ {t:()=>touch()?'Pose ton pouce à gauche et glisse pour marcher':'Marche avec ZQSD, les flèches ou le stick gauche',hl:'#stick',
   run(s,P){if(!P.car&&s.x!==undefined)s.d=(s.d||0)+Math.min(1,dist(P.x,P.z,s.x,s.z));s.x=P.x;s.z=P.z;return(s.d||0)/6;}},
  {t:()=>touch()?'Glisse ton doigt sur le décor pour regarder autour':'Regarde autour : souris ou stick droit',
   run(s){const c=GM().cam;if(s.y!==undefined&&c.drag<.3)s.d=(s.d||0)+Math.abs(wrap(c.yaw-s.y));s.y=c.yaw;return(s.d||0)/1.2;}},
- {t:()=>touch()?'Saute avec le bouton ⤒':'Saute avec Espace ou A',hl:'#bJump',run(s,P){if(!P.car&&(P.vy>2||P.climb))s.ok=1;return s.ok||0;}},
+ {t:()=>touch()?'Appuie sur « Sauter »':'Saute avec Espace ou A',hl:()=>$('#bJump').classList.contains('off')?'#bAct':'#bJump',run(s,P){if(!P.car&&(P.vy>2||P.climb))s.ok=1;return s.ok||0;}},
  {t:()=>touch()?'Ouvre ton téléphone 📱, puis referme-le':'Ouvre ton téléphone (T ou Start), puis referme-le',hl:'#bPhone',run(s){if(ui().panelOpen){s.seen=1;return 0;}return s.seen||0;}},
- {t:P=>P.car?'Roule un peu : ▲ pour avancer':'Suis la balise dorée, monte sur le scooter et roule',hl:'#bAct',
+ {t:P=>P.car?(touch()?'À droite : « Avancer ». À gauche : ◀ ▶ pour tourner':'Roule un peu'):'Suis la balise dorée, monte sur le scooter et roule',hl:'#bAct',
   run(s,P){if(!P.car){s.x=undefined;if(!G.story.busy()){const c=GM().cars.find(c=>c.owned&&c.def.type!=='boat');if(c){G.story.setWaypoint([c.x,c.z]);s.way=1;}}return 0;}
    if(s.way){G.story.setWaypoint(null);s.way=0;}if(s.x!==undefined)s.d=(s.d||0)+Math.min(3,dist(P.x,P.z,s.x,s.z));s.x=P.x;s.z=P.z;return(s.d||0)/40;}}
 ];
@@ -93,13 +100,13 @@ function step(i){if(!tut)return;unmark();if(tut.s.way)G.story.setWaypoint(null);
 function finish(skipped){endCard();S().tuto=1;delete S().tutoStep;G.persist();if(!skipped){G.audio.play('win');ui().banner('C\'EST BON, TU SAIS TOUT','La balise dorée mène chez Zo','good');}}
 function tutorialTick(){if(!tut||shown('#dlg')||shown('#wheel'))return;const P=GM().P,st=STEPS[tut.i],c=tut.card;
  const v=st.run(tut.s,P);c.querySelector('small').textContent=`Apprendre ${tut.i+1}/${STEPS.length}`;const t=st.t(P);if(c.querySelector('p').textContent!==t)c.querySelector('p').innerHTML=G.icons.rich(t);
- c.querySelector('.bar i').style.width=Math.min(100,v*100)+'%';if(st.hl){const e=$(st.hl);if(e)e.classList.add('tut-hl');}
+ c.querySelector('.bar i').style.width=Math.min(100,v*100)+'%';if(st.hl){const e=$(typeof st.hl==='function'?st.hl():st.hl);if(e)e.classList.add('tut-hl');}
  if(v>=1&&!tut.s.done){tut.s.done=1;G.audio.play('pop');vibrate(20);const me=tut,i=tut.i;setTimeout(()=>{if(tut===me&&tut.i===i)step(i+1);},400);}}
 
 /* ---------- à chaque image ---------- */
 function tick(){const P=GM().P;wake();
- /* premier volant : on demande comment conduire */
- if(P.car&&ui().isTouch&&!pad.on&&S().steer===undefined&&!covered()&&!shown('#dlg'))wheel();
+ sortieTick();
+ if(avis&&P.car&&ui().isTouch&&!covered()&&!shown('#dlg')){avis=false;ui().toast('◀ ▶ pour tourner. L\'inclinaison reste dans les réglages.');}
  tutorialTick();}
 
 /* ---------- réglages ---------- */
@@ -112,7 +119,7 @@ function settings(b){const R=ui().row,head=t=>b.appendChild(make('h3','sec',t)),
  toggle('Musique','Ambiance',s.music!==false,'Activée','Coupée',()=>s.music=s.music===false);
  const tactile=ui().isTouch;head('Commandes');
  R(b,'Conduite',s.conduite==='sportive'?'Sportive : la voiture glisse, à toi de rattraper':'Facile : direction douce, aides et dégagement automatique',[{t:s.conduite==='sportive'?'Sportive':'Facile',run:()=>{s.conduite=s.conduite==='sportive'?'facile':'sportive';}}]);
- if(tactile){R(b,'Direction en voiture','Incliner le téléphone, ou flèches',[{t:s.steer==='arrows'?'Flèches':'Inclinaison',run:()=>{s.steer=s.steer==='arrows'?'tilt':'arrows';ui().askTilt(true);}},s.steer==='arrows'?null:{t:'Calibrer',alt:1,run:()=>setTimeout(recalibrate,0)}]);
+ if(tactile){R(b,'Direction en voiture','Flèches, ou en inclinant le téléphone',[{t:s.steer==='tilt'?'Inclinaison':'Flèches',run:()=>{s.steer=s.steer==='tilt'?'arrows':'tilt';if(s.steer==='tilt')ui().askTilt(true);}},s.steer!=='tilt'?null:{t:'Calibrer',alt:1,run:()=>setTimeout(recalibrate,0)}]);
   b.appendChild(range('Sensibilité du volant',.5,2,.1,s.steerSens||1,v=>s.steerSens=v));}
  else{R(b,'Clavier et souris','Clique sur le jeu : la souris tourne la caméra. Échap : pause.',[],'keyboard');toggle('Aide des touches','En bas à gauche de l\'écran',s.aide!==false,'Affichée','Cachée',()=>s.aide=s.aide===false);}
  b.appendChild(range(tactile?'Sensibilité de la caméra':'Sensibilité de la souris',.4,2,.1,s.camSens||1,v=>s.camSens=v));
