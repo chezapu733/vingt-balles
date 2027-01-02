@@ -59,14 +59,16 @@ function passe(e){const{f,b,H,D,J,s}=e,o=-s,i=s>0?1:0,j=1-i,T0=Math.max(0,f-.55)
  K(0,   C(0,J-.03,0,.08,0,0,.02,0,0,0,0),Pf(i,0,sol,s*W),Pf(j,0,sol,o*W),A(0,.1,.12,-.5),A(1,-.1,.12,-.5),Pm(f-.2,H+.3,s*.3,0),G2(0,0),{R:0,Y:0}),
  K(.14, C(T0*.6,J-.1,0,.2,0,0,.08,0,0,-.08,0),Pf(i,T0*.9,sol+.15,s*W,.2),Pf(j,T0*.25,sol,o*W,.3),A(0,.35,.18,-.8),A(1,.25,.18,-.8),{R:T0*.6,Y:0}),
  /* appel : les deux jambes chargent, la main cherche le mur par le haut */
- K(.3,  C(T0+.02,J-.22,o*.02,.38,s*.1,0,.16,0,0,-.35,0),Pf(i,T0+.08,sol,s*W,-.2),Pf(j,T0-.08,sol,o*.14,.1),A(i,-.5,.5,-1.7),A(j,.6,.3,-.6),Pm(f-.16,H+.3,s*.3,.5),G2(.1,.25),{R:T0+.02,Y:0}),
- /* la main se pose à plat, la jambe extérieure se lance, genou ouvert sur le côté */
- K(.43, C(f-.33,H+.12,o*.07,.36,s*.12,o*.38,.14,0,o*.12,-.3,s*.1),Pf(i,T0+.14,sol+.07,s*W,.85),Pf(j,f-.26,H*.76,o*.5,.2),Pm(main,mh,s*.3),A(j,-1.2,.7,-.6),G2(.2,1.1),{R:f-.3,Y:0}),
- /* hanches au-dessus du mur, corps couché sur le côté */
- K(.55, C(f-.05,H+.38,o*.16,.26,s*.18,o*.82,.06,s*.1,s*.22,-.08,s*.12),Pf(i,f-.46,H*.92,o*.3,.8),Pf(j,f+.18,H+.46,o*.76,.1),Pm(main,mh,s*.31),A(j,-1.5,.95,-.35),G2(.5,1.4),{R:f-.1,Y:0}),
- K(.66, C(mid+.04,H+.4,o*.2,.16,s*.14,o*.92,0,s*.08,s*.24,.02,s*.1),Pf(i,f-.08,H+.5,o*.54,.6),Pf(j,b+.34,H+.28,o*.76,.2),Pm(main,mh,s*.31),A(j,-1.1,1.15,-.25),G2(1.1,.8),{R:mid,Y:0}),
+ K(.3,  C(T0+.02,J-.22,o*.02,.38,s*.1,0,.16,0,0,-.35,0),Pf(i,T0+.08,sol,s*W,-.2),Pf(j,T0-.08,sol,o*.14,.1),A(i,-.5,.5,-1.7),A(j,.6,.3,-.6),Pm(f-.16,H+.42,s*.34,.5),G2(.1,.25),{R:T0+.02,Y:0}),
+ /* la main arrive par-dessus l'arête, jamais à travers */
+ K(.37, Pm(f-.04,H+.26,s*.32),A(j,-.5,.8,-2)),
+ /* la main se pose à plat, le buste se penche sur elle, la jambe extérieure s'écarte : le bassin reste bas */
+ K(.43, C(f-.36,H-.12,o*.05,.5,s*.1,o*.22,.16,0,o*.1,-.4,s*.08),Pf(i,T0+.16,sol+.08,s*W,.85),Pf(j,f-.5,H*.98,o*.52,.2),Pm(main,mh,s*.3),A(j,-1.25,.85,-.9),G2(.2,.9),{R:f-.34,Y:0}),
+ /* les hanches rasent le dessus du mur, le poids sur le bras, les jambes passent ensemble sur le côté */
+ K(.55, C(f-.1,H+.17,o*.14,.55,s*.14,o*.55,.1,s*.08,s*.16,-.3,s*.1),Pf(i,f-.46,H*.76,o*.24,.7),Pf(j,f+.06,H+.36,o*.66,.1),Pm(main,mh,s*.31),A(j,-.9,.75,-.4),G2(.7,1.3),{R:f-.14,Y:0}),
+ K(.66, C(mid+.02,H+.23,o*.18,.45,s*.12,o*.66,.08,s*.08,s*.2,-.2,s*.1),Pf(i,f-.06,H+.34,o*.48,.6),Pf(j,b+.3,H+.28,o*.66,.2),Pm(main,mh,s*.31),A(j,-.7,.85,-.35),G2(1.5,1),{R:mid,Y:0}),
  /* la main pousse, les jambes descendent de l'autre côté */
- K(.78, C(b+.2,H+.2,o*.12,.16,0,o*.55,.04,0,s*.14,-.08,0),Pf(i,b+.1,H+.38,o*.46,.5),Pf(j,b+.54,H*.4+.14,o*.36,.4),Pm(main,mh,s*.31),A(j,-.8,.9,-.35),G2(1,.4),{R:b+.2,Y:e.Y1*.3}),
+ K(.78, C(b+.2,H+.08,o*.12,.3,0,o*.4,.05,0,s*.1,-.15,0),Pf(i,b+.08,H+.24,o*.42,.5),Pf(j,b+.52,H*.42+.14,o*.34,.4),Pm(main,mh,s*.31),A(j,-.7,.7,-.4),G2(1,.4),{R:b+.2,Y:e.Y1*.3}),
  K(.9,  C(b+.38,J-.06,o*.03,.24,0,o*.12,.1,0,0,-.18,0),Pf(i,b+.28,H*.45+.16,o*.14,.6),Pf(j,b+.56,sol,o*.13,0),Pm(main,mh,s*.31,0),A(i,-.5,.65,-.5),A(j,-.7,.4,-.8),G2(.3,.1),{R:b+.38,Y:e.Y1}),
  /* amorti puis reprise */
  K(1.02,C(Math.min(D-.1,b+.5),J-.3,0,.46,0,0,.2,0,0,-.38,0),Pf(i,Math.min(D-.04,b+.56),sol+.18,s*W,.4),Pf(j,b+.56,sol,o*.13,0),A(0,-.85,.3,-.9),A(1,-.85,.3,-.9),G2(0,0),{R:Math.min(D-.1,b+.5),Y:e.Y1}),
