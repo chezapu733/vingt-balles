@@ -34,13 +34,24 @@ function portrait(look){const k=JSON.stringify(look);if(faces.has(k))return face
 /* ---------- dialogues ---------- */
 function dialog(lines,choices){if(dialogBusy)return dialogBusy.then(()=>dialog(lines,choices));const box=$('#dlg');
  const p=new Promise(res=>{let i=0,typer=null,full='';show('#dlg',true);document.body.classList.add('talking');releaseAll();if(!(G.net&&G.net.active()))GM().state.paused=true;
-  const done=v=>{clearInterval(typer);show('#dlg',false);document.body.classList.remove('talking');GM().state.paused=false;box.onclick=null;dialogBusy=null;speaker=null;res(v);};
-  const next=()=>{const l=lines[i],P=ST().PEOPLE[l.who]||{name:l.who},me=l.who==='moi';speaker=l.who;const name=me?(S().name||'Toi'):P.name,look=me?S().look:P.look;
+  const done=v=>{clearInterval(typer);G.audio.taire&&G.audio.taire();show('#dlg',false);document.body.classList.remove('talking');GM().state.paused=false;box.onclick=null;dialogBusy=null;speaker=null;res(v);};
+  const next=()=>{const l=lines[i],P=ST().PEOPLE[l.who]||{name:l.who},me=l.who==='moi';speaker=l.who;
+   {const qui=q=>q.who==='moi'&&S().look.g==='f'?'moi_f':q.who,s=lines[i+1];const jouer=()=>G.audio.dire&&G.audio.dire(qui(l),l.text,s&&[qui(s),s.text],v=>box.classList.toggle('parle',v));
+    const re=$('#dlg .re');re.classList.toggle('off',!jouer());re.onclick=e=>{e.stopPropagation();jouer();};}const name=me?(S().name||'Toi'):P.name,look=me?S().look:P.look;
    $('#dlg img').src=portrait(look||G.chars.DEF);$('#dlg b').textContent=name;$('#dlg em').textContent=me?'':P.role||'';full=l.text;let n=0;clearInterval(typer);const t=$('#dlg p');t.textContent='';
    typer=setInterval(()=>{n+=2;t.textContent=full.slice(0,n);if(n>=full.length){clearInterval(typer);typer=null;}},24);$('#dlg .ch').innerHTML='';
-   if(i===lines.length-1&&choices){choices.forEach((c,k)=>{const b=el('button','btn',IC().rich(c));b.onclick=e=>{e.stopPropagation();click();done(k);};$('#dlg .ch').appendChild(b);});$('#dlg .nx').textContent='';}else $('#dlg .nx').textContent=i<lines.length-1?(isTouch?'Toucher':'Clic ou Entrée')+' pour continuer':(isTouch?'Toucher':'Clic ou Entrée')+' pour fermer';};
+   if(i===lines.length-1&&choices){choices.forEach((c,k)=>{const b=el('button','btn',IC().rich(c));b.onclick=e=>{e.stopPropagation();click();done(k);};$('#dlg .ch').appendChild(b);});$('#dlg .nx').textContent='';}else $('#dlg .nx').textContent=(isTouch?'Toucher':'Clic ou Entrée')+(i<lines.length-1?' pour continuer':' pour fermer')+(lines.length>1?'  ·  '+(i+1)+' / '+lines.length:'');};
   box.onclick=()=>{if(typer){clearInterval(typer);typer=null;$('#dlg p').textContent=full;return;}if(i<lines.length-1){i++;click();next();}else if(!choices){click();done(0);}};
   next();});dialogBusy=p;return p;}
+
+/* ---------- appel ou message reçu : une carte avec le visage et la voix, sans arrêter le jeu ---------- */
+let carte=null;
+function appel(l){const P=ST().PEOPLE[l.who]||{name:l.who};if(carte)carte.fin();
+ const d=el('div','appel',`<img alt=""><div><small>${IC().rich('📱')} Message de</small><b></b><p></p></div><span class="son"><i></i><i></i><i></i></span>`);
+ d.querySelector('img').src=portrait(P.look||G.chars.DEF);d.querySelector('b').textContent=P.name;d.querySelector('p').textContent=l.text;document.body.appendChild(d);IC().convert(d);
+ let t=0;const fin=()=>{clearTimeout(t);d.remove();if(carte&&carte.d===d)carte=null;};carte={d,fin};d.onclick=()=>{G.audio.taire&&G.audio.taire();fin();};
+ G.audio.play('ring');t=setTimeout(fin,11000);
+ setTimeout(()=>{if(carte&&carte.d===d&&!dialogBusy&&G.audio.dire)G.audio.dire(l.who,l.text,null,v=>{d.classList.toggle('parle',v);if(!v){clearTimeout(t);t=setTimeout(fin,3000);}});},900);}
 
 /* ---------- panneaux (commerces et téléphone) ---------- */
 let panelRender=null;
@@ -293,6 +304,6 @@ function creator(done){creating=true;const l=Object.assign({},G.chars.DEF,S().lo
 
 function init(r){renderer=r;mini=$('#mini');mctx=mini.getContext('2d');mctx.scale(mini.width/220,mini.height/220);IC().hydrate(document);bind();G.pc.init(r);}
 function setTouch(v){isTouch=!!v;}
-return{act,setTouch,get busyDialog(){return!!dialogBusy},bigMap,nextWeapon,tilt:TILT,get panelOpen(){return!!panelRender},get speaker(){return speaker},ask,init,tick,toast,banner,objective,progress,flash,shake,shakeAmt:()=>shakeV,dialog,panel,close,row,note,hasPanel,openPlace,phone,app,creator,portrait,fullscreen,askTilt,releaseAll,equip,
+return{appel,act,setTouch,get busyDialog(){return!!dialogBusy},bigMap,nextWeapon,tilt:TILT,get panelOpen(){return!!panelRender},get speaker(){return speaker},ask,init,tick,toast,banner,objective,progress,flash,shake,shakeAmt:()=>shakeV,dialog,panel,close,row,note,hasPanel,openPlace,phone,app,creator,portrait,fullscreen,askTilt,releaseAll,equip,
  get creating(){return creating},get isTouch(){return isTouch}};
 })();

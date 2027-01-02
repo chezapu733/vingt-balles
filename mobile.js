@@ -114,7 +114,7 @@ function settings(b){const R=ui().row,head=t=>b.appendChild(make('h3','sec',t)),
  const toggle=(label,sub,on,a,z,run)=>R(b,label,sub,[{t:on?a:z,alt:!on,run}]);
  head('Son');
  b.appendChild(range('Volume général',0,1,.05,s.volMaster??1,v=>{s.volMaster=v;volumes();}));
- if(G.audio.setVolume){b.appendChild(range('Bruitages',0,1,.05,s.volSfx??1,v=>{s.volSfx=v;volumes();}));b.appendChild(range('Musique',0,1,.05,s.volMusic??1,v=>{s.volMusic=v;volumes();}));b.appendChild(range('Ambiance',0,1,.05,s.volAmb??1,v=>{s.volAmb=v;volumes();}));}
+ if(G.audio.setVolume){b.appendChild(range('Bruitages',0,1,.05,s.volSfx??1,v=>{s.volSfx=v;volumes();}));b.appendChild(range('Musique',0,1,.05,s.volMusic??1,v=>{s.volMusic=v;volumes();}));b.appendChild(range('Voix',0,1,.05,s.volVoix??1,v=>{s.volVoix=v;}));b.appendChild(range('Ambiance',0,1,.05,s.volAmb??1,v=>{s.volAmb=v;volumes();}));}
  toggle('Sons','Moteurs, coups, sirènes',s.sound!==false,'Activés','Coupés',()=>s.sound=s.sound===false);
  toggle('Musique','Ambiance',s.music!==false,'Activée','Coupée',()=>s.music=s.music===false);
  const tactile=ui().isTouch;head('Commandes');

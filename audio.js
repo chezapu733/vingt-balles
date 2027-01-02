@@ -133,6 +133,23 @@ function hush(){if(!ctx)return;for(const g of[N.engG,N.sG,N.elG,N.sqG,N.skidG,N.
 function setVolume(sfx,music,amb){vol.sfx=sfx;vol.music=music;if(amb!==undefined)vol.amb=amb;if(!ctx)return;set(master.gain,.8*vol.sfx,.05);set(N.musicVol.gain,.8*vol.music,.05);set(N.ambVol.gain,.8*vol.amb,.05);}
 function setPaused(p){paused=!!p;if(!ctx)return;if(paused)hush();tick();}
 
+/* ---------- voix des dialogues ---------- */
+/* les répliques écrites ont un fichier (tools/voix.py) ; celles qui contiennent une somme ou un prénom restent muettes */
+const VOIX=new Map();let parle=null,demande=0;
+const cleVoix=(who,text)=>{let h=2166136261;const s=who+'|'+text;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);};
+function voix(who,text){const k=cleVoix(who,text);if(!G.VOIX||!G.VOIX[k])return null;
+ let p=VOIX.get(k);if(!p){p=fetch('assets/voix/'+k+'.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(decode);
+  p.catch(()=>VOIX.delete(k));VOIX.set(k,p);if(VOIX.size>16)VOIX.delete(VOIX.keys().next().value);}
+ return p;}
+const musique=k=>{if(ctx&&N.musicVol)set(N.musicVol.gain,.8*vol.music*k,.12);};
+let etatVoix=null;const dit=v=>{if(etatVoix)etatVoix(v);};
+function taire(){demande++;dit(false);etatVoix=null;if(parle){stopSrc(parle);parle=null;musique(1);}}
+/* dit la réplique, et prépare la suivante */
+function dire(who,text,apres,etat){taire();if(!ctx||!on())return false;etatVoix=etat||null;resume();const moi=demande,p=voix(who,text);if(apres)voix(apres[0],apres[1]);
+ if(p)p.then(b=>{if(moi!==demande)return;const s=ctx.createBufferSource(),g=gain((G.save.volVoix??1)*1.25,N.out);s.buffer=b;s.connect(g);
+  s.onended=()=>{g.disconnect();if(parle===s){parle=null;musique(1);dit(false);}};parle=s;musique(.35);s.start();dit(true);}).catch(()=>{});
+ return!!p;}
+
 /* ---------- moteur ---------- */
 const GEARS=[0,.18,.34,.52,.72,1.05];
 const PROFILE={car:{f:1,v:1,sq:.45},sport:{f:1.12,v:1.12,sq:.75},heavy:{f:.66,v:1.1,sq:.55},moto:{f:1.55,v:.85,sq:.3},scooter:{f:2,v:.62,sq:.2},kart:{f:1.75,v:.7,sq:.3},boat:{f:.62,v:1,sq:.6}};
@@ -324,7 +341,7 @@ addEventListener('pagehide',()=>{if(ctx)ctx.suspend().catch(()=>{});});
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(ctx&&ctx.state!=='running')resume();},true);
 /* niveau de sortie mesuré (pour les essais) */
 function level(){if(!ctx)return null;const d=new Float32Array(N.meter.fftSize);N.meter.getFloatTimeDomainData(d);let p=0,s=0;for(const v of d){p=Math.max(p,Math.abs(v));s+=v*v;}return{peak:p,rms:Math.sqrt(s/d.length)};}
-return{init,play,update,setPaused,setVolume,level,
+return{init,play,update,setPaused,setVolume,level,dire,taire,get parle(){return!!parle;},
  get station(){return radioOn&&mus?STATIONS[mus.name]||'':'';},get paused(){return paused;},
  get debug(){return ctx?{state:ctx.state,gear,track:mus?mus.name:'',want:wantName,eng:N.sG.gain.value+N.engG.gain.value,engine:N.eng&&N.eng.type,elec:N.elG.gain.value,squeal:N.sqG.gain.value+N.skidG.gain.value,siren:N.sirS.gain.value,
   city:AMB.rue?AMB.rue.g.gain.value:0,rain:AMB.pluie?AMB.pluie.g.gain.value:0,sea:AMB.mer?AMB.mer.g.gain.value:0,amb:Object.fromEntries(Object.entries(AMB).filter(([,l])=>l.src).map(([n,l])=>[n,+l.g.gain.value.toFixed(2)])),

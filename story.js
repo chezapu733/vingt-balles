@@ -24,6 +24,12 @@ const PEOPLE={
  moi:{name:'Toi',look:null}
 };
 const L=(who,text)=>({who,text});
+/* ce que dit au téléphone celui qui a la mission suivante */
+const APPELS={zo:L('zo','C’est moi. J’ai un truc pour toi, ramène-toi vite.'),malik:L('malik','Salut, c’est Malik. Passe au garage, j’ai besoin de toi.'),
+ yuki:L('yuki','C’est Yuki. Viens à l’arcade, on ne parle pas de ça au téléphone.'),lou:L('lou','Allô, mon petit ? C’est Mamie Lou. Passe à l’épicerie, il faut qu’on parle.'),
+ varga:L('varga','Monsieur Varga à l’appareil. Nous avons à parler, vous et moi.'),rico:L('rico','C’est Rico. Tu viens à l’entrepôt. Et tu viens seul.'),
+ nox:L('nox','Capitaine Nox. J’ai une cargaison qui attend, et elle n’attendra pas longtemps.'),vera:L('vera','Bonsoir. J’aurais un service à vous demander, très bien payé.'),
+ kross:L('kross','Vera Kross. Montez me voir, je vous offre la vue.'),sami:L('sami','C’est Sami. Retrouve-moi à la gare, je sais des choses.')};
 const nom=()=>S().name||'toi';
 
 /* ---------- jauges : Quartier (rep) et Milieu ---------- */
@@ -274,7 +280,7 @@ async function finish(remote){const m=cur.m;cleanup();cur=null;ui().objective(''
  S().money+=reward-saisi;if(story(m)&&m.done)m.done();
  G.audio.play('win');GM().celebrate();ui().banner('MISSION RÉUSSIE','+ '+euro(reward-saisi)+(saisi?` · ${euro(saisi)} pour Varga`:''),'good');hudT=4;G.persist();refreshPeople();refreshWorld();
  if(m.outro)await G.cine.dialogue('outro:'+m.id,m.outro);
- refreshPeople();const nx=nextMain();if(story(m)&&nx)setTimeout(()=>{G.audio.play('ring');ui().toast(`📱 ${PEOPLE[nx.giver].name} a un truc pour toi`);},3500);}
+ refreshPeople();const nx=nextMain();if(story(m)&&nx)setTimeout(()=>ui().appel(APPELS[nx.giver]||{who:nx.giver,text:'J’ai un truc pour toi.'}),3500);}
 
 function addEnt(kind,o,step){cur.ents.push({kind,o,step});return o;}
 function prop(x,z,icon,y){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='88px system-ui';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#ffd166';g.shadowBlur=24;g.fillText(icon,64,70);
@@ -486,8 +492,8 @@ function dette(dt){const s=S();
  s.echT=(s.echT===undefined?DELAI:s.echT)-dt;if(s.echT>0||cur)return;
  s.late++;s.echT=DELAI/2;G.audio.play('ring');
  if(s.penal<600){s.penal+=150;s.debt+=150;}
- if(s.late===1)ui().toast('📱 Varga : « En retard. +150 €, et je me sers sur vos prochaines paies. »','bad');
- else{ui().toast('📱 Varga : « Mes collaborateurs passent vous dire bonjour. »','bad');hommesDeMain();}
+ if(s.late===1)ui().appel(L('varga','En retard. Cent cinquante euros de plus, et je me sers sur vos prochaines paies.'));
+ else{ui().appel(L('varga','Mes collaborateurs passent vous dire bonjour.'));hommesDeMain();}
  G.persist();}
 function hommesDeMain(){const P=GM().P;if(P.car||P.y>1)return;for(let i=0;i<2;i++){const q={x:P.x+(i?9:-9),z:P.z+7};if(W().isWater(q.x,q.z))continue;W().collide(q,.4,0);const n=GM().addPed(q.x,q.z,{role:'enemy',state:'chase',hp:55,speed:3.6,look:Object.assign(G.chars.random(),{g:'m',outfit:'suit',acc:1})});thugs.push(n);}}
 function rappelDette(){const du=reste();if(!du||F().end)return'';const t=Math.max(1,Math.ceil((S().echT===undefined?DELAI:S().echT)/60));return`${S().late?'⚠️ En retard · ':''}Varga : ${euro(du)} dans ${t} min`;}
