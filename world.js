@@ -451,7 +451,7 @@ function init(sc,rd){scene=sc;renderer=rd;
  const prof=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});prof.onBeforeCompile=sh=>{sh.uniforms.uHide=U.uHide;sh.vertexShader=HIDE_VS+'\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+HIDE_VP);};prof.customProgramCacheKey=()=>'profVille';
  chunks.forEach(c=>{c.group=new T.Group();const add=(geo,mat,porte,dans)=>{const m=new T.Mesh(serrer(geo),mat);m.matrixAutoUpdate=false;m.userData.ombre=false;m.castShadow=porte;m.receiveShadow=true;(dans||c.group).add(m);return m;};
   if(c.b.city)add(c.b.city.build(),mats.city,true).customDepthMaterial=prof;if(c.b.det)c.det=add(c.b.det.build(),mats.city,true);
-  for(const k in c.b)if(k[0]==='~'){const m=add(c.b[k].build(),mats.city,false),s=m.geometry.boundingSphere||(m.geometry.computeBoundingSphere(),m.geometry.boundingSphere);m.visible=false;creux.push([m,s.center.x,s.center.z]);}
+  for(const k in c.b)if(k[0]==='~'){const m=add(c.b[k].build(),mats.city,false),s=m.geometry.boundingSphere||(m.geometry.computeBoundingSphere(),m.geometry.boundingSphere);m.visible=false;m.name='creux';creux.push([m,s.center.x,s.center.z]);}
   if(c.b.gnd){const s=c.b.gnd.s,m=add(c.b.gnd.build(),mats.ground,false);m.geometry.setAttribute('aSurf',new T.Float32BufferAttribute(s,1));G.render.sansReflet.push(m);}
   c.proche=new T.Group();c.group.add(c.proche);
   if(c.m.mob)add(geoLot(c.m.mob),mats.mob,true,c.proche);if(c.m.veg)add(geoLot(c.m.veg),mats.veg,true);if(c.m.loin)add(geoLot(c.m.loin),mats.loin,true);if(c.m.palme)add(geoLot(c.m.palme),mats.palme,true);
@@ -484,7 +484,7 @@ function relief(b){const kit=G.assets.kit,p=[],n=[],c=[],u=[],info=[],id=[];
 let premier=true;
 /* relief des murs texturés (ville.js) : seulement autour du joueur */
 const creux=[];
-function detail(px,pz){for(const[m,x,z]of creux)m.visible=Math.hypot(x-px,z-pz)<(G.qualite.niveau==='low'?42:62);if(!G.assets.kit)return;const R=G.qualite.profil.relief;let change=false;
+function detail(px,pz){for(const[m,x,z]of creux)m.visible=Math.hypot(x-px,z-pz)<({low:34,mid:46,high:62}[G.qualite.niveau]||46);if(!G.assets.kit)return;const R=G.qualite.profil.relief;let change=false;
  const d=b=>Math.hypot(Math.max(b.x0-px,0,px-b.x1),Math.max(b.z0-pz,0,pz-b.z1));
  const poser=(b,v)=>{CACHE[b.id*4]=v?255:0;change=true;};
  for(const b of builds)if(b.mesh&&d(b)>R*1.3){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh=null;poser(b,false);}

@@ -81,7 +81,7 @@ const VOLETS=['#5c7a68','#2f6446','#7895a6','#8c2f27','#9a6636','#e4ddca','#4258
 const MODERNES=['#e6e1d6','#d8d2c4','#cbbfae','#e0d2bc','#c2c6c8','#d9c2a6','#b8ada0'];
 /* relief des murs texturés du centre ancien (ni photo, ni habillage, ni modules) : encadrements, appuis, volets et
    bandeaux posés exactement sur ce que peint la texture (cotes de tools/facades.py), avec la même texture.
-   [x0, z0, x1, z1, saillie] en mètres dans la case ; rangé par carrés de 48 m, affiché seulement de près (world.js) */
+   [x0, z0, x1, z1, saillie] en mètres dans la case ; rangé par carrés de 40 m, affiché seulement de près (world.js) */
 const volets=(a,b,z0,z1)=>[[a,z0,b,z1,.055]];
 const CREUX={home:[3,2.8,[[.86,.72,.95,2.22,.08],[2.05,.72,2.14,2.22,.08],[.86,2.22,2.14,2.355,.11],[.83,.62,2.17,.72,.15],...volets(.36,.9,.72,2.22),...volets(2.1,2.64,.72,2.22),[0,0,3,.12,.05]]],
  home2:[3,2.8,[[.73,.7,.8,2.25,.07],[2.2,.7,2.27,2.25,.07],[.73,2.25,2.27,2.355,.1],[.68,.6,2.32,.7,.14],[2.42,.75,2.9,1.13,.2]]],
@@ -90,14 +90,15 @@ const CREUX={home:[3,2.8,[[.86,.72,.95,2.22,.08],[2.05,.72,2.14,2.22,.08],[.86,2
 function creux(s,y0,y1,couleur,layer,bay,etage,ao){const M=CREUX[G.tex.LAYERS[layer]];if(!M||y1-y0<2)return;
  const[W,H,E]=M,nf=Math.max(1,Math.round((y1-y0)/etage)),fh=(y1-y0)/nf,len=Math.hypot(s.bx-s.ax,s.bz-s.az),nb=Math.max(1,Math.round(len/bay)),bw=len/nb,tx=(s.bx-s.ax)/len,tz=(s.bz-s.az)/len,nx=-tz,nz=tx,sd=s.seed+nx*.31+nz*.17;
  if(fh<2||bw<1.5)return;
- for(let k=0;k<nb;k++){const mx=s.ax+tx*(k+.5)*bw,mz=s.az+tz*(k+.5)*bw,b=K.cityOf(K.chunk(mx,mz),'~'+Math.floor(mx/48)+','+Math.floor(mz/48));
+ for(let k=0;k<nb;k++){const mx=s.ax+tx*(k+.5)*bw,mz=s.az+tz*(k+.5)*bw,b=K.cityOf(K.chunk(mx,mz),'~'+Math.floor(mx/40)+','+Math.floor(mz/40));
   for(let f=0;f<nf;f++){const A=lerp(ao,1,(f+.5)/nf);for(const[x0,z0,x1,z1,d]of E){
     const P=(x,z,e)=>{const u=(k+x/W)*bw;return[s.ax+tx*u+nx*(e+.004),y0+(f+z/H)*fh,s.az+tz*u+nz*(e+.004)];},U=(x,z)=>[k+x/W,f+z/H];
     const face=(q,n,o)=>b.face(P(...q[0]),P(...q[1]),P(...q[2]),P(...q[3]),n,couleur,q.map(v=>U(v[0],v[1])),layer,sd,0,[A*o,A*o,A*o,A*o]);
     face([[x0,z0,d],[x1,z0,d],[x1,z1,d],[x0,z1,d]],[nx,0,nz],1.06);
-    if(x0>0){face([[x0,z0,0],[x0,z0,d],[x0,z1,d],[x0,z1,0]],[-tx,0,-tz],.6);face([[x1,z0,d],[x1,z0,0],[x1,z1,0],[x1,z1,d]],[tx,0,tz],.75);}
-    face([[x0,z0,0],[x1,z0,0],[x1,z0,d],[x0,z0,d]],[0,-1,0],.45);
-    if(x1-x0>.5&&z1-z0<.4)face([[x0,z1,d],[x1,z1,d],[x1,z1,0],[x0,z1,0]],[0,1,0],1.15);}}}}
+    if(x1-x0<z1-z0){ /* montant ou volet : les deux chants */
+     face([[x0,z0,0],[x0,z0,d],[x0,z1,d],[x0,z1,0]],[-tx,0,-tz],.6);face([[x1,z0,d],[x1,z0,0],[x1,z1,0],[x1,z1,d]],[tx,0,tz],.75);}
+    else{ /* linteau, appui, bandeau : dessous et dessus */
+     face([[x0,z0,0],[x1,z0,0],[x1,z0,d],[x0,z0,d]],[0,-1,0],.45);face([[x0,z1,d],[x1,z1,d],[x1,z1,0],[x0,z1,0]],[0,1,0],1.15);}}}}}
 /* bandeau saillant le long d'un pan (corniche, appui d'étage) */
 function bandeau(s,y0,y1,ep,color){fin=true;const ax=s.ax+s.nx*ep,az=s.az+s.nz*ep,bx=s.bx+s.nx*ep,bz=s.bz+s.nz*ep;
  quad([[ax,y0,az],[bx,y0,bz],[bx,y1,bz],[ax,y1,az]],[s.nx,0,s.nz],color);
