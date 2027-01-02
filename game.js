@@ -154,10 +154,11 @@ function drive(c,dt){const d=c.def,boat=d.type==='boat',gas=input.gasK||input.ga
  if(c!==P.driven||c.yawRate===undefined){P.driven=c;G.phys.reset(c);if(!c.vx&&!c.vz&&c.speed){const[a,b]=FWD(c.ang);c.vx=a*c.speed;c.vz=b*c.speed;}c.speed=0;cam.revT=0;}
  if(d.type==='kart'&&!d.grip)Object.assign(d,{grip:22,mass:220});
  const vmax=d.vmax*(G.story.hasPerk('tuning')?1.1:1);
- const r=G.phys.step(c,{th:gas-brk,st:input.steer||0,brake:brk>0,vmax},cars,dt),vf=r.vf,sp=Math.hypot(c.vx,c.vz);
+ const easy=G.save.conduite!=='sportive';
+ const r=G.phys.step(c,{th:gas-brk,st:input.steer||0,brake:brk>0,vmax,easy},cars,dt),vf=r.vf,sp=Math.hypot(c.vx,c.vz);
  /* chocs contre le décor : ce qui compte est la vitesse perpendiculaire à l'obstacle */
  if(r.impact>5){if(c.cool<=0){c.cool=.35;G.audio.play('crash');G.fx.burst(r.ix,boat?-.4:.7,r.iz,boat?3:8);G.fx.vibrate(Math.min(90,20+3*r.impact|0));
-     ui().shake(Math.min(.6,.1+r.impact*.022));if(r.impact>20)hurt((r.impact-20)*1.2);}}
+     ui().shake(Math.min(.6,.1+r.impact*.022));const dur=easy?27:20;if(r.impact>dur)hurt((r.impact-dur)*1.2);}}
  else if(r.impact>1.8&&c.cool<=0){c.cool=.3;G.audio.play('bump');G.fx.vibrate(15);}
  /* chocs contre les autres véhicules */
  for(const h of r.hits){const o=h.o;if(h.speed>8&&o.cool<=0){o.cool=1;G.audio.play('crash');ui().shake(Math.min(.5,.15+h.closing*.02));G.fx.burst(h.x,boat?-.3:.8,h.z,8);G.fx.vibrate(Math.min(80,25+3*h.closing|0));
@@ -377,13 +378,13 @@ function populate(dt){popT-=dt;if(popT>0)return;popT=.35;
 const smooth=(k,dt)=>1-Math.exp(-k*dt);
 function cameraUpdate(dt){const c=P.car;cam.drag+=dt;
  let tx=P.x,ty=(c?c.y:P.y)+1.55,tz=P.z,d=cam.dist,pitch=cam.pitch,side=0,k=0;
- if(c){const sp=Math.hypot(c.vx,c.vz),[a,b]=FWD(c.ang),vf=c.vx*a+c.vz*b;
+ if(c){const sp=Math.hypot(c.vx,c.vz),[a,b]=FWD(c.ang),vf=c.vx*a+c.vz*b,calme=G.save.conduite!=='sportive';
   cam.revT=vf<-4?(cam.revT||0)+dt:vf>1||sp<1?0:cam.revT||0;
   cam.al=lerp(cam.al||0,c.aLong||0,smooth(5,dt));
-  d=4.5+c.v.len*1.1+sp*.035+clamp(cam.al*.11,-.8,.9);ty=c.y+1.5;
-  if(cam.drag>1.4){let aim=c.ang;if(cam.revT>2)aim=c.ang+Math.PI;else if(sp>4&&vf>0)aim=c.ang+wrap(Math.atan2(c.vx,c.vz)-c.ang)*.6;
-   const df=wrap(aim-cam.yaw);cam.yaw=wrap(cam.yaw+df*smooth((cam.revT>2?2.6:4.8)*(sp<1?.5:1),dt));pitch=cam.pitch=lerp(cam.pitch,.25,smooth(2,dt));}
-  side=(input.steer||0)*clamp(vf/22,0,1)*.9;k=clamp(sp/56,0,1);}
+  d=4.5+c.v.len*1.1+sp*.035+(calme?0:clamp(cam.al*.11,-.8,.9));ty=c.y+1.5;
+  if(cam.drag>1.4){let aim=c.ang;if(cam.revT>2)aim=c.ang+Math.PI;else if(!calme&&sp>4&&vf>0)aim=c.ang+wrap(Math.atan2(c.vx,c.vz)-c.ang)*.6;
+   const df=wrap(aim-cam.yaw);cam.yaw=wrap(cam.yaw+df*smooth((cam.revT>2?2.6:calme?3.4:4.8)*(sp<1?.5:1),dt));pitch=cam.pitch=lerp(cam.pitch,.25,smooth(2,dt));}
+  side=calme?0:(input.steer||0)*clamp(vf/22,0,1)*.9;k=clamp(sp/56,0,1)*(calme?.35:1);}
  else if(cam.drag>1.2&&P.speed>.5&&!P.climb){const df=wrap(P.ang-cam.yaw);if(Math.abs(df)<2.3)cam.yaw=wrap(cam.yaw+df*Math.min(1,dt*1.1));}
  if(!c&&P.y<-1)ty=-.3;
  cam.side=lerp(cam.side||0,side,smooth(4,dt));

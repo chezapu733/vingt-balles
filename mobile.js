@@ -111,6 +111,7 @@ function settings(b){const R=ui().row,head=t=>b.appendChild(make('h3','sec',t)),
  toggle('Sons','Moteurs, coups, sirènes',s.sound!==false,'Activés','Coupés',()=>s.sound=s.sound===false);
  toggle('Musique','Ambiance',s.music!==false,'Activée','Coupée',()=>s.music=s.music===false);
  const tactile=ui().isTouch;head('Commandes');
+ R(b,'Conduite',s.conduite==='sportive'?'Sportive : la voiture glisse, à toi de rattraper':'Facile : direction douce, aides et dégagement automatique',[{t:s.conduite==='sportive'?'Sportive':'Facile',run:()=>{s.conduite=s.conduite==='sportive'?'facile':'sportive';}}]);
  if(tactile){R(b,'Direction en voiture','Incliner le téléphone, ou flèches',[{t:s.steer==='arrows'?'Flèches':'Inclinaison',run:()=>{s.steer=s.steer==='arrows'?'tilt':'arrows';ui().askTilt(true);}},s.steer==='arrows'?null:{t:'Calibrer',alt:1,run:()=>setTimeout(recalibrate,0)}]);
   b.appendChild(range('Sensibilité du volant',.5,2,.1,s.steerSens||1,v=>s.steerSens=v));}
  else{R(b,'Clavier et souris','Clique sur le jeu : la souris tourne la caméra. Échap : pause.',[],'keyboard');toggle('Aide des touches','En bas à gauche de l\'écran',s.aide!==false,'Affichée','Cachée',()=>s.aide=s.aide===false);}
