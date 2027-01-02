@@ -104,7 +104,7 @@ require('./h.js')(async h=>{let p=h.p;const ev=(f,a)=>p.evaluate(f,a),sleep=ms=>
  check('l’objectif principal reprend',await ev(()=>!/Combine/.test(document.querySelector('#obj').textContent)),await ev(()=>document.querySelector('#obj').textContent));
  await phone('story');await h.shot('c27_histoire');check('onglets entiers (844)',await ev(()=>[...document.querySelectorAll('.ltabs span')].every(s=>s.offsetWidth<=s.parentNode.clientWidth)),await ev(()=>innerWidth+' '+[...document.querySelectorAll('.ltabs span')].map(s=>s.offsetWidth+'/'+s.parentNode.clientWidth)));await phone('clients');await h.shot('c28_clients');await phone('stock');await h.shot('c29_stock');await phone('locals');await h.shot('c30_locaux');
  /* ---------- jeu libre : nouveau local, améliorations ---------- */
- await close();await ev(()=>G.save.money=6000);await phone('locals');await p.locator('#pbody .btn',{hasText:'Acheter'}).tap();await sleep(100);await close();
+ await close();await ev(()=>{G.save.labo.blanch=[];G.save.money=6000;});/* le blanchiment en cours ajouterait des euros entre-temps */await phone('locals');await p.locator('#pbody .btn',{hasText:'Acheter'}).tap();await sleep(100);await close();
  check('atelier acheté (argent propre)',await ev(()=>!!G.save.labo.own.atelier&&G.save.money===2000),await ev(()=>G.save.money+' € '+Object.keys(G.save.labo.own)));
  await ev(()=>{G.labo.buyMachine('etagere');G.labo.buyMachine('lampe');G.labo.buyMachine('ventilo');G.labo.buyMachine('plante');G.labo.buyMachine('couveuse');});
  await goDoor('atelier');await h.shot('c31_porte_atelier');await tapAct(/Entrer/);await step(1);await p.tap('#lEdit');await sleep(100);
